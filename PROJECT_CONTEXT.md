@@ -27,6 +27,10 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 - Enforce role and ownership on the server. Shared browser and JSON availability responses omit booking-holder identity.
 - Review the SRS, design and roadmap together before feature branches depend on the shared model.
 
+## Local handoff
+
+Capture your own Week 4 screenshot after running Django locally. For implementation tests, record the requirement or test ID, environment, expected and actual result, pass/fail and an evidence location. Keep evidence files in the team coursework space.
+
 ## Current state
 
 - Repository bootstrap. The Django project, migrations and first runnable release begin with T-07/T-08.
@@ -37,3 +41,4 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. Update the sections above when the change affects them.
 
 - Repository bootstrap. Added the team workflow, ignore rules and Sprint 1 handoff.
+- Repository workflow setup. Added the PR template and context check. Clarified the Week 4 evidence and test handoff.
