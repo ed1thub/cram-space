@@ -1,0 +1,27 @@
+name: Project context
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  context:
+    name: Update project context
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that the pull request updates PROJECT_CONTEXT.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          changed_files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+            --jq '.[] | select(.filename == "PROJECT_CONTEXT.md" and (.status == "modified" or .status == "added")) | .filename')
+          if [[ "$changed_files" != "PROJECT_CONTEXT.md" ]]; then
+            echo "::error::Update PROJECT_CONTEXT.md with this PR's changes, verification and follow-up."
+            exit 1
+          fi
