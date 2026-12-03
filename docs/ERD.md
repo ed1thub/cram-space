@@ -98,13 +98,30 @@ erDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Reserved : Student books available slot
-    Reserved --> Cancelled : Student cancels before start
-    Reserved --> CheckedIn : Student checks in within 15 minutes
-    Reserved --> Released : Staff confirms no-show
+    [*] --> Reserved : Student reserves future slot
+
+    Reserved --> Cancelled : Cancel before slot starts
+    Reserved --> CheckedIn : Check in before 15-minute deadline
+    Reserved --> Released : Staff confirms no-show at or after 15 minutes
+
+    Released --> [*]
+
+    [*] --> CheckedIn : New booking via remaining-time claim
+
+    note right of Released
+        Original booking remains in history.
+        Staff release must occur before slot ends.
+    end note
+
+    note right of CheckedIn
+        Remaining-time claim creates a new booking
+        for a different student on the same slot.
+        Claim must occur before original slot ends.
+        Original slot end time is unchanged.
+    end note
+
     Cancelled --> [*]
     CheckedIn --> [*] : Slot ends
-    Released --> [*]
 ```
 
 ### Booking Status Values
@@ -141,3 +158,45 @@ stateDiagram-v2
 - Gagan: Shared database models, migrations, authentication and staff room and slot management.
 - Daksh: Room search, availability, reservations, cancellation and booking history.
 - Nur: Student check-in, staff release and rebooking.
+
+## T-06 – ERD Review and Sign-off
+
+Date: 3 December 2026
+
+### Design Decisions
+
+- Retained the original entities and database relationships.
+- Added detailed attributes, primary keys and foreign keys.
+- Retained Django's built-in User and Group models.
+- Defined shared database constraints.
+- Standardised booking status values.
+- Documented remaining-time claims as new Checked In bookings.
+- Confirmed that remaining-time claims use the original slot.
+- Clarified the 15-minute staff release boundary.
+- Confirmed that claims close at the original slot end time.
+
+### Peer Review Feedback
+
+- The initial Django and authentication setup was reviewed positively.
+- No additional database fields were requested for FR-03 or FR-04.
+- The requested remaining-time claim update has been incorporated.
+- PR #2 remains in draft pending final verification and review.
+
+### Implementation Verification
+
+- All four shared database models implemented.
+- Initial database migrations generated and applied.
+- Database constraints tested.
+- All 33 automated tests passed.
+- Sample rooms and slots created successfully.
+- Repeated sample data seeding verified.
+
+### Sign-off Status
+
+| Team Member | Status |
+|---|---|
+| Gagan | Design reviewed and implemented |
+| Daksh | Final confirmation pending |
+| Nur | Final confirmation pending |
+
+Final shared ERD approval will be recorded following team confirmation and review of PR #2.

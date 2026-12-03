@@ -1,0 +1,111 @@
+# Cram Space – Booking Rules and Acceptance Checks
+
+## T-01 – Shared Requirements Agreement
+
+Date: 3 December 2026
+
+Status: Reviewed; final team confirmation to be recorded.
+
+## 1. Agreed Booking Rules
+
+### Room and Slot Management
+- Room capacity must be greater than zero.
+- Each slot has a fixed duration of 60 minutes.
+- Slots for the same room must not overlap.
+- Staff can block future slots without active bookings.
+
+### Reservations and Cancellation
+- Students can reserve available, unblocked future slots.
+- Only one active booking is permitted per slot.
+- Students can manage only their own bookings.
+- Reserved bookings can be cancelled before the slot starts.
+- Cancelled bookings remain in the booking history.
+
+### Student Check-in
+- Check-in opens at the slot start time.
+- Check-in closes at the 15-minute mark.
+- Only the student who owns the reservation can check in.
+
+### Staff Release
+- Staff release opens at the 15-minute mark.
+- Staff must confirm the room is vacant.
+- Release must occur before the original slot ends.
+- A release event records the staff member, timestamp and reason.
+- The original released booking remains in the database.
+
+### Remaining-Time Claim
+- A different student can claim a released slot.
+- The claim creates a new booking with checked_in status.
+- The new booking uses the same slot.
+- The original slot end time remains unchanged.
+- Claims close when the original slot ends.
+
+### Authentication and Permissions
+- Student and Staff roles use Django Groups.
+- Users must have exactly one application role.
+- Permissions and booking ownership must be enforced server-side.
+
+### Database Consistency
+- Only reserved and checked_in bookings are considered active.
+- Booking history must be preserved.
+- Booking and slot-blocking operations require coordinated transactions.
+- All timestamps must be timezone-aware.
+
+## 2. Acceptance Checks
+
+| ID | Acceptance Check | Expected Result |
+|---|---|---|
+| AC-01 | Search for available study rooms | Available rooms and slots displayed |
+| AC-02 | Reserve an available future slot | Booking created |
+| AC-03 | Reserve an already booked slot | Request rejected |
+| AC-04 | Reserve a blocked slot | Request rejected |
+| AC-05 | Cancel own booking before start | Status becomes cancelled |
+| AC-06 | Modify another student's booking | Access denied |
+| AC-07 | Check in during the grace period | Status becomes checked_in |
+| AC-08 | Check in at or after 15 minutes | Request rejected |
+| AC-09 | Staff attempts release before 15 minutes | Request rejected |
+| AC-10 | Staff confirms no-show at or after 15 minutes, before slot ends | Booking released |
+| AC-11 | Different student claims released slot before end | New checked_in booking created |
+| AC-12 | Original student attempts remaining-time claim | Request rejected |
+| AC-13 | Claim at or after slot end | Request rejected |
+| AC-14 | Student accesses staff functionality | Access denied |
+| AC-15 | Staff blocks a future unreserved slot | Slot blocked |
+| AC-16 | Staff blocks an actively booked slot | Request rejected |
+| AC-17 | Create overlapping slots | Validation rejects the request |
+| AC-18 | Simultaneous booking requests | At most one active booking succeeds |
+| AC-19 | Review booking history after rebooking | Original booking and release event retained |
+| AC-20 | Simultaneous blocking and booking | Database consistency preserved |
+
+## 3. Implementation Responsibilities
+
+### Gagan
+- Shared database foundation and migrations.
+- Authentication and role-based permissions.
+- FR-05: Staff room and slot management.
+- FR-06: Access control.
+
+### Daksh
+- FR-01: Room search and availability.
+- FR-02: Reservations, cancellation and booking history.
+
+### Nur
+- FR-03: Student check-in.
+- FR-04: Staff release and remaining-time claims.
+
+## 4. Verification Status
+
+The shared baseline currently has 33 passing automated tests.
+
+These tests cover authentication, account seeding, database models,
+database constraints and sample room seeding.
+
+The full acceptance checks require further functional and
+integration testing as the remaining features are implemented.
+
+## 5. Team Confirmation
+
+- Gagan: Shared design reviewed and documented.
+- Daksh: Confirmation to be recorded.
+- Nur: Confirmation to be recorded.
+
+Final team agreement will be recorded following PR #2 review.

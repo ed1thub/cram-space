@@ -95,3 +95,64 @@ This draft PR is for early team feedback and is not ready to merge.
 - Share the refined ERD with teammates for feedback.
 - Implement shared database models and constraints.
 - Generate and test database migrations.
+
+### T-01/T-06/T-07/T-08 – Shared Baseline and PR #2 Review Updates
+
+**Date:** 3 December 2026
+
+**Completed changes:**
+
+- Addressed peer review feedback on Draft PR #2.
+- Updated seed_accounts to detect unexpected username collisions.
+- Preserved existing users' passwords, roles and account permissions.
+- Implemented shared Room, Slot, Booking and ReleaseEvent models.
+- Generated and applied initial database migrations.
+- Added database constraints to prevent multiple active bookings.
+- Added slot duration and overlap validation.
+- Implemented seed_rooms management command.
+- Created five fictional study rooms and 280 future slots.
+- Updated README with Python version, setup, migration, seeding and testing instructions.
+- Updated ERD with remaining-time claim behaviour.
+- Documented T-01 booking rules and acceptance checks.
+- Documented T-06 ERD review and sign-off status.
+
+**Verification results:**
+
+- Django system check: zero issues.
+- Authentication tests: 8 passed.
+- Account seeding tests: 3 passed.
+- Room model tests: 3 passed.
+- Slot model tests: 7 passed.
+- Booking model tests: 6 passed.
+- ReleaseEvent model tests: 3 passed.
+- Sample room seeding tests: 3 passed.
+- Total: 33 automated tests passed in 10.691 seconds.
+
+**Sample data verification:**
+
+- First execution: 5 rooms and 280 slots created.
+- Second execution: 0 rooms and 0 slots created.
+- All 280 existing slots skipped.
+- Existing room capacity and blocked-slot settings preserved.
+
+**Handoff for teammates:**
+
+- Daksh can use the shared Room, Slot and Booking models for FR-01 and FR-02.
+- Nur can use the shared Booking and ReleaseEvent models for FR-03 and FR-04.
+- Shared field names and booking status values are documented in docs/ERD.md.
+- Booking rules and acceptance checks are documented in docs/BOOKING_RULES.md.
+- Local setup instructions are available in README.md.
+
+**Pending work:**
+
+- Verify README instructions from a clean checkout.
+- Record clean-checkout verification results.
+- Record final team agreement for T-01.
+- Record final ERD sign-off for T-06.
+- Obtain another peer review of PR #2.
+- Complete FR-05 staff room and slot management.
+- Complete remaining FR-06 permissions and ownership checks.
+- Perform functional, concurrency and integration testing.
+
+PR #2 remains in draft pending clean-checkout verification
+and peer review.
