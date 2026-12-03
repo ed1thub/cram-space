@@ -42,3 +42,32 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 
 - Repository bootstrap. Added the team workflow, ignore rules and Sprint 1 handoff.
 - Repository workflow setup. Added the PR template and context check. Clarified the Week 4 evidence and test handoff.
+### T-07/T-08 – Django baseline and authentication (Draft PR)
+
+**Date:** 3 December 2026
+
+**Completed:**
+- Initialised Django 5.2.20 with SQLite and Django REST Framework.
+- Created accounts, rooms and bookings applications.
+- Configured Melbourne timezone, templates and static directories.
+- Applied initial database migrations.
+- Implemented Student and Staff login, logout and role-based redirection.
+- Implemented dashboard access restrictions.
+- Created a reusable seed_accounts management command.
+
+**Verification:**
+- Django system check passed.
+- Local development server running successfully.
+- Manual authentication and access control tests passed.
+- All 8 automated authentication tests passed.
+- Sample-account command repeatability verified.
+- Virtual environment and SQLite database excluded from Git.
+
+**Pending work and blockers:**
+- Awaiting team confirmation of T-01 and T-06.
+- Shared ERD, database fields and booking constraints require confirmation.
+- Shared database models, migrations and sample room data are pending.
+- Fresh-database testing of seed_accounts is pending.
+- FR-05 room management and booking ownership checks are pending.
+
+This draft PR is for early team feedback and is not ready to merge.
