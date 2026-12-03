@@ -156,3 +156,47 @@ This draft PR is for early team feedback and is not ready to merge.
 
 PR #2 remains in draft pending clean-checkout verification
 and peer review.
+
+### Clean-Checkout Verification – 3 December 2026
+
+**Responsible member:** Gagan Shrestha
+**Branch:** `sprint1/t07-django-baseline`
+**Verified commit:** `1bc570c`
+**Related tasks:** T-01, T-06, T-07 and T-08
+**Related pull request:** PR #2
+
+#### Verification Environment
+
+- Windows PowerShell
+- Python 3.14.3
+- Django 5.2.20
+- Django REST Framework 3.18.3
+- SQLite
+- Separate clean checkout: `C:\cram-space-verify`
+
+#### Verification Results
+
+- Successfully cloned the repository into a separate directory.
+- Created a fresh virtual environment and installed dependencies from `requirements.txt`.
+- Django system check reported no issues.
+- All database migrations applied successfully.
+- No missing migrations were detected.
+- Demo Student and Staff accounts were successfully configured.
+- Re-running `seed_accounts` retained existing accounts without modification.
+- Verified that both demo accounts had their correct roles without administrative privileges.
+- Initial sample data seeding created five rooms and 280 slots.
+- Re-running `seed_rooms` created no duplicate rooms or slots and skipped all 280 existing slots.
+- All 33 automated tests passed in 10.595 seconds.
+- Manually verified Student and Staff login, dashboard access, role-based access restrictions and logout.
+
+#### Outcome
+
+The shared Django baseline was successfully reproduced from a clean checkout on the development machine. The account seeding, database migrations, sample data and baseline authentication checks passed.
+
+#### Remaining Actions
+
+- Request another review of PR #2.
+- Obtain final team agreement on T-01 booking rules and acceptance criteria.
+- Obtain final T-06 ERD sign-off.
+- Complete remaining FR-05 and FR-06 functionality and cross-module integration testing.
+- Keep PR #2 in draft until the outstanding review requirements are resolved.
