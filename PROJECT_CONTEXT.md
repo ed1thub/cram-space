@@ -71,3 +71,27 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - FR-05 room management and booking ownership checks are pending.
 
 This draft PR is for early team feedback and is not ready to merge.
+
+### T-06 – Shared ERD Review and Refinement
+
+**Date:** 3 December 2026
+
+**Completed:**
+- Reviewed the existing ERD against the project requirements.
+- Retained the original database entities and relationships.
+- Added detailed attributes, primary keys and foreign keys.
+- Documented database constraints and business rules.
+- Defined booking statuses and state transitions.
+- Documented concurrency requirements.
+- Clarified implementation responsibilities.
+- Created docs/ERD.md with Mermaid diagrams.
+
+**Verification:**
+- ERD successfully rendered in VS Code.
+- Booking state transition diagram successfully rendered.
+- Existing project scope retained.
+
+**Pending:**
+- Share the refined ERD with teammates for feedback.
+- Implement shared database models and constraints.
+- Generate and test database migrations.
