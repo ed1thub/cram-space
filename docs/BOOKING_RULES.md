@@ -4,7 +4,7 @@
 
 Date: 3 December 2026
 
-Status: Reviewed; final team confirmation to be recorded.
+**Status:** Complete. Team agreement recorded on 5 December 2026.
 
 ## 1. Agreed Booking Rules
 
@@ -34,7 +34,7 @@ Status: Reviewed; final team confirmation to be recorded.
 - The original released booking remains in the database.
 
 ### Remaining-Time Claim
-- A different student can claim a released slot.
+- A different student can claim the remaining time after staff releases the slot and when no active booking exists.
 - The claim creates a new booking with checked_in status.
 - The new booking uses the same slot.
 - The original slot end time remains unchanged.
@@ -104,8 +104,6 @@ integration testing as the remaining features are implemented.
 
 ## 5. Team Confirmation
 
-- Gagan: Shared design reviewed and documented.
-- Daksh: Confirmation to be recorded.
-- Nur: Confirmation to be recorded.
+The team agreed on requirement ownership, booking rules and acceptance checks. Nur recorded the team's confirmation on 5 December 2026 (Melbourne time). T-01 is complete.
 
-Final team agreement will be recorded following PR #2 review.
+The shared ERD sign-off is tracked under T-06.
