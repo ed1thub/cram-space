@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Dashboard | Cram Space</title>
+</head>
+<body>
+
+    <h1>Cram Space</h1>
+    <h2>Student Dashboard</h2>
+
+    <p>Welcome, {{ request.user.username }}!</p>
+    <p>You are signed in as a Student.</p>
+
+    <p>Room search and booking features are coming soon.</p>
+
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+    </form>
+
+</body>
+</html>
