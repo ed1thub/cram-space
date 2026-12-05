@@ -35,7 +35,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
 - T-02 research and diagram review are ready for team confirmation. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
-- PR #2 includes the Django baseline, shared migrations and sample data. The team agreed on the ERD on 5 December 2026. T-06 module responsibilities and navigation, final baseline verification and peer review are pending.
+- PR #2 includes the Django baseline, shared migrations and sample data. The team agreed on the ERD on 5 December 2026. The clean Django CI run passed. T-06 module responsibilities and navigation, the second teammate's setup evidence, and peer review are pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
 ## Merge log
@@ -214,3 +214,7 @@ On 5 December 2026 (Melbourne time), the review verified the RMIT and UNSW no-sh
 The demo seeder now provisions three Student accounts and one Staff account. Existing compatible demo accounts retain their passwords and roles. The seeding tests cover all four accounts, repeat execution and collisions.
 
 The [ERD](docs/ERD.md) records the team's agreement on 5 December 2026 and states the exact release and claim conditions. The module responsibilities, screen navigation and final verification are tracked separately.
+
+### PR #2 – Clean Django verification
+
+[GitHub Actions](https://github.com/ed1thub/cram-space/actions/runs/47506456418) verified PR head `48c7ef0` as merged with its base. On Ubuntu 24.04 with Python 3.14.3, the pinned dependencies installed, Django checks passed, migrations were current and applied, and seeding created five rooms and 280 slots. All 33 tests passed, including the four-account seed and safe rerun. A second teammate's local setup and individual evidence remain pending under V-01.
