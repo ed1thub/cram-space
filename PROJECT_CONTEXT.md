@@ -10,6 +10,10 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 | Daksh | FR-01, FR-02 | Search and availability, then reserve, view history and cancel. Add the first authenticated availability JSON response in T-12. |
 | Nur | FR-03, FR-04 | Check-in, staff no-show release, remaining-time claim and integration. |
 
+### T-01 team agreement
+
+The team agreed on requirement ownership, the booking rules below and the SRS acceptance checks. The agreement was recorded on 5 December 2026 (Melbourne time). T-06 tracks the shared ERD and navigation sign-off.
+
 **Week 4** — Confirm the ERD and booking rules together. Gagan opens the Django baseline PR. Everyone runs the project locally and captures their individual setup evidence.
 
 **Week 5** — Complete access and room controls early. Get Daksh's reservation flow working so Nur can integrate check-in and release.
