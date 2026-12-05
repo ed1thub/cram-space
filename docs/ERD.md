@@ -196,4 +196,12 @@ Date: 3 December 2026
 
 Nur confirmed on 5 December 2026 (Melbourne time) that Nur, Daksh and Gagan agreed on the ERD and release/claim model.
 
-T-06 also covers module responsibilities and screen navigation. Team confirmation of those items is pending. PR #2 verification and peer review are tracked separately.
+The team also confirmed the existing module split and screen navigation on 5 December 2026 (Melbourne time), as reported by Nur. T-06 is complete.
+
+| Module | Agreed responsibilities |
+| --- | --- |
+| `accounts` | Gagan owns sign-in, sign-out and role checks. |
+| `rooms` | Daksh owns student room search and availability. Gagan owns staff room and slot management. |
+| `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
+
+After sign-in, students use Room Search and My Bookings. Staff use Staff Schedule for room and slot controls and vacancy-confirmed releases. These routes describe the agreed design. PR #2 baseline verification and peer review are tracked separately.

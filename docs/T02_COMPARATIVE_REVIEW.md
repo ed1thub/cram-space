@@ -2,7 +2,7 @@
 
 **Project** Cram Space · Campus Study Room Booking System · G1_Mel  
 **Task owner** Nur Siamul Hasan · **Review date** 5 December 2026 (Melbourne time)  
-**Status** Research and document review complete. Team benchmark discussion and diagram confirmation pending.
+**Status** Complete. Team agreement recorded on 5 December 2026.
 
 ## Published booking policies and the Cram Space decisions
 
@@ -24,7 +24,7 @@ The team agreed to require staff to confirm vacancy before releasing a no-show, 
 
 ## SRS diagram review
 
-Figures 1 and 2 were inspected in SRS version 5, page 2. The team’s current SRS planning copy is version 6. Its revised captions clarify the system responses and assigned FR-04 actors. Team confirmation of the comparison and diagrams is pending.
+Figures 1 and 2 were inspected in SRS version 5, page 2. The team’s current SRS planning copy is version 6. Its revised captions clarify the system responses and assigned FR-04 actors. Nur confirmed the team agreed on the comparison and the current diagrams on 5 December 2026 (Melbourne time).
 
 ### Figure 1 · System context
 
@@ -52,13 +52,13 @@ Figure 2 remains a requirement-level overview. UC-04 and Figure 6 describe the s
 
 ## Team confirmation
 
-Discuss the benchmark findings and confirm that the current Figure 1 exchanges and Figure 2 actor links reflect the agreed rules. Capture any changes, the confirmation date and an evidence reference before closing T-02. Use the resulting scope when checking FR-03/FR-04 activity diagrams under T-04 and the shared ERD and navigation under T-06.
+Nur confirmed on 5 December 2026 (Melbourne time) that the team agreed on the RMIT and UNSW comparison and SRS Figures 1 and 2. The comparison supports the 15-minute no-show rule. The agreed diagrams show student and staff exchanges and distinguish staff release from a different eligible student's remaining-time claim. Use this scope for the FR-03 and FR-04 activity diagrams and the T-06 design.
 
 | Completion check | Progress |
 | --- | --- |
 | Verify the official RMIT and UNSW policies and map them to T-01 | Complete |
 | Review the context and use-case coverage against the SRS | Complete for the current SRS figures and text |
-| Review with Daksh and Gagan and confirm the current diagrams | Awaiting team confirmation |
+| Review with Daksh and Gagan and confirm the current diagrams | Complete |
 
 ## Sources
 

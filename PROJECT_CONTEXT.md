@@ -34,8 +34,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 ## Current state
 
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
-- T-02 research and diagram review are ready for team confirmation. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
-- PR #2 includes the Django baseline, shared migrations and sample data. The team agreed on the ERD on 5 December 2026. The clean Django CI run passed. T-06 module responsibilities and navigation, the second teammate's setup evidence, and peer review are pending.
+- T-02 is complete. The team confirmed the benchmark comparison and SRS Figures 1–2 on 5 December 2026. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
+- T-06 is complete. The team confirmed the [ERD, module responsibilities and navigation](docs/ERD.md) on 5 December 2026. The clean Django CI run for PR #2 passed. The second teammate's setup evidence and peer review are pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
 ## Merge log
@@ -197,7 +197,7 @@ The shared Django baseline was successfully reproduced from a clean checkout on 
 #### Remaining Actions
 
 - Request another review of PR #2.
-- Confirm T-06 module responsibilities and screen navigation. The ERD agreement was recorded on 5 December 2026.
+- T-06 module responsibilities, navigation and ERD were subsequently confirmed on 5 December 2026.
 - Complete remaining FR-05 and FR-06 functionality and cross-module integration testing.
 - Keep PR #2 in draft until the outstanding review requirements are resolved.
 
@@ -207,7 +207,7 @@ On 5 December 2026 (Melbourne time), Nur recorded the team's agreement on requir
 
 ### T-02 – Comparative research and diagram review
 
-On 5 December 2026 (Melbourne time), the review verified the RMIT and UNSW no-show policies and checked SRS system context and use-case coverage against T-01. The [review notes](docs/T02_COMPARATIVE_REVIEW.md) record suggested Figure 1 exchange labels and clarify the two FR-04 actions in Figure 2. Team confirmation of the current diagrams is pending. Use the confirmed scope for T-04 and T-06.
+On 5 December 2026 (Melbourne time), the review verified the RMIT and UNSW no-show policies and checked SRS system context and use-case coverage against T-01. The [review notes](docs/T02_COMPARATIVE_REVIEW.md) record suggested Figure 1 exchange labels and clarify the two FR-04 actions in Figure 2. Nur confirmed team agreement on the comparison and current diagrams on 5 December 2026. Use the confirmed scope for T-04 and T-06.
 
 ### PR #2 – Demo accounts and ERD agreement
 
@@ -218,3 +218,7 @@ The [ERD](docs/ERD.md) records the team's agreement on 5 December 2026 and state
 ### PR #2 – Clean Django verification
 
 [GitHub Actions](https://github.com/ed1thub/cram-space/actions/runs/47506456418) verified PR head `48c7ef0` as merged with its base. On Ubuntu 24.04 with Python 3.14.3, the pinned dependencies installed, Django checks passed, migrations were current and applied, and seeding created five rooms and 280 slots. All 33 tests passed, including the four-account seed and safe rerun. A second teammate's local setup and individual evidence remain pending under V-01.
+
+### T-06 – Module and navigation agreement
+
+On 5 December 2026 (Melbourne time), Nur confirmed the team agreed on the `accounts`, `rooms` and `bookings` responsibilities and the planned student and staff routes. See [T-06 sign-off](docs/ERD.md#t-06--erd-review-and-sign-off). T-06 is complete. V-01 local setup evidence and baseline peer review remain open.
