@@ -23,7 +23,7 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.
 - Once 15 minutes have elapsed and before the slot ends, staff can release an unchecked reservation after confirming vacancy. Store the staff actor, timestamp and reason.
-- A different eligible student can claim and check in for the remaining time before the original slot ends. Preserve the original booking and release event in history.
+- After staff release, a different eligible student can claim and check in before the original slot ends when there is no active booking. Preserve the original booking and release event in history.
 - Enforce role and ownership on the server. Shared browser and JSON availability responses omit booking-holder identity.
 - Review the SRS, design and roadmap together before feature branches depend on the shared model.
 
@@ -33,7 +33,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 ## Current state
 
-- Repository bootstrap. The Django project, migrations and first runnable release begin with T-07/T-08.
+- T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
+- PR #2 includes the Django baseline, shared migrations and sample data. T-06 ERD sign-off and peer review are pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
 ## Merge log
@@ -63,7 +64,7 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - Sample-account command repeatability verified.
 - Virtual environment and SQLite database excluded from Git.
 
-**Pending work and blockers:**
+**Pending at this stage:**
 - Awaiting team confirmation of T-01 and T-06.
 - Shared ERD, database fields and booking constraints require confirmation.
 - Shared database models, migrations and sample room data are pending.
@@ -143,7 +144,7 @@ This draft PR is for early team feedback and is not ready to merge.
 - Booking rules and acceptance checks are documented in docs/BOOKING_RULES.md.
 - Local setup instructions are available in README.md.
 
-**Pending work:**
+**Pending at this stage:**
 
 - Verify README instructions from a clean checkout.
 - Record clean-checkout verification results.
@@ -154,8 +155,7 @@ This draft PR is for early team feedback and is not ready to merge.
 - Complete remaining FR-06 permissions and ownership checks.
 - Perform functional, concurrency and integration testing.
 
-PR #2 remains in draft pending clean-checkout verification
-and peer review.
+PR #2 was kept in draft at this stage for clean-checkout verification and peer review.
 
 ### Clean-Checkout Verification – 3 December 2026
 
@@ -196,7 +196,10 @@ The shared Django baseline was successfully reproduced from a clean checkout on 
 #### Remaining Actions
 
 - Request another review of PR #2.
-- Obtain final team agreement on T-01 booking rules and acceptance criteria.
 - Obtain final T-06 ERD sign-off.
 - Complete remaining FR-05 and FR-06 functionality and cross-module integration testing.
 - Keep PR #2 in draft until the outstanding review requirements are resolved.
+
+### T-01 – Team agreement recorded
+
+On 5 December 2026 (Melbourne time), Nur recorded the team's agreement on requirement ownership, booking rules and acceptance checks. See [Booking rules and acceptance checks](docs/BOOKING_RULES.md) for the agreed rules. T-06 ERD sign-off is tracked separately.
