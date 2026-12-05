@@ -14,6 +14,10 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 
 The team agreed on requirement ownership, the booking rules below and the SRS acceptance checks. The agreement was recorded on 5 December 2026 (Melbourne time). T-06 tracks the shared ERD and navigation sign-off.
 
+### T-02 comparative review
+
+On 5 December 2026 (Melbourne time), the team confirmed the [benchmark comparison and SRS Figures 1–2](docs/T02_COMPARATIVE_REVIEW.md). The review records the 15-minute rule and the roles for vacancy-confirmed release and remaining-time claims.
+
 **Week 4** — Confirm the ERD and booking rules together. Gagan opens the Django baseline PR. Everyone runs the project locally and captures their individual setup evidence.
 
 **Week 5** — Complete access and room controls early. Get Daksh's reservation flow working so Nur can integrate check-in and release.
