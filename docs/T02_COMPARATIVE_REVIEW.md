@@ -24,7 +24,7 @@ The team agreed to require staff to confirm vacancy before releasing a no-show, 
 
 ## SRS diagram review
 
-Figures 1 and 2 were reviewed in a local SRS copy. The current SRS (version 5, page 2) has matching context text and captions. Confirm the figures in the current SRS during team review.
+Figures 1 and 2 were inspected in SRS version 5, page 2. The team’s current SRS planning copy is version 6. Its revised captions clarify the system responses and assigned FR-04 actors. Team confirmation of the comparison and diagrams is pending.
 
 ### Figure 1 · System context
 
@@ -41,14 +41,14 @@ Both roles sign in and out. Shared availability excludes booking-holder identity
 
 ### Figure 2 · Use cases
 
-The local figure correctly connects students to FR-01, FR-02 and FR-03, staff to FR-05, and both actors to FR-04 and FR-06. The shared FR-04 oval represents two actions with different permissions. Clarify the caption or use separate ovals with the same FR-04 reference.
+The current use-case figure connects students to FR-01, FR-02 and FR-03, staff to FR-05, and both actors to FR-04 and FR-06. The shared FR-04 oval represents two actions with different permissions. The revised caption identifies which actor releases and which actor claims.
 
 | Actor | Use cases to confirm |
 | --- | --- |
 | Student | FR-01 find rooms, FR-02 manage own reservation, FR-03 check in to own reservation, FR-04 claim the remainder after a staff release, FR-06 sign in and out. |
 | Campus staff | FR-04 release a still-reserved no-show after confirming vacancy, FR-05 manage rooms and eligible future slots, FR-06 sign in and out. |
 
-Suggested Figure 2 caption wording. “Campus staff release a vacancy-confirmed no-show. A different eligible student claims the remaining time on the same slot.”
+Figure 2 remains a requirement-level overview. UC-04 and Figure 6 describe the separate actions and checks.
 
 ## Team confirmation
 
@@ -57,7 +57,7 @@ Discuss the benchmark findings and confirm that the current Figure 1 exchanges a
 | Completion check | Progress |
 | --- | --- |
 | Verify the official RMIT and UNSW policies and map them to T-01 | Complete |
-| Review the context and use-case coverage against the SRS | Complete for the local figures and current SRS text |
+| Review the context and use-case coverage against the SRS | Complete for the current SRS figures and text |
 | Review with Daksh and Gagan and confirm the current diagrams | Awaiting team confirmation |
 
 ## Sources
@@ -66,4 +66,4 @@ Discuss the benchmark findings and confirm that the current Figure 1 exchanges a
 [2] UNSW Library, “Book study spaces.” [Online]. Available: https://www.library.unsw.edu.au/using-the-library/study-space-bookings. Accessed: Dec. 5, 2026.  
 [3] UNSW Library, “How do I book a group study room?” [Online]. Available: https://unswlibrary.libanswers.com/faq/272281. Accessed: Dec. 5, 2026.
 
-Project sources: BN332 Study Room Booking SRS, version 5, pp. 1–4, and the BN332 T-01 decision record.
+Project sources: BN332 Study Room Booking SRS (version 5 figures and version 6 captions, pp. 1–4) and the BN332 T-01 decision record.

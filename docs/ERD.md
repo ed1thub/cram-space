@@ -116,7 +116,8 @@ stateDiagram-v2
     note right of CheckedIn
         Remaining-time claim creates a new booking
         for a different student on the same slot.
-        Claim must occur before original slot ends.
+        Claim must occur before original slot ends
+        while no active booking exists.
         Original slot end time is unchanged.
     end note
 
@@ -138,8 +139,8 @@ stateDiagram-v2
 - Students can reserve available and unblocked future slots.
 - Students can cancel their own reserved bookings before the slot starts.
 - Students can check in from the slot start time until, but not including, 15 minutes after the start.
-- Staff can release an unchecked reservation after the 15-minute grace period and before the slot ends, following confirmation that the room is vacant.
-- A different student can claim the remaining time of a released slot.
+- Staff can release a still-Reserved booking from the 15-minute mark inclusive until the slot end exclusive, after confirming that the room is vacant.
+- After staff release, a different eligible student can claim the remaining time before the original slot ends when no active booking exists.
 - Rebooking creates a new booking with checked_in status.
 - Rebooking must retain the original slot end time.
 - The original released booking and its release event must remain in the database.
@@ -193,10 +194,6 @@ Date: 3 December 2026
 
 ### Sign-off Status
 
-| Team Member | Status |
-|---|---|
-| Gagan | Design reviewed and implemented |
-| Daksh | Final confirmation pending |
-| Nur | Final confirmation pending |
+Nur confirmed on 5 December 2026 (Melbourne time) that Nur, Daksh and Gagan agreed on the ERD and release/claim model.
 
-Final shared ERD approval will be recorded following team confirmation and review of PR #2.
+T-06 also covers module responsibilities and screen navigation. Team confirmation of those items is pending. PR #2 verification and peer review are tracked separately.

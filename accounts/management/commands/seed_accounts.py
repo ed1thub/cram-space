@@ -17,6 +17,8 @@ class Command(BaseCommand):
 
         for username, role in [
             ("student_demo", "Student"),
+            ("student_demo_2", "Student"),
+            ("student_demo_3", "Student"),
             ("staff_demo", "Staff"),
         ]:
 

@@ -127,54 +127,31 @@ class SeedAccountsTests(TestCase):
         "accounts.management.commands.seed_accounts.getpass"
     )
     def test_fresh_database_and_safe_rerun(self, mock_getpass):
-        mock_getpass.side_effect = [
-            "FictionalTest!482",
-            "FictionalTest!739",
-        ]
-
-        self.assertEqual(User.objects.count(), 0)
+        mock_getpass.return_value = "FictionalTest!482"
+        expected_roles = {
+            "student_demo": "Student",
+            "student_demo_2": "Student",
+            "student_demo_3": "Student",
+            "staff_demo": "Staff",
+        }
 
         call_command("seed_accounts", stdout=StringIO())
+        accounts = User.objects.in_bulk(expected_roles, field_name="username")
+        self.assertCountEqual(accounts, expected_roles)
+        initial_hashes = {name: account.password for name, account in accounts.items()}
 
-        student = User.objects.get(username="student_demo")
-        staff = User.objects.get(username="staff_demo")
-
-        self.assertEqual(User.objects.count(), 2)
-
-        self.assertEqual(
-            set(student.groups.values_list("name", flat=True)),
-            {"Student"},
-        )
-
-        self.assertEqual(
-            set(staff.groups.values_list("name", flat=True)),
-            {"Staff"},
-        )
-
-        student_password = student.password
-        staff_password = staff.password
-
-        # Run the command a second time.
         call_command("seed_accounts", stdout=StringIO())
+        accounts = User.objects.in_bulk(expected_roles, field_name="username")
 
-        student.refresh_from_db()
-        staff.refresh_from_db()
-
-        self.assertEqual(User.objects.count(), 2)
-        self.assertEqual(mock_getpass.call_count, 2)
-
-        self.assertEqual(student.password, student_password)
-        self.assertEqual(staff.password, staff_password)
-
-        self.assertEqual(
-            set(student.groups.values_list("name", flat=True)),
-            {"Student"},
-        )
-
-        self.assertEqual(
-            set(staff.groups.values_list("name", flat=True)),
-            {"Staff"},
-        )
+        self.assertCountEqual(User.objects.values_list("username", flat=True), expected_roles)
+        self.assertEqual(mock_getpass.call_count, len(expected_roles))
+        for name, role in expected_roles.items():
+            with self.subTest(username=name):
+                account = accounts[name]
+                self.assertEqual(account.password, initial_hashes[name])
+                self.assertCountEqual(account.groups.values_list("name", flat=True), [role])
+                self.assertFalse(account.is_staff)
+                self.assertFalse(account.is_superuser)
 
     @patch(
         "accounts.management.commands.seed_accounts.getpass"
@@ -191,12 +168,9 @@ class SeedAccountsTests(TestCase):
 
         existing_user.groups.add(student_group)
 
-        student = User.objects.create_user(
-            username="student_demo",
-            password="FictionalTest!739",
-        )
-
-        student.groups.add(student_group)
+        for username in ("student_demo", "student_demo_2", "student_demo_3"):
+            student = User.objects.create_user(username=username, password="FictionalTest!739")
+            student.groups.add(student_group)
 
         original_password = existing_user.password
         original_roles = set(
@@ -233,7 +207,7 @@ class SeedAccountsTests(TestCase):
             error_output.getvalue(),
         )
 
-        self.assertEqual(User.objects.count(), 2)
+        self.assertEqual(User.objects.count(), 4)
         mock_getpass.assert_not_called()
 
     @patch(
@@ -244,11 +218,9 @@ class SeedAccountsTests(TestCase):
         student_group = Group.objects.create(name="Student")
         staff_group = Group.objects.create(name="Staff")
 
-        student = User.objects.create_user(
-            username="student_demo",
-            password="FictionalTest!482",
-        )
-        student.groups.add(student_group)
+        for username in ("student_demo", "student_demo_2", "student_demo_3"):
+            student = User.objects.create_user(username=username, password="FictionalTest!482")
+            student.groups.add(student_group)
 
         user = User.objects.create_user(
             username="staff_demo",
@@ -316,6 +288,6 @@ class SeedAccountsTests(TestCase):
                     error_output.getvalue(),
                 )
 
-                self.assertEqual(User.objects.count(), 2)
+                self.assertEqual(User.objects.count(), 4)
 
         mock_getpass.assert_not_called()

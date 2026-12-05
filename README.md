@@ -128,7 +128,7 @@ Do not generate new migrations unless you have changed the database models as pa
 
 ## Demo Accounts
 
-Create fictional Student and Staff accounts:
+Create three fictional Student accounts and one fictional Staff account:
 
 ```sh
 python manage.py seed_accounts
@@ -141,6 +141,8 @@ Available demo usernames:
 | Username | Application Role |
 |---|---|
 | student_demo | Student |
+| student_demo_2 | Student |
+| student_demo_3 | Student |
 | staff_demo | Staff |
 
 Choose strong local passwords. Do not commit or share real credentials.
@@ -223,7 +225,7 @@ python manage.py test bookings -v 2
 | Sample room seeding | 3 |
 | Total | 33 |
 
-Local verification on 3 December 2026:
+Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 
 - All 33 automated tests passed.
 - Django system check reported zero issues.

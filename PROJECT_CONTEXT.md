@@ -35,7 +35,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
 - T-02 research and diagram review are ready for team confirmation. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
-- PR #2 includes the Django baseline, shared migrations and sample data. T-06 ERD sign-off and peer review are pending.
+- PR #2 includes the Django baseline, shared migrations and sample data. The team agreed on the ERD on 5 December 2026. T-06 module responsibilities and navigation, final baseline verification and peer review are pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
 ## Merge log
@@ -197,7 +197,7 @@ The shared Django baseline was successfully reproduced from a clean checkout on 
 #### Remaining Actions
 
 - Request another review of PR #2.
-- Obtain final T-06 ERD sign-off.
+- Confirm T-06 module responsibilities and screen navigation. The ERD agreement was recorded on 5 December 2026.
 - Complete remaining FR-05 and FR-06 functionality and cross-module integration testing.
 - Keep PR #2 in draft until the outstanding review requirements are resolved.
 
@@ -208,3 +208,9 @@ On 5 December 2026 (Melbourne time), Nur recorded the team's agreement on requir
 ### T-02 – Comparative research and diagram review
 
 On 5 December 2026 (Melbourne time), the review verified the RMIT and UNSW no-show policies and checked SRS system context and use-case coverage against T-01. The [review notes](docs/T02_COMPARATIVE_REVIEW.md) record suggested Figure 1 exchange labels and clarify the two FR-04 actions in Figure 2. Team confirmation of the current diagrams is pending. Use the confirmed scope for T-04 and T-06.
+
+### PR #2 – Demo accounts and ERD agreement
+
+The demo seeder now provisions three Student accounts and one Staff account. Existing compatible demo accounts retain their passwords and roles. The seeding tests cover all four accounts, repeat execution and collisions.
+
+The [ERD](docs/ERD.md) records the team's agreement on 5 December 2026 and states the exact release and claim conditions. The module responsibilities, screen navigation and final verification are tracked separately.
