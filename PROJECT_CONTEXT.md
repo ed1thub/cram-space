@@ -34,6 +34,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 ## Current state
 
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
+- T-02 research and diagram review are ready for team confirmation. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
 - PR #2 includes the Django baseline, shared migrations and sample data. T-06 ERD sign-off and peer review are pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
@@ -203,3 +204,7 @@ The shared Django baseline was successfully reproduced from a clean checkout on 
 ### T-01 – Team agreement recorded
 
 On 5 December 2026 (Melbourne time), Nur recorded the team's agreement on requirement ownership, booking rules and acceptance checks. See [Booking rules and acceptance checks](docs/BOOKING_RULES.md) for the agreed rules. T-06 ERD sign-off is tracked separately.
+
+### T-02 – Comparative research and diagram review
+
+On 5 December 2026 (Melbourne time), the review verified the RMIT and UNSW no-show policies and checked SRS system context and use-case coverage against T-01. The [review notes](docs/T02_COMPARATIVE_REVIEW.md) record suggested Figure 1 exchange labels and clarify the two FR-04 actions in Figure 2. Team confirmation of the current diagrams is pending. Use the confirmed scope for T-04 and T-06.
