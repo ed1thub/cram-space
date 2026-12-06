@@ -1,0 +1,42 @@
+# Task map
+
+This maps the BN332 backlog task IDs to owners, requirements and dependencies. Use [Project context](../PROJECT_CONTEXT.md) for current status. The team’s `BN332_Study_Room_Booking_Backlog.csv` holds task status and completion checks, and `BN332_G1_Mel_Sprint_Roadmap.docx` holds the teaching-week plan.
+
+## Sprint 1 · Local baseline and core workflows
+
+Gagan can start T-09 and Daksh can start T-10 in parallel from the merged baseline. T-10 only needs baseline sign-in from T-08. Finish the relevant role and booking ownership enforcement as the feature routes are added. T-11 enables Nur's T-14, then T-15 and T-17.
+
+| Task | Week | Owner | Requirements | Work | Depends on |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | 4 | All | FR-01 to FR-06 | Confirm owners, booking rules and acceptance checks | — |
+| T-02 | 4 | Nur | FR-01 to FR-06 | Review comparative research and shared context | T-01 |
+| T-03 | 4 | Daksh | FR-01, FR-02 | Review student booking use cases | T-01 |
+| T-04 | 4 | Nur | FR-03, FR-04 | Review check-in and release use cases | T-01 |
+| T-05 | 4 | Gagan | FR-05, FR-06 | Review staff and access use cases | T-01 |
+| T-06 | 4 | All | FR-01 to FR-06 | Agree on ERD, module responsibilities and navigation | T-02, T-03, T-04, T-05 |
+| T-07 | 4 | Gagan | FR-01 to FR-06 | Set up shared Django project and sample data | T-06 |
+| T-08 | 4–5 | Gagan | FR-06 | Implement roles, sign-in and ownership checks | T-07 |
+| T-09 | 5 | Gagan | FR-05 | Implement rooms and fixed slots | T-07, T-08 |
+| T-10 | 4 | Daksh | FR-01 | Show room search and availability | T-07, T-08 baseline sign-in |
+| T-11 | 5 | Daksh | FR-02 | Implement reserve, view and cancel | T-08, T-09, T-10 |
+| T-12 | 5–7 | Daksh | FR-01 | Add DRF availability response | T-08, T-10 |
+| T-13 | 5–6 | All | FR-01, FR-02, FR-05, FR-06 | Review first integrated workflow | T-08, T-09, T-11 |
+| T-14 | 5 | Nur | FR-03 | Implement standard check-in | T-08, T-11 |
+| T-15 | 5 | Nur | FR-04 | Implement staff no-show release and release record | T-08, T-11, T-14 |
+| T-16 | 5 | Gagan | FR-01 to FR-06 | Discuss hosting and data persistence with tutor | T-07 |
+| T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-15 |
+| T-18 | 6–8 | All | FR-01 to FR-06 | Complete implementation and JSON lab work and evidence | T-12 starter, T-14, T-15, T-17 |
+| T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
+
+## Sprint 2 and beyond · Hosting, verification and delivery
+
+| Task | Week | Owner | Requirements | Work | Depends on |
+| --- | --- | --- | --- | --- | --- |
+| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Deploy to tutor-agreed host and run smoke tests | T-16, T-19 |
+| T-21 | 9–10 | All | FR-01 to FR-06 | Run local and hosted tests and fix defects | T-19, T-20 |
+| T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
+| T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
+| T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |
+| T-25 | 11 | Gagan | FR-01 to FR-06 | Verify the final ZIP from a clean extraction | T-21 |
+| T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | — |
+| T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |
