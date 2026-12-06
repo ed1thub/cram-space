@@ -50,7 +50,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - T-04 is complete. Nur reviewed UC-03 and UC-04, both activity diagrams and all seven acceptance checks.
 - Nur’s local Weeks 1–4 lab documents were verified. The Weeks 3–4 document includes Django running in VS Code and the live sign-in page in Chrome. Individual lab and submission evidence is tracked under T-26.
 - The [second local V-01 record](docs/V01_WINDOWS_VERIFICATION.md) covers the Windows setup on PR revision `5996419`.
-- Gagan can start T-09 and Nur can start T-10 from `main` using the merged sign-in and model baseline. T-11 needs the room and search features, T-14 needs the reservation flow, and T-17 needs T-15 staff release. See the [task map](docs/TASK_MAP.md).
+- T-10 adds signed-in Student room search from the dashboard. It filters by Melbourne date and minimum capacity and displays slot availability without exposing another student's identity. The search is read-only.
+- T-11 needs the T-09 room and slot controls and the T-10 search. T-14 needs the reservation flow, and T-17 needs T-15 staff release. T-12 adds availability JSON, and T-19 integrates claim eligibility with search. See the [task map](docs/TASK_MAP.md).
 - T-09 needs to validate duration, overlap and the hourly grid through the supported slot write paths. The [baseline audit](docs/PROJECT_HISTORY.md#baseline-review-after-pr-2) records which invalid saves persisted. T-13 tracks competing booking and slot-blocking requests.
 
 ## Merge log
@@ -58,4 +59,4 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. Update the sections above when the change affects them. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
-- T-10 ownership transferred from Daksh to Nur on 6 December 2026 (Melbourne time). The browser implementation is pending. Daksh retains T-11 and T-12.
+- PR #7 records Nur taking over T-10 from Daksh and adds the browser search. Daksh retains T-11 and T-12. Verified with Django's system check, migration drift check and 41 tests, including eight room search tests. JSON parity and claim eligibility still require their follow-up checks.

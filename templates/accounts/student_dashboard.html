@@ -12,7 +12,7 @@
     <p>Welcome, {{ request.user.username }}!</p>
     <p>You are signed in as a Student.</p>
 
-    <p>Room search and booking features are coming soon.</p>
+    <p><a href="{% url 'rooms:search' %}">Find a study room</a></p>
 
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
