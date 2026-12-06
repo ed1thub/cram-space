@@ -95,7 +95,7 @@ Initial review: 3 December 2026
 
 ## 4. Verification Status
 
-The original shared baseline had 33 passing automated tests. The T-10 search and the slot audit bring the candidate suite to 43. The [verification status](VERIFICATION_STATUS.md) maps the current checks and pending acceptance work to the SRS.
+The original shared baseline had 33 passing automated tests. The merged T-10 search and slot audit bring the suite to 43. The [verification status](VERIFICATION_STATUS.md) maps the current checks and pending acceptance work to the SRS.
 
 ## 5. Team Confirmation
 
