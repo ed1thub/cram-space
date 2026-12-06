@@ -181,7 +181,7 @@ Date: 3 December 2026
 - The initial Django and authentication setup was reviewed positively.
 - No additional database fields were requested for FR-03 or FR-04.
 - The requested remaining-time claim update has been incorporated.
-- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. PR #2 remains in draft pending individual setup evidence and final peer approval.
+- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. The [PR #2 review](https://github.com/ed1thub/cram-space/pull/2) tracks merge readiness. Keep individual setup evidence with the Week 4 coursework.
 
 ### Implementation Verification
 
