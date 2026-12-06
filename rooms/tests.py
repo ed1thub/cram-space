@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -51,7 +52,7 @@ class SlotModelTests(TestCase):
             capacity=6,
         )
 
-        self.start = timezone.now() + timedelta(days=1)
+        self.start = timezone.now().replace(minute=0, second=0, microsecond=0) + timedelta(days=1)
         self.end = self.start + timedelta(minutes=60)
 
     def test_create_valid_slot(self):
@@ -120,6 +121,37 @@ class SlotModelTests(TestCase):
 
         with self.assertRaises(ValidationError):
             overlapping_slot.full_clean()
+
+    def test_direct_writes_reject_off_grid_and_wrong_duration(self):
+        slot = Slot.objects.create(room=self.room, starts_at=self.start, ends_at=self.end)
+        for offset, duration in [
+            (timedelta(minutes=30), timedelta(hours=1)),
+            (timedelta(minutes=45), timedelta(minutes=15)),
+            (timedelta(hours=1, microseconds=1), timedelta(hours=1)),
+            (timedelta(hours=1), timedelta(minutes=30)),
+        ]:
+            with self.subTest(offset=offset, duration=duration):
+                start = self.start + offset
+                end = start + duration
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    Slot.objects.create(room=self.room, starts_at=start, ends_at=end)
+                with self.assertRaises(IntegrityError), transaction.atomic():
+                    Slot.objects.filter(pk=slot.pk).update(starts_at=start, ends_at=end)
+
+        slot.refresh_from_db()
+        self.assertEqual((slot.starts_at, slot.ends_at), (self.start, self.end))
+
+    def test_elapsed_hour_across_melbourne_daylight_saving_end(self):
+        melbourne = ZoneInfo("Australia/Melbourne")
+        start = datetime(2027, 4, 4, 2, tzinfo=melbourne)
+        end = start.replace(fold=1)
+        slot = Slot(room=self.room, starts_at=start, ends_at=end)
+
+        slot.full_clean()
+        slot.save()
+        slot.refresh_from_db()
+        self.assertEqual(slot.starts_at, start.astimezone(UTC))
+        self.assertEqual(slot.ends_at - slot.starts_at, timedelta(hours=1))
 
     def test_adjacent_slots_allowed(self):
         Slot.objects.create(

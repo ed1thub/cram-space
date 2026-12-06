@@ -215,12 +215,12 @@ python manage.py test bookings -v 2
 | Authentication | 8 |
 | Account seeding | 3 |
 | Room model | 3 |
-| Slot model | 7 |
+| Slot model | 9 |
 | Booking model | 6 |
 | ReleaseEvent model | 3 |
 | Sample room seeding | 3 |
 | Student room search | 8 |
-| Total | 41 |
+| Total | 43 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 
@@ -232,7 +232,7 @@ Local verification of the original baseline on 3 December 2026 (commit `1bc570c`
 
 The [second local V-01 verification](docs/V01_WINDOWS_VERIFICATION.md) records the 6 December 2026 Windows setup, migrations, seed reruns, four demo account checks and 33 passing tests on PR revision `5996419`.
 
-The room search tests cover student access, Melbourne date and capacity filters, availability, privacy, invalid and empty results, and read-only requests. Full booking workflows, availability JSON parity and race conditions remain integration work.
+The room search tests cover student access, Melbourne date and capacity filters, availability, privacy, invalid and empty results, and read-only requests. Slot tests cover rejection of invalid direct writes and elapsed duration across the end of daylight saving. See [verification status](docs/VERIFICATION_STATUS.md) for current evidence and remaining integration work.
 
 ## Project Structure
 
