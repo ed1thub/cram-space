@@ -31,7 +31,7 @@ class BookingModelTests(TestCase):
             capacity=6,
         )
 
-        start = timezone.now() + timedelta(days=1)
+        start = timezone.now().replace(minute=0, second=0, microsecond=0) + timedelta(days=1)
 
         self.slot = Slot.objects.create(
             room=self.room,
@@ -174,7 +174,7 @@ class ReleaseEventModelTests(TestCase):
             capacity=6,
         )
 
-        start = timezone.now() - timedelta(minutes=20)
+        start = timezone.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
 
         self.slot = Slot.objects.create(
             room=self.room,

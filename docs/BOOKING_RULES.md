@@ -2,7 +2,7 @@
 
 ## T-01 – Shared Requirements Agreement
 
-Date: 3 December 2026
+Initial review: 3 December 2026
 
 **Status:** Complete. Team agreement recorded on 5 December 2026.
 
@@ -10,9 +10,9 @@ Date: 3 December 2026
 
 ### Room and Slot Management
 - Room capacity must be greater than zero.
-- Each slot has a fixed duration of 60 minutes.
+- Slots start on the hourly grid and last 60 elapsed minutes.
 - Slots for the same room must not overlap.
-- Staff can block future slots without active bookings.
+- Staff can block or reopen future slots without active bookings.
 
 ### Reservations and Cancellation
 - Students can reserve available, unblocked future slots.
@@ -85,22 +85,17 @@ Date: 3 December 2026
 - FR-06: Access control.
 
 ### Daksh
-- FR-01: Room search and availability.
+- FR-01: Authenticated availability JSON in T-12.
 - FR-02: Reservations, cancellation and booking history.
 
 ### Nur
+- FR-01: Browser room search and availability in T-10.
 - FR-03: Student check-in.
 - FR-04: Staff release and remaining-time claims.
 
 ## 4. Verification Status
 
-The shared baseline currently has 33 passing automated tests.
-
-These tests cover authentication, account seeding, database models,
-database constraints and sample room seeding.
-
-The full acceptance checks require further functional and
-integration testing as the remaining features are implemented.
+The original shared baseline had 33 passing automated tests. The T-10 search and the slot audit bring the candidate suite to 43. The [verification status](VERIFICATION_STATUS.md) maps the current checks and pending acceptance work to the SRS.
 
 ## 5. Team Confirmation
 

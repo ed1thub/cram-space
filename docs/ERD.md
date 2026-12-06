@@ -67,10 +67,8 @@ erDiagram
 
 ### Slot
 - Each slot belongs to one room.
-- Each slot has a fixed duration of 60 minutes.
-- The combination of room and starts_at must be unique.
-- The end time must be later than the start time.
-- Staff can only block future slots without active bookings.
+- Database checks enforce whole-hour starts, a duration of 60 elapsed minutes and unique room/start pairs. These prevent overlapping slots within a room on the hourly grid.
+- Staff can block or reopen future slots without active bookings. This rule belongs to the T-09 workflow.
 
 ### Booking
 - Each booking belongs to one student and one slot.
@@ -157,12 +155,12 @@ stateDiagram-v2
 ### Implementation Ownership
 
 - Gagan: Shared database models, migrations, authentication and staff room and slot management.
-- Daksh: Room search, availability, reservations, cancellation and booking history.
-- Nur: Student check-in, staff release and rebooking.
+- Daksh: Reservations, cancellation, booking history and availability JSON.
+- Nur: Browser room search, student check-in, staff release and rebooking.
 
 ## T-06 – ERD Review and Sign-off
 
-Date: 3 December 2026
+Initial review: 3 December 2026
 
 ### Design Decisions
 
@@ -181,9 +179,9 @@ Date: 3 December 2026
 - The initial Django and authentication setup was reviewed positively.
 - No additional database fields were requested for FR-03 or FR-04.
 - The requested remaining-time claim update has been incorporated.
-- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. The [PR #2 review](https://github.com/ed1thub/cram-space/pull/2) tracks merge readiness. Keep individual setup evidence with the Week 4 coursework.
+- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the baseline on 6 December 2026. Keep individual setup evidence with the Week 4 coursework.
 
-### Implementation Verification
+### Original baseline verification
 
 - All four shared database models implemented.
 - Initial database migrations generated and applied.
@@ -201,7 +199,7 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | Module | Agreed responsibilities |
 | --- | --- |
 | `accounts` | Gagan owns sign-in, sign-out and role checks. |
-| `rooms` | Daksh owns student room search and availability. Gagan owns staff room and slot management. |
+| `rooms` | Nur owns T-10 browser search, Daksh owns T-12 availability JSON, and Gagan owns staff room and slot management. |
 | `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
 
-After sign-in, students use Room Search and My Bookings. Staff use Staff Schedule for room and slot controls and vacancy-confirmed releases. These routes describe the agreed design. PR #2 baseline verification and peer review are tracked separately.
+The agreed navigation design includes Room Search and My Bookings for students, and Staff Schedule for controls and vacancy-confirmed releases. PR #7 provides Room Search from the Student Dashboard. My Bookings and Staff Schedule are planned. The [verification status](VERIFICATION_STATUS.md) records the current evidence.

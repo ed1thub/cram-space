@@ -1,0 +1,151 @@
+from datetime import date, datetime, timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+from django.contrib.auth.models import Group, User
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from bookings.models import Booking
+
+from .models import Room, Slot
+
+
+MELBOURNE = ZoneInfo("Australia/Melbourne")
+
+
+class RoomSearchTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        student_group, _ = Group.objects.get_or_create(name="Student")
+        staff_group, _ = Group.objects.get_or_create(name="Staff")
+        cls.student = User.objects.create_user(username="search_student")
+        cls.student.groups.add(student_group)
+        cls.other_student = User.objects.create_user(
+            username="private_booking_holder",
+            first_name="PrivateGivenName",
+            last_name="PrivateFamilyName",
+        )
+        cls.other_student.groups.add(student_group)
+        cls.staff = User.objects.create_user(username="search_staff")
+        cls.staff.groups.add(staff_group)
+
+        cls.small_room = Room.objects.create(name="Small room", location="Level 2", capacity=2)
+        cls.large_room = Room.objects.create(name="Large room", location="Level 1", capacity=6)
+        cls.day_start = datetime(2027, 1, 5, tzinfo=MELBOURNE)
+
+    def setUp(self):
+        self.url = reverse("rooms:search")
+        self.filters = {"date": self.day_start.date().isoformat(), "min_capacity": 4}
+        self.client.force_login(self.student)
+
+    def create_slot(self, starts_at, *, room=None, blocked=False):
+        return Slot.objects.create(
+            room=room or self.large_room,
+            starts_at=starts_at,
+            ends_at=starts_at + timedelta(hours=1),
+            is_blocked=blocked,
+        )
+
+    def test_student_can_open_search_from_dashboard(self):
+        dashboard = self.client.get(reverse("student_dashboard"))
+        self.assertContains(dashboard, f'href="{self.url}"')
+        response = self.client.get(self.url)
+        self.assertContains(response, "Choose a date and minimum capacity")
+        self.assertEqual(response.context["form"].initial["date"], timezone.localdate())
+
+    def test_search_requires_a_student_account(self):
+        self.client.logout()
+        self.assertRedirects(
+            self.client.get(self.url), f"{reverse('login')}?next={self.url}"
+        )
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.staff.groups.add(self.student.groups.get())
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_capacity_and_melbourne_date_filter(self):
+        self.create_slot(self.day_start - timedelta(hours=1))
+        self.create_slot(self.day_start, room=self.small_room)
+        last = self.create_slot(self.day_start + timedelta(hours=23))
+        first = self.create_slot(self.day_start)
+        self.create_slot(self.day_start + timedelta(days=1))
+
+        response = self.client.get(self.url, self.filters)
+
+        self.assertContains(response, "Large room")
+        self.assertContains(response, "Level 1")
+        self.assertContains(response, "Capacity 6")
+        self.assertNotContains(response, "Small room")
+        self.assertEqual(list(response.context["slots"]), [first, last])
+
+    def test_melbourne_date_filter_across_daylight_saving_start(self):
+        start = datetime(2027, 10, 3, tzinfo=MELBOURNE)
+        first = self.create_slot(start)
+        last = self.create_slot(start + timedelta(hours=23))
+        self.create_slot(start + timedelta(days=1))
+
+        response = self.client.get(self.url, {"date": date(2027, 10, 3), "min_capacity": 4})
+
+        self.assertEqual(list(response.context["slots"]), [first, last])
+
+    def test_availability_and_booking_holder_privacy(self):
+        now = self.day_start + timedelta(hours=9)
+        started = self.create_slot(now)
+        available = self.create_slot(now + timedelta(hours=1))
+        blocked = self.create_slot(now + timedelta(hours=2), blocked=True)
+        reserved = self.create_slot(now + timedelta(hours=3))
+        checked_in = self.create_slot(now - timedelta(hours=1))
+        cancelled = self.create_slot(now + timedelta(hours=4))
+        released = self.create_slot(now - timedelta(hours=2))
+        for slot, status in [
+            (reserved, Booking.Status.RESERVED),
+            (checked_in, Booking.Status.CHECKED_IN),
+            (cancelled, Booking.Status.CANCELLED),
+            (released, Booking.Status.RELEASED),
+        ]:
+            Booking.objects.create(slot=slot, student=self.other_student, status=status)
+
+        with patch("rooms.views.now", return_value=now):
+            response = self.client.get(self.url, self.filters)
+
+        self.assertEqual(response.status_code, 200)
+        statuses = {slot.pk: slot.availability for slot in response.context["slots"]}
+        self.assertEqual(statuses, {
+            started.pk: "Unavailable",
+            available.pk: "Available",
+            blocked.pk: "Blocked",
+            reserved.pk: "Taken",
+            checked_in.pk: "Taken",
+            cancelled.pk: "Available",
+            released.pk: "Unavailable",
+        })
+        for status in set(statuses.values()):
+            self.assertContains(response, status)
+        for identity in ("private_booking_holder", "PrivateGivenName", "PrivateFamilyName"):
+            self.assertNotContains(response, identity)
+
+    def test_invalid_filter_shows_field_errors(self):
+        response = self.client.get(self.url, {"date": "bad-date", "min_capacity": 0})
+
+        self.assertContains(response, "Enter a valid date.")
+        self.assertContains(response, "Ensure this value is greater than or equal to 1.")
+        self.assertIsNone(response.context["slots"])
+        self.assertNotContains(response, "No matching rooms")
+
+    def test_valid_search_without_matches_shows_empty_state(self):
+        response = self.client.get(self.url, self.filters)
+
+        self.assertContains(response, "No matching rooms with slots on this date.")
+
+    def test_search_is_read_only(self):
+        slot = self.create_slot(self.day_start)
+        booking = Booking.objects.create(slot=slot, student=self.student)
+
+        self.assertEqual(self.client.get(self.url, self.filters).status_code, 200)
+        self.assertEqual(self.client.post(self.url, self.filters).status_code, 405)
+        self.assertEqual(Slot.objects.count(), 1)
+        self.assertEqual(Booking.objects.count(), 1)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.RESERVED)

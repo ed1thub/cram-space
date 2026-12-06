@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Find a room | Cram Space</title>
+</head>
+<body>
+    <header>
+        <p><a href="{% url 'student_dashboard' %}">Student Dashboard</a></p>
+        <h1>Find a study room</h1>
+    </header>
+
+    <main>
+        <form method="get" action="{% url 'rooms:search' %}">
+            {{ form.as_p }}
+            <button type="submit">Search</button>
+        </form>
+
+        {% if slots != None %}
+            <h2>Matching room slots</h2>
+            {% regroup slots by room as room_groups %}
+            {% for group in room_groups %}
+                <section>
+                    <h3>{{ group.grouper.name }}</h3>
+                    <p>{{ group.grouper.location }} · Capacity {{ group.grouper.capacity }}</p>
+                    <ul>
+                        {% for slot in group.list %}
+                            <li>
+                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|time:"g:i A" }}</time>
+                                –
+                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:"g:i A" }}</time>
+                                · {{ slot.availability }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% empty %}
+                <p>No matching rooms with slots on this date.</p>
+            {% endfor %}
+        {% elif not form.is_bound %}
+            <p>Choose a date and minimum capacity to see room slots.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

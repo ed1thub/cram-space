@@ -9,8 +9,8 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 | Owner | Requirements | Sprint 1 work |
 | --- | --- | --- |
 | Gagan | FR-05, FR-06 | T-07/T-08 Django baseline, shared migrations, sample data and student/staff sign-in. Extend this with room and slot controls and access enforcement. |
-| Daksh | FR-01, FR-02 | Search and availability, then reserve, view history and cancel. Add the first authenticated availability JSON response in T-12. |
-| Nur | FR-03, FR-04 | Check-in, staff no-show release, remaining-time claim and integration. |
+| Daksh | FR-02 and FR-01 JSON | Reservation, booking history and cancellation in T-11. Add the authenticated availability JSON response in T-12. |
+| Nur | FR-01 browser search, FR-03, FR-04 | Room search and availability in T-10. Check-in, staff no-show release, remaining-time claim and integration. |
 
 ### T-01 team agreement
 
@@ -50,11 +50,14 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - T-04 is complete. Nur reviewed UC-03 and UC-04, both activity diagrams and all seven acceptance checks.
 - Nur’s local Weeks 1–4 lab documents were verified. The Weeks 3–4 document includes Django running in VS Code and the live sign-in page in Chrome. Individual lab and submission evidence is tracked under T-26.
 - The [second local V-01 record](docs/V01_WINDOWS_VERIFICATION.md) covers the Windows setup on PR revision `5996419`.
-- Gagan can start T-09 and Daksh can start T-10 from `main` using the merged sign-in and model baseline. T-11 needs the room and search features, T-14 needs the reservation flow, and T-17 needs T-15 staff release. See the [task map](docs/TASK_MAP.md).
-- T-09 needs to validate duration, overlap and the hourly grid through the supported slot write paths. The [baseline audit](docs/PROJECT_HISTORY.md#baseline-review-after-pr-2) records which invalid saves persisted. T-13 tracks competing booking and slot-blocking requests.
+- PR #7 adds T-10 signed-in Student room search from the dashboard. It filters by Melbourne date and minimum capacity and displays slot availability without exposing another student's identity. The search is read-only.
+- T-11 needs the T-09 room and slot controls and the T-10 search. T-14 needs the reservation flow, and T-17 needs T-15 staff release. T-12 adds availability JSON, and T-19 integrates claim eligibility with search. See the [task map](docs/TASK_MAP.md).
+- The PR #7 audit adds database checks for a whole-hour start and exactly 60 elapsed minutes. Together with unique room/start, these prevent same-room overlaps on the hourly grid. T-09 still delivers staff room and slot controls. T-13 tracks competing booking and slot-blocking requests.
 
 ## Merge log
 
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. Update the sections above when the change affects them. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
+- PR #7 records Nur taking over T-10 from Daksh and adds the browser search. Daksh retains T-11 and T-12. Verified with Django's system check, migration drift check and 41 tests, including eight room search tests. JSON parity and claim eligibility still require their follow-up checks.
+- The PR #7 audit passed the system check, migration drift check and 43 Django tests. A local upgrade from the earlier schema retained 5 fictional rooms, 280 slots and 1 linked test booking. A same-day rerun added zero rooms and slots. The grader evidence scope is recorded in [docs/VERIFICATION_STATUS.md](docs/VERIFICATION_STATUS.md).

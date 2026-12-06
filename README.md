@@ -190,7 +190,7 @@ Log in using one of the fictional demo accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
-The dashboards are currently baseline placeholders. Full booking and staff management features will be implemented in subsequent tasks.
+From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Staff room management and reservation actions are covered by separate tasks.
 
 ## Automated Testing
 
@@ -215,11 +215,12 @@ python manage.py test bookings -v 2
 | Authentication | 8 |
 | Account seeding | 3 |
 | Room model | 3 |
-| Slot model | 7 |
+| Slot model | 9 |
 | Booking model | 6 |
 | ReleaseEvent model | 3 |
 | Sample room seeding | 3 |
-| Total | 33 |
+| Student room search | 8 |
+| Total | 43 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 
@@ -231,7 +232,7 @@ Local verification of the original baseline on 3 December 2026 (commit `1bc570c`
 
 The [second local V-01 verification](docs/V01_WINDOWS_VERIFICATION.md) records the 6 December 2026 Windows setup, migrations, seed reruns, four demo account checks and 33 passing tests on PR revision `5996419`.
 
-These tests cover the current shared baseline. Full booking workflows, staff permissions, timing rules and concurrent operations require further feature and integration testing.
+The room search tests cover student access, Melbourne date and capacity filters, availability, privacy, invalid and empty results, and read-only requests. Slot tests cover rejection of invalid direct writes and elapsed duration across the end of daylight saving. See [verification status](docs/VERIFICATION_STATUS.md) for current evidence and remaining integration work.
 
 ## Project Structure
 
