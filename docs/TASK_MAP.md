@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to owners, requirements and dependencies. U
 
 ## Sprint 1 · Local baseline and core workflows
 
-Gagan can start T-09 and Daksh can start T-10 in parallel from the merged baseline. T-10 only needs baseline sign-in from T-08. Finish the relevant role and booking ownership enforcement as the feature routes are added. T-11 enables Nur's T-14, then T-15 and T-17.
+Gagan can start T-09 and Nur can start T-10 in parallel from the merged baseline. T-10 only needs baseline sign-in from T-08. Finish the relevant role and booking ownership enforcement as the feature routes are added. T-11 enables Nur's T-14, then T-15 and T-17.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ Gagan can start T-09 and Daksh can start T-10 in parallel from the merged baseli
 | T-07 | 4 | Gagan | FR-01 to FR-06 | Set up shared Django project and sample data | T-06 |
 | T-08 | 4–5 | Gagan | FR-06 | Implement roles, sign-in and ownership checks | T-07 |
 | T-09 | 5 | Gagan | FR-05 | Implement rooms and fixed slots | T-07, T-08 |
-| T-10 | 4 | Daksh | FR-01 | Show room search and availability | T-07, T-08 baseline sign-in |
+| T-10 | 4 | Nur | FR-01 | Show room search and availability | T-07, T-08 baseline sign-in |
 | T-11 | 5 | Daksh | FR-02 | Implement reserve, view and cancel | T-08, T-09, T-10 |
 | T-12 | 5–7 | Daksh | FR-01 | Add DRF availability response | T-08, T-10 |
 | T-13 | 5–6 | All | FR-01, FR-02, FR-05, FR-06 | Review first integrated workflow | T-08, T-09, T-11 |
