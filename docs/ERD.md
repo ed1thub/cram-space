@@ -181,7 +181,7 @@ Date: 3 December 2026
 - The initial Django and authentication setup was reviewed positively.
 - No additional database fields were requested for FR-03 or FR-04.
 - The requested remaining-time claim update has been incorporated.
-- PR #2 remains in draft pending final verification and review.
+- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. PR #2 remains in draft pending individual setup evidence and final peer approval.
 
 ### Implementation Verification
 

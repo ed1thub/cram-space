@@ -233,6 +233,8 @@ Local verification of the original baseline on 3 December 2026 (commit `1bc570c`
 - Sample account creation, reruns and username collisions tested.
 - Sample room creation and repeated execution tested.
 
+The [second local V-01 verification](docs/V01_WINDOWS_VERIFICATION.md) records the 6 December 2026 Windows setup, migrations, seed reruns, four demo account checks and 33 passing tests on PR revision `5996419`.
+
 These tests cover the current shared baseline. Full booking workflows, staff permissions, timing rules and concurrent operations require further feature and integration testing.
 
 ## Project Structure

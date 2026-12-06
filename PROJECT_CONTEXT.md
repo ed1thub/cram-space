@@ -10,6 +10,14 @@ Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December m
 | Daksh | FR-01, FR-02 | Search and availability, then reserve, view history and cancel. Add the first authenticated availability JSON response in T-12. |
 | Nur | FR-03, FR-04 | Check-in, staff no-show release, remaining-time claim and integration. |
 
+### T-01 team agreement
+
+The team agreed on requirement ownership, the booking rules below and the SRS acceptance checks. The agreement was recorded on 5 December 2026 (Melbourne time). T-06 tracks the shared ERD and navigation sign-off.
+
+### T-02 comparative review
+
+On 5 December 2026 (Melbourne time), the team confirmed the [benchmark comparison and SRS Figures 1–2](docs/T02_COMPARATIVE_REVIEW.md). The review records the 15-minute rule and the roles for vacancy-confirmed release and remaining-time claims.
+
 **Week 4** — Confirm the ERD and booking rules together. Gagan opens the Django baseline PR. Everyone runs the project locally and captures their individual setup evidence.
 
 **Week 5** — Complete access and room controls early. Get Daksh's reservation flow working so Nur can integrate check-in and release.
@@ -35,7 +43,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
 - T-02 is complete. The team confirmed the benchmark comparison and SRS Figures 1–2 on 5 December 2026. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
-- T-06 is complete. The team confirmed the [ERD, module responsibilities and navigation](docs/ERD.md) on 5 December 2026. The clean Django CI run for PR #2 passed. The second teammate's setup evidence and peer review are pending.
+- T-06 is complete. The team confirmed the [ERD, module responsibilities and navigation](docs/ERD.md) on 5 December 2026.
+- The second local V-01 run passed on Windows using PR #2 revision `5996419`. See the [verification record](docs/V01_WINDOWS_VERIFICATION.md). Each member’s own setup screenshot and final peer approval remain pending.
 - T-10 search needs the shared room and slot baseline. T-14 check-in needs the reservation baseline. T-17 remaining-time claim needs T-15 staff release.
 
 ## Merge log
@@ -217,8 +226,12 @@ The [ERD](docs/ERD.md) records the team's agreement on 5 December 2026 and state
 
 ### PR #2 – Clean Django verification
 
-[GitHub Actions](https://github.com/ed1thub/cram-space/actions/runs/47506456418) verified PR head `48c7ef0` as merged with its base. On Ubuntu 24.04 with Python 3.14.3, the pinned dependencies installed, Django checks passed, migrations were current and applied, and seeding created five rooms and 280 slots. All 33 tests passed, including the four-account seed and safe rerun. A second teammate's local setup and individual evidence remain pending under V-01.
+[GitHub Actions](https://github.com/ed1thub/cram-space/actions/runs/47506456418) verified PR head `48c7ef0` as merged with its base. On Ubuntu 24.04 with Python 3.14.3, the pinned dependencies installed, Django checks passed, migrations were current and applied, and seeding created five rooms and 280 slots. All 33 tests passed, including the four-account seed and safe rerun. The second local V-01 run is recorded below.
 
 ### T-06 – Module and navigation agreement
 
-On 5 December 2026 (Melbourne time), Nur confirmed the team agreed on the `accounts`, `rooms` and `bookings` responsibilities and the planned student and staff routes. See [T-06 sign-off](docs/ERD.md#t-06--erd-review-and-sign-off). T-06 is complete. V-01 local setup evidence and baseline peer review remain open.
+On 5 December 2026 (Melbourne time), Nur confirmed the team agreed on the `accounts`, `rooms` and `bookings` responsibilities and the planned student and staff routes. See [T-06 sign-off](docs/ERD.md#t-06--erd-review-and-sign-off). T-06 is complete. Individual V-01 evidence and baseline peer approval are tracked below.
+
+### PR #2 – Second local V-01 run
+
+On 6 December 2026 (Melbourne time), the second setup ran on Nur’s Windows workstation from a byte-verified copy of PR head `5996419`, a fresh virtual environment and a new SQLite database. The [V-01 record](docs/V01_WINDOWS_VERIFICATION.md) captures the setup, clean migrations, data seeding and safe reruns. All 33 tests passed. Sign-in, dashboard access, role restrictions and logout passed for all four demo accounts through Django’s request client. Each member’s own Week 4 screenshot and final peer approval remain open.
