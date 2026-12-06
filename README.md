@@ -46,11 +46,7 @@ git switch -c sprint1/t<task-number>-<short-name>
 
 Replace the task number and short name with your assigned task.
 
-To review the existing T-07/T-08 draft implementation before it is merged:
-
-```sh
-git switch --track origin/sprint1/t07-django-baseline
-```
+The T-07/T-08 baseline is on `main`. See [PR #2](https://github.com/ed1thub/cram-space/pull/2) for the merge and verification record.
 
 ## Local Development Setup
 
