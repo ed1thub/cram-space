@@ -3,10 +3,10 @@
 Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a campus study room booking system. The local demonstration uses fictional rooms, slots and accounts.
 
 - The merged Django baseline includes shared models, migrations, demo seeding and Student and Staff sign-in, sign-out and dashboard gates. [Baseline PR #2](https://github.com/ed1thub/cram-space/pull/2)
-- The T-10 room search and the hourly slot checks are under review in [PR #7](https://github.com/ed1thub/cram-space/pull/7).
+- [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
 - The 43 passing Django tests include existing baseline tests, eight T-10 tests and two slot-audit tests. This count is a suite result. The acceptance checks below show which user workflows have evidence.
 
-| Requirement | Verified evidence for the current candidate | Remaining verification |
+| Requirement | Verified evidence for the merged features | Remaining verification |
 | --- | --- | --- |
 | FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. For TC-01-02, blocked, taken and started slots show nonbookable status. | Verify reservation and claim actions once implemented. TC-01-04 checks browser/JSON parity under T-12. T-19 checks claim eligibility. |
 | FR-02 reservations and cancellation | The database rejects duplicate active bookings. Model fixtures establish that cancelled and released records can coexist with an active record. | T-11 browser workflows and T-13 overlapping requests. |
@@ -19,4 +19,4 @@ Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a camp
 
 The system check, model migration check and full suite passed on Windows using Python 3.14.3 and Django 5.2.20. The database upgrade test started from the earlier schema and preserved 5 fictional rooms, 280 slots and one linked test booking. A same-day seed rerun skipped all existing slots. These checks used a disposable SQLite database.
 
-GitHub Actions runs the system check, migration check, fresh migration, slot seeding and suite on the reviewed PR. The class demo should test all six requirements. Record the actual results and evidence by requirement as each workflow is built.
+The Django baseline and Project context GitHub workflows passed on the PR revision before merge. The Django workflow ran the system check, migration check, fresh migration, slot seeding and test suite. The class demo should test all six requirements. Record the actual results and evidence by requirement as each workflow is built.
