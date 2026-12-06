@@ -1,0 +1,207 @@
+# Cram Space – Entity Relationship Diagram
+
+## Task T-06 – Shared Database Design
+
+The original database relationships have been retained.
+The ERD has been expanded to include attributes,
+primary keys, foreign keys and cardinalities.
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOKING : makes
+    USER ||--o{ RELEASE_EVENT : records
+    USER }o--o{ GROUP : belongs_to
+    ROOM ||--o{ SLOT : contains
+    SLOT ||--o{ BOOKING : has
+    BOOKING ||--o| RELEASE_EVENT : generates
+
+    USER {
+        int id PK
+        string username
+        string password
+        boolean is_active
+    }
+
+    GROUP {
+        int id PK
+        string name UK
+    }
+
+    ROOM {
+        int id PK
+        string name
+        string location
+        int capacity
+    }
+
+    SLOT {
+        int id PK
+        int room_id FK
+        datetime starts_at
+        datetime ends_at
+        boolean is_blocked
+    }
+
+    BOOKING {
+        int id PK
+        int slot_id FK
+        int student_id FK
+        string status
+        datetime created_at
+        datetime checked_in_at
+        datetime cancelled_at
+    }
+
+    RELEASE_EVENT {
+        int id PK
+        int booking_id FK, UK
+        int released_by_id FK
+        datetime released_at
+        string reason
+    }
+```
+## Database Constraints and Business Rules
+
+### Room
+- Room capacity must be greater than zero.
+
+### Slot
+- Each slot belongs to one room.
+- Each slot has a fixed duration of 60 minutes.
+- The combination of room and starts_at must be unique.
+- The end time must be later than the start time.
+- Staff can only block future slots without active bookings.
+
+### Booking
+- Each booking belongs to one student and one slot.
+- A slot can have only one active booking at a time.
+- Reserved and Checked In are active booking statuses.
+- Cancelled and Released bookings must remain in the database for history.
+- Students can only manage their own bookings.
+- Booking and slot-blocking operations must use coordinated transactions.
+
+### ReleaseEvent
+- Each released booking can have only one release event.
+- Only authorised staff can release a booking.
+- The release timestamp, responsible staff member and reason must be recorded.
+
+### Authentication and Authorisation
+- Use Django's built-in User and Group models.
+- Each application user must have exactly one role: Student or Staff.
+- Role permissions must be enforced on the server.
+
+### Timezone
+- All timestamps must be timezone-aware.
+- The application uses Australia/Melbourne as its local timezone.
+
+## Booking State Transition Diagram
+
+```mermaid
+stateDiagram-v2
+    [*] --> Reserved : Student reserves future slot
+
+    Reserved --> Cancelled : Cancel before slot starts
+    Reserved --> CheckedIn : Check in before 15-minute deadline
+    Reserved --> Released : Staff confirms no-show at or after 15 minutes
+
+    Released --> [*]
+
+    [*] --> CheckedIn : New booking via remaining-time claim
+
+    note right of Released
+        Original booking remains in history.
+        Staff release must occur before slot ends.
+    end note
+
+    note right of CheckedIn
+        Remaining-time claim creates a new booking
+        for a different student on the same slot.
+        Claim must occur before original slot ends
+        while no active booking exists.
+        Original slot end time is unchanged.
+    end note
+
+    Cancelled --> [*]
+    CheckedIn --> [*] : Slot ends
+```
+
+### Booking Status Values
+
+| Display Status | Database Value |
+|---|---|
+| Reserved | reserved |
+| Checked In | checked_in |
+| Cancelled | cancelled |
+| Released | released |
+
+### Booking Transition Rules
+
+- Students can reserve available and unblocked future slots.
+- Students can cancel their own reserved bookings before the slot starts.
+- Students can check in from the slot start time until, but not including, 15 minutes after the start.
+- Staff can release a still-Reserved booking from the 15-minute mark inclusive until the slot end exclusive, after confirming that the room is vacant.
+- After staff release, a different eligible student can claim the remaining time before the original slot ends when no active booking exists.
+- Rebooking creates a new booking with checked_in status.
+- Rebooking must retain the original slot end time.
+- The original released booking and its release event must remain in the database.
+- Cancelled and released bookings must not be deleted.
+- Only one active booking is permitted per slot.
+
+### Concurrency Rules
+
+- Booking, cancellation, release, rebooking and slot-blocking operations must preserve database consistency.
+- Use coordinated SQLite write transactions.
+- Enforce a conditional unique constraint for active bookings.
+- Revalidate slot availability before completing a booking.
+
+### Implementation Ownership
+
+- Gagan: Shared database models, migrations, authentication and staff room and slot management.
+- Daksh: Room search, availability, reservations, cancellation and booking history.
+- Nur: Student check-in, staff release and rebooking.
+
+## T-06 – ERD Review and Sign-off
+
+Date: 3 December 2026
+
+### Design Decisions
+
+- Retained the original entities and database relationships.
+- Added detailed attributes, primary keys and foreign keys.
+- Retained Django's built-in User and Group models.
+- Defined shared database constraints.
+- Standardised booking status values.
+- Documented remaining-time claims as new Checked In bookings.
+- Confirmed that remaining-time claims use the original slot.
+- Clarified the 15-minute staff release boundary.
+- Confirmed that claims close at the original slot end time.
+
+### Peer Review Feedback
+
+- The initial Django and authentication setup was reviewed positively.
+- No additional database fields were requested for FR-03 or FR-04.
+- The requested remaining-time claim update has been incorporated.
+- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. The [PR #2 review](https://github.com/ed1thub/cram-space/pull/2) tracks merge readiness. Keep individual setup evidence with the Week 4 coursework.
+
+### Implementation Verification
+
+- All four shared database models implemented.
+- Initial database migrations generated and applied.
+- Database constraints tested.
+- All 33 automated tests passed.
+- Sample rooms and slots created successfully.
+- Repeated sample data seeding verified.
+
+### Sign-off Status
+
+Nur confirmed on 5 December 2026 (Melbourne time) that Nur, Daksh and Gagan agreed on the ERD and release/claim model.
+
+The team also confirmed the existing module split and screen navigation on 5 December 2026 (Melbourne time), as reported by Nur. T-06 is complete.
+
+| Module | Agreed responsibilities |
+| --- | --- |
+| `accounts` | Gagan owns sign-in, sign-out and role checks. |
+| `rooms` | Daksh owns student room search and availability. Gagan owns staff room and slot management. |
+| `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
+
+After sign-in, students use Room Search and My Bookings. Staff use Staff Schedule for room and slot controls and vacancy-confirmed releases. These routes describe the agreed design. PR #2 baseline verification and peer review are tracked separately.

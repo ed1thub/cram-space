@@ -1,0 +1,293 @@
+from django.test import TestCase
+from django.contrib.auth.models import User, Group
+from django.urls import reverse
+from io import StringIO
+from unittest.mock import patch
+
+from django.core.management import call_command
+from django.core.management.base import CommandError
+
+class AuthenticationTests(TestCase):
+
+    def setUp(self):
+        self.student_group = Group.objects.create(name="Student")
+        self.staff_group = Group.objects.create(name="Staff")
+
+        self.password = "LocalTestPassword!123"
+
+        self.student = User.objects.create_user(
+            username="test_student",
+            password=self.password,
+        )
+
+        self.staff = User.objects.create_user(
+            username="test_staff",
+            password=self.password,
+        )
+
+        self.student.groups.add(self.student_group)
+        self.staff.groups.add(self.staff_group)
+
+    def test_login_page_loads(self):
+        response = self.client.get(reverse("login"))
+        self.assertEqual(response.status_code, 200)
+
+    def test_student_login(self):
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "test_student",
+                "password": self.password,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("student_dashboard"),
+        )
+
+    def test_staff_login(self):
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "test_staff",
+                "password": self.password,
+            },
+            follow=True,
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("staff_dashboard"),
+        )
+
+    def test_invalid_credentials(self):
+        response = self.client.post(
+            reverse("login"),
+            {
+                "username": "test_student",
+                "password": "incorrect-password",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_student_cannot_access_staff_dashboard(self):
+        self.client.force_login(self.student)
+
+        response = self.client.get(
+            reverse("staff_dashboard")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_staff_cannot_access_student_dashboard(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("student_dashboard")
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_unauthenticated_access(self):
+        response = self.client.get(
+            reverse("staff_dashboard")
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("login") + "?next=" +
+            reverse("staff_dashboard"),
+        )
+
+    def test_logout(self):
+        self.client.force_login(self.student)
+
+        response = self.client.post(reverse("logout"))
+
+        self.assertRedirects(response, reverse("login"))
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+        response = self.client.get(
+            reverse("student_dashboard")
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("login") + "?next=" +
+            reverse("student_dashboard"),
+        )
+
+class SeedAccountsTests(TestCase):
+
+    @patch(
+        "accounts.management.commands.seed_accounts.getpass"
+    )
+    def test_fresh_database_and_safe_rerun(self, mock_getpass):
+        mock_getpass.return_value = "FictionalTest!482"
+        expected_roles = {
+            "student_demo": "Student",
+            "student_demo_2": "Student",
+            "student_demo_3": "Student",
+            "staff_demo": "Staff",
+        }
+
+        call_command("seed_accounts", stdout=StringIO())
+        accounts = User.objects.in_bulk(expected_roles, field_name="username")
+        self.assertCountEqual(accounts, expected_roles)
+        initial_hashes = {name: account.password for name, account in accounts.items()}
+
+        call_command("seed_accounts", stdout=StringIO())
+        accounts = User.objects.in_bulk(expected_roles, field_name="username")
+
+        self.assertCountEqual(User.objects.values_list("username", flat=True), expected_roles)
+        self.assertEqual(mock_getpass.call_count, len(expected_roles))
+        for name, role in expected_roles.items():
+            with self.subTest(username=name):
+                account = accounts[name]
+                self.assertEqual(account.password, initial_hashes[name])
+                self.assertCountEqual(account.groups.values_list("name", flat=True), [role])
+                self.assertFalse(account.is_staff)
+                self.assertFalse(account.is_superuser)
+
+    @patch(
+        "accounts.management.commands.seed_accounts.getpass"
+    )
+    def test_unexpected_username_collision(self, mock_getpass):
+
+        student_group = Group.objects.create(name="Student")
+        staff_group = Group.objects.create(name="Staff")
+
+        existing_user = User.objects.create_user(
+            username="staff_demo",
+            password="FictionalTest!482",
+        )
+
+        existing_user.groups.add(student_group)
+
+        for username in ("student_demo", "student_demo_2", "student_demo_3"):
+            student = User.objects.create_user(username=username, password="FictionalTest!739")
+            student.groups.add(student_group)
+
+        original_password = existing_user.password
+        original_roles = set(
+            existing_user.groups.values_list("name", flat=True)
+        )
+
+        error_output = StringIO()
+
+        with self.assertRaises(CommandError):
+            call_command(
+                "seed_accounts",
+                stdout=StringIO(),
+                stderr=error_output,
+            )
+
+        existing_user.refresh_from_db()
+
+        self.assertEqual(
+            existing_user.password,
+            original_password,
+        )
+
+        self.assertEqual(
+            set(existing_user.groups.values_list("name", flat=True)),
+            original_roles,
+        )
+
+        self.assertFalse(
+            existing_user.groups.filter(pk=staff_group.pk).exists()
+        )
+
+        self.assertIn(
+            "Username collision: staff_demo",
+            error_output.getvalue(),
+        )
+
+        self.assertEqual(User.objects.count(), 4)
+        mock_getpass.assert_not_called()
+
+    @patch(
+        "accounts.management.commands.seed_accounts.getpass"
+    )
+    def test_additional_collision_cases(self, mock_getpass):
+
+        student_group = Group.objects.create(name="Student")
+        staff_group = Group.objects.create(name="Staff")
+
+        for username in ("student_demo", "student_demo_2", "student_demo_3"):
+            student = User.objects.create_user(username=username, password="FictionalTest!482")
+            student.groups.add(student_group)
+
+        user = User.objects.create_user(
+            username="staff_demo",
+            password="FictionalTest!739",
+        )
+
+        cases = [
+            ("multiple_roles", [student_group, staff_group], {}),
+            ("no_role", [], {}),
+            ("admin_account", [staff_group], {"is_staff": True}),
+            ("superuser", [staff_group], {"is_superuser": True}),
+            ("inactive_account", [staff_group], {"is_active": False}),
+        ]
+
+        for label, groups, flags in cases:
+            with self.subTest(case=label):
+
+                user.is_staff = flags.get("is_staff", False)
+                user.is_superuser = flags.get("is_superuser", False)
+                user.is_active = flags.get("is_active", True)
+
+                user.save()
+                user.groups.set(groups)
+
+                original_password = user.password
+                original_roles = set(
+                    user.groups.values_list("name", flat=True)
+                )
+
+                error_output = StringIO()
+
+                with self.assertRaises(CommandError):
+                    call_command(
+                        "seed_accounts",
+                        stdout=StringIO(),
+                        stderr=error_output,
+                    )
+
+                user.refresh_from_db()
+
+                self.assertEqual(user.password, original_password)
+
+                self.assertEqual(
+                    set(user.groups.values_list("name", flat=True)),
+                    original_roles,
+                )
+
+                self.assertEqual(
+                    user.is_staff,
+                    flags.get("is_staff", False),
+                )
+
+                self.assertEqual(
+                    user.is_superuser,
+                    flags.get("is_superuser", False),
+                )
+
+                self.assertEqual(
+                    user.is_active,
+                    flags.get("is_active", True),
+                )
+
+                self.assertIn(
+                    "Username collision: staff_demo",
+                    error_output.getvalue(),
+                )
+
+                self.assertEqual(User.objects.count(), 4)
+
+        mock_getpass.assert_not_called()
