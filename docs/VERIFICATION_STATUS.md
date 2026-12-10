@@ -8,12 +8,16 @@ Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a camp
 
 | Requirement | Verified evidence for the merged features | Remaining verification |
 | --- | --- | --- |
-| FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. For TC-01-02, blocked, taken and started slots show nonbookable status. | Verify reservation and claim actions once implemented. TC-01-04 checks browser/JSON parity under T-12. T-19 checks claim eligibility. |
+| FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. For TC-01-02, blocked, taken and started slots show nonbookable status. | Verify reservation and claim actions once implemented. See the T-12 verification below for TC-01-04 browser/JSON parity. T-19 checks claim eligibility. |
 | FR-02 reservations and cancellation | The database rejects duplicate active bookings. Model fixtures establish that cancelled and released records can coexist with an active record. | T-11 browser workflows and T-13 overlapping requests. |
 | FR-03 student check-in | Shared model can record the timestamp and Checked In status. | T-14 ownership, timing, repeat and unauthorised actions. |
 | FR-04 staff release and claim | Shared models link a release audit record to the original booking. Model fixtures retain that record when another booking uses the slot. | T-15 staff permission, vacancy and timing checks, and atomic release. T-17 same-slot claim and expiry. |
 | FR-05 staff room and slot management | Database checks enforce exactly sixty minutes and reject off-grid starts. Valid adjacent slots and a daylight-saving transition pass. | T-09 staff add/edit and block/reopen actions, including timing and active booking checks. |
-| FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | Ownership and role checks across all later routes, including T-12 JSON. |
+| FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | Ownership and role checks across later booking and staff routes. T-12 JSON access checks are recorded below. |
+
+## T-12 availability JSON
+
+The T-12 candidate passed TC-01-04 locally. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. Claim eligibility remains with T-19 and hosted verification remains with Sprint 2.
 
 ## Repeatable verification
 

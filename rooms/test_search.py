@@ -107,7 +107,7 @@ class RoomSearchTests(TestCase):
         ]:
             Booking.objects.create(slot=slot, student=self.other_student, status=status)
 
-        with patch("rooms.views.now", return_value=now):
+        with patch("rooms.availability.now", return_value=now):
             response = self.client.get(self.url, self.filters)
 
         self.assertEqual(response.status_code, 200)

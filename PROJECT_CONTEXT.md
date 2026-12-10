@@ -46,12 +46,13 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
 - T-02 is complete. The team confirmed the benchmark comparison and SRS Figures 1–2 on 5 December 2026. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
 - T-06 is complete. The team confirmed the [ERD, module responsibilities and navigation](docs/ERD.md) on 5 December 2026.
-- [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the T-07 Django baseline and the T-08 sign-in, sign-out and dashboard checks on 6 December 2026. Booking ownership checks remain part of the feature work. DRF is installed for the planned JSON routes.
+- [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the T-07 Django baseline and the T-08 sign-in, sign-out and dashboard checks on 6 December 2026. Booking ownership checks remain part of the feature work. DRF supports the T-12 availability endpoint.
 - T-04 is complete. Nur reviewed UC-03 and UC-04, both activity diagrams and all seven acceptance checks.
 - Nur’s local Weeks 1–4 lab documents were verified. The Weeks 3–4 document includes Django running in VS Code and the live sign-in page in Chrome. Individual lab and submission evidence is tracked under T-26.
 - The [second local V-01 record](docs/V01_WINDOWS_VERIFICATION.md) covers the Windows setup on PR revision `5996419`.
 - T-10 is complete. [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged signed-in Student room search from the dashboard. It filters by Melbourne date and minimum capacity and displays slot availability without exposing another student's identity. The search is read-only.
-- Gagan can finish T-09 room and slot controls from `main`. Daksh can start T-12 availability JSON from the merged search and sign-in baseline. T-11 reservation, history and cancellation still needs T-09 for integration.
+- T-12 adds a Student-only [availability API](README.md#availability-json) that shares the browser filters and slot status rules. The candidate covers TC-01-04 and preserves booking-holder privacy. The reservation workflow remains in T-11 and claim eligibility is verified under T-19.
+- Gagan can finish T-09 room and slot controls from `main`. Daksh's T-11 reservation, history and cancellation still needs T-09 for integration.
 - Nur's next implementation task is T-14 standard check-in once T-11 supplies the reservation flow. T-15 staff release follows T-14, and T-17 remaining-time claims follows T-15. T-19 integrates claim eligibility with search. See the [task map](docs/TASK_MAP.md).
 - The PR #7 audit adds database checks for a whole-hour start and exactly 60 elapsed minutes. Together with unique room/start, these prevent same-room overlaps on the hourly grid. T-09 still delivers staff room and slot controls. T-13 tracks competing booking and slot-blocking requests.
 
@@ -61,3 +62,4 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
 - PR #7 merged on 7 December 2026 (Melbourne time) at `177b50b`. It completes Nur's T-10 browser search and adds hourly slot database checks. Before merging, the updated revision passed the system check, migration drift check, 43 local Django tests and both GitHub workflows. A local upgrade from the earlier schema retained 5 fictional rooms, 280 slots and 1 linked test booking. A same-day rerun added zero rooms and slots. The grader evidence scope is recorded in [docs/VERIFICATION_STATUS.md](docs/VERIFICATION_STATUS.md).
+- T-12 adds `GET /api/availability/` with session authentication, date and capacity filters, room and slot fields, and standard reservation eligibility. The system check, migration drift check and all 50 local tests passed, including seven API tests. Tutor-agreed JSON lab evidence and hosted verification remain separate work.

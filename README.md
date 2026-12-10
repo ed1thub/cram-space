@@ -192,6 +192,14 @@ Students and Staff are redirected to their respective dashboards. Server-side ro
 
 From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Staff room management and reservation actions are covered by separate tasks.
 
+## Availability JSON
+
+While signed in with a Student account, open `/api/availability/?date=YYYY-MM-DD&min_capacity=4` using a date with seeded slots. The endpoint uses the same Django session and Melbourne date and capacity filters as **Find a study room**.
+
+The response is a JSON object with a `slots` list. Each slot has its ID, a `room` object with ID, name, location and capacity, start and end timestamps with Melbourne offsets, the browser availability label and an `eligible_actions` list. An available future slot returns `["reserve"]` to indicate standard reservation eligibility. The endpoint is read-only. T-11 provides reservation actions and T-19 integrates claim eligibility.
+
+A valid search without matches returns an empty list. Missing or invalid filters return HTTP 400 with field errors. Signed-out requests and accounts without exclusive Student access receive HTTP 403. Responses omit booking and student identifiers.
+
 ## Automated Testing
 
 Run the complete test suite:
@@ -220,7 +228,8 @@ python manage.py test bookings -v 2
 | ReleaseEvent model | 3 |
 | Sample room seeding | 3 |
 | Student room search | 8 |
-| Total | 43 |
+| Availability JSON | 7 |
+| Total | 50 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 
