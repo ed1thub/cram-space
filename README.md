@@ -118,7 +118,7 @@ Verify the shared migrations:
 python manage.py showmigrations rooms bookings
 ```
 
-Both initial migrations should be marked as applied.
+All listed migrations should be marked as applied, including the rooms migration for hourly slot constraints.
 
 Do not generate new migrations unless you have changed the database models as part of an assigned task.
 
@@ -172,7 +172,7 @@ The command generates:
 
 Run the command again on the same day to verify that existing sample data is not duplicated.
 
-Existing room capacities and blocked-slot settings are preserved. Running the command on a later day extends the future availability schedule. If staff rename or move a sample room, a later seed run recreates the original sample room by name and location.
+Existing room capacities and blocked-slot settings are preserved. A later run extends the future schedule. Seeding matches fictional rooms by name and location and uses the lowest room ID if several match. Renaming or moving a sample room may cause a later seed run to recreate it under the original details.
 
 These commands are intended for local development, not production deployment.
 
@@ -228,13 +228,13 @@ python manage.py test bookings -v 2
 | Slot model | 9 |
 | Booking model | 6 |
 | ReleaseEvent model | 3 |
-| Sample room seeding | 3 |
+| Sample room seeding | 4 |
 | Student room search | 8 |
 | Availability JSON | 7 |
 | Booking role and ownership | 7 |
 | Staff room and slot management | 9 |
 | Student reservation workflow | 7 |
-| Total | 73 |
+| Total | 74 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

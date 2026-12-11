@@ -4,7 +4,7 @@ Start with [AGENTS.md](AGENTS.md) for the working instructions, [Task map](docs/
 
 ## Sprint 1 · 30 November–18 December 2026
 
-Integrate FR-01 to FR-06 in one runnable local Django project. The 18 December milestone is a demo of the full student booking and staff release flow on two machines.
+The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
 
 | Owner | Requirements | Sprint 1 work |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 
 ## Shared rules
 
-- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite locally. Deploy and verify the full JSON contract in Sprint 2.
+- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite locally. Confirm the remaining JSON lab scope and persistent host with the tutor before hosted verification.
 - Use fixed 60-minute slots in Melbourne local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.
@@ -43,19 +43,16 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 ## Current state
 
-- T-01 is complete. The team agreed on ownership, booking rules and acceptance checks. [Booking rules and acceptance checks](docs/BOOKING_RULES.md).
-- T-02 is complete. The team confirmed the benchmark comparison and SRS Figures 1–2 on 5 December 2026. [Comparative review](docs/T02_COMPARATIVE_REVIEW.md).
-- T-06 is complete. The team confirmed the [ERD, module responsibilities and navigation](docs/ERD.md) on 5 December 2026.
+- The repository records the reported team agreement on T-01, T-02 and T-06. See the [booking rules](docs/BOOKING_RULES.md), [comparative review](docs/T02_COMPARATIVE_REVIEW.md) and [ERD sign-off](docs/ERD.md#sign-off-status).
 - [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the T-07 Django baseline and the T-08 sign-in, sign-out and dashboard checks on 6 December 2026. The T-08 follow-up shares role checks across the dashboards, room search, availability API and Student booking routes. DRF supports the T-12 availability endpoint.
-- T-04 is complete. Nur reviewed UC-03 and UC-04, both activity diagrams and all seven acceptance checks.
-- Nur’s local Weeks 1–4 lab documents were verified. The Weeks 3–4 document includes Django running in VS Code and the live sign-in page in Chrome. Individual lab and submission evidence is tracked under T-26.
+- T-04 has a local requirements artefact for UC-03 and UC-04 with the seven relevant SRS test IDs. Nur's Weeks 3–4 lab document also contains local setup evidence. T-26 tracks individual submissions and receipts. The audit found no equivalent local records for T-03 and T-05.
 - The [second local V-01 record](docs/V01_WINDOWS_VERIFICATION.md) covers the Windows setup on PR revision `5996419`.
 - T-10 is complete. [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged signed-in Student room search from the dashboard. It filters by Melbourne date and minimum capacity and displays slot availability without exposing another student's identity.
-- [PR #9](https://github.com/ed1thub/cram-space/pull/9) merged T-12 into `main` at `63d22ad` on 10 December 2026. Its Student-only [availability API](README.md#availability-json) shares the browser filters and slot status rules. TC-01-04 passed.
+- [PR #9](https://github.com/ed1thub/cram-space/pull/9) merged T-12 into `main` at `63d22ad` on 10 December 2026. Its Student-only [availability API](README.md#availability-json) shares the browser filters and slot status rules. Browser and JSON parity covers product backlog check US-01-AC04.
 - [PR #10](https://github.com/ed1thub/cram-space/pull/10) merged the T-08 follow-up on 11 December 2026. **My bookings** provides Student-only details and owner-only cancellation of future reservations. T-14 can reuse `Booking.objects.for_student(request.user)` for check-in.
 - [PR #11](https://github.com/ed1thub/cram-space/pull/11) merged T-09 at `e2603d2` on 12 December 2026. **Staff Schedule** supports room edits, fixed hourly slot creation, and blocking or reopening future slots without an active booking. Student browser and JSON availability reflect the changes.
-- T-11 adds **Book** to eligible Student search results. The new Reserved booking opens in the detail page and appears in **My bookings**. The reservation rechecks availability after SQLite acquires its write lock. Owner cancellation keeps the booking in history and frees the slot for another Student.
-- T-14 standard check-in can build on the T-11 reservation flow after merge. T-15 staff release follows T-14, and T-17 remaining-time claims follows T-15. T-19 integrates claim eligibility with search. See the [task map](docs/TASK_MAP.md).
+- [PR #12](https://github.com/ed1thub/cram-space/pull/12) merged T-11 at `0989ec7` on 12 December 2026. **Book** creates a Reserved booking in eligible Student search results. Owner cancellation keeps the booking in history and frees the slot for another Student.
+- T-13 has local integrated evidence and awaits team review. T-14 standard check-in, T-15 staff release and T-17 remaining-time claims still need implementation. T-19 integrates claim eligibility with search and verifies the six workflows on two machines. See the [task map](docs/TASK_MAP.md).
 - The PR #7 audit adds database checks for a whole-hour start and exactly 60 elapsed minutes. Together with unique room/start, these prevent same-room overlaps on the hourly grid. T-09 uses these constraints and the existing slot validation.
 
 ## Merge log
@@ -65,6 +62,7 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
 - PR #7 merged on 7 December 2026 (Melbourne time) at `177b50b`. It completes Nur's T-10 browser search and adds hourly slot database checks. Before merging, the updated revision passed the system check, migration drift check, 43 local Django tests and both GitHub workflows. A local upgrade from the earlier schema retained 5 fictional rooms, 280 slots and 1 linked test booking. A same-day rerun added zero rooms and slots. The grader evidence scope is recorded in [docs/VERIFICATION_STATUS.md](docs/VERIFICATION_STATUS.md).
 - T-12 adds `GET /api/availability/` with session authentication, date and capacity filters, room and slot fields, and standard reservation eligibility. The system check, migration drift check and all 50 local tests passed, including seven API tests. Tutor-agreed JSON lab evidence and hosted verification remain separate work.
-- T-08 adds Student booking history, owner-scoped details and conditional cancellation, with the same application role policy used across browser and JSON routes. The system check, migration drift check and 57 Django tests passed locally, including seven new access tests. Re-run V-08 during T-19 with the completed staff and booking workflows.
+- T-08 adds Student booking history, owner-scoped details and conditional cancellation, with the same application role policy used across browser and JSON routes. The system check, migration drift check and 57 Django tests passed locally, including seven new access tests. Re-run the role and ownership checks during T-19.
 - T-09 implements FR-05 room and slot controls with the existing schema. The system check, migration drift check and 66 Django tests passed locally. See the [T-09 verification](docs/VERIFICATION_STATUS.md#t-09-staff-room-and-slot-management) for acceptance results and the T-13 follow-up.
 - T-11 implements FR-02 reservation, history and cancellation from Student search. The system check, migration drift check and 73 Django tests passed locally. Separate SQLite connections verified competing Student requests and competing Staff block and Student reservation requests. T-13 tracks the team integration review. See the [T-11 verification](docs/VERIFICATION_STATUS.md#t-11-student-reservations).
+- The proposal and rubric audit corrected acceptance IDs and merge status, and fixed a seed rerun failure when multiple rooms share a name and location. All 74 Django tests, the migration drift check, fresh SQLite setup, the Chrome smoke test and both local contention checks passed. See [audit evidence and open rubric items](docs/VERIFICATION_STATUS.md#proposal-and-rubric-audit).

@@ -31,13 +31,9 @@ class Command(BaseCommand):
 
         for name, location, capacity in sample_rooms:
 
-            room, created = Room.objects.get_or_create(
-                name=name,
-                location=location,
-                defaults={"capacity": capacity},
-            )
-
-            if created:
+            room = Room.objects.filter(name=name, location=location).order_by("pk").first()
+            if room is None:
+                room = Room.objects.create(name=name, location=location, capacity=capacity)
                 rooms_created += 1
 
                 self.stdout.write(

@@ -24,7 +24,7 @@ The team agreed to require staff to confirm vacancy before releasing a no-show, 
 
 ## SRS diagram review
 
-Figures 1 and 2 were inspected in SRS version 5, page 2. The team’s current SRS planning copy is version 6. Its revised captions clarify the system responses and assigned FR-04 actors. Nur confirmed the team agreed on the comparison and the current diagrams on 5 December 2026 (Melbourne time).
+The 5 December review records team agreement as reported by Nur. The supplied SRS planning copy labels Figure 1 as the system context and Figure 2 as the use-case overview, with both actors participating in FR-04. UC-04 describes the actor-specific release and claim actions.
 
 ### Figure 1 · System context
 
@@ -41,7 +41,7 @@ Both roles sign in and out. Shared availability excludes booking-holder identity
 
 ### Figure 2 · Use cases
 
-The current use-case figure connects students to FR-01, FR-02 and FR-03, staff to FR-05, and both actors to FR-04 and FR-06. The shared FR-04 oval represents two actions with different permissions. The revised caption identifies which actor releases and which actor claims.
+The use-case overview places FR-04 across both actors. The accompanying UC-04 text assigns release to Staff and remaining-time claims to a different eligible Student.
 
 | Actor | Use cases to confirm |
 | --- | --- |
@@ -66,4 +66,4 @@ Nur confirmed on 5 December 2026 (Melbourne time) that the team agreed on the RM
 [2] UNSW Library, “Book study spaces.” [Online]. Available: https://www.library.unsw.edu.au/using-the-library/study-space-bookings. Accessed: Dec. 5, 2026.  
 [3] UNSW Library, “How do I book a group study room?” [Online]. Available: https://unswlibrary.libanswers.com/faq/272281. Accessed: Dec. 5, 2026.
 
-Project sources: BN332 Study Room Booking SRS (version 5 figures and version 6 captions, pp. 1–4) and the BN332 T-01 decision record.
+Project sources are the supplied BN332 Study Room Booking SRS and the T-01 decision record. The published policies were rechecked on 12 December 2026 (Melbourne time).
