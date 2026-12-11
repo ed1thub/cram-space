@@ -1,23 +1,23 @@
 # Sprint 1 verification status
 
-Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a campus study room booking system. The local demonstration uses fictional rooms, slots and accounts.
+Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melbourne time). The proposal records the team's report of topic approval. Local runs use fictional rooms, slots and accounts.
 
 - The merged Django baseline includes shared models, migrations, demo seeding and Student and Staff sign-in, sign-out and dashboard gates. [Baseline PR #2](https://github.com/ed1thub/cram-space/pull/2)
 - [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
-- The 43 passing Django tests include existing baseline tests, eight T-10 tests and two slot-audit tests. This count is a suite result. The acceptance checks below show which user workflows have evidence.
+- [PR #12](https://github.com/ed1thub/cram-space/pull/12) merged T-11 at `0989ec7`. Its [Django CI run](https://github.com/ed1thub/cram-space/actions/runs/48802534195) verified setup, migrations, seeding and the test suite. Later audit results below include the seeder fix.
 
 | Requirement | Verified evidence for the merged features | Remaining verification |
 | --- | --- | --- |
-| FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. T-11 verifies that reservation and cancellation update browser search and JSON. | T-19 checks claim eligibility. See the T-12 verification below for TC-01-04 browser/JSON parity. |
+| FR-01 room search | TC-01-01 filters and TC-01-03 invalid and empty results. TC-01-02 standard booking eligibility. Product backlog check US-01-AC04 covers browser and JSON parity and privacy. | TC-01-02 claim eligibility after T-17 and T-19. |
 | FR-02 reservations and cancellation | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | T-13 team integration review. |
-| FR-03 student check-in | Shared model can record the timestamp and Checked In status. | T-14 ownership, timing, repeat and unauthorised actions. |
-| FR-04 staff release and claim | Shared models link a release audit record to the original booking. Model fixtures retain that record when another booking uses the slot. | T-15 staff permission, vacancy and timing checks, and atomic release. T-17 same-slot claim and expiry. |
+| FR-03 student check-in | Model tests exercise storing the Checked In status and timestamp. | Implement T-14 and run TC-03-01 to TC-03-03 through the browser and write route. |
+| FR-04 staff release and claim | Model tests exercise retaining a release event while another booking uses the same slot. | Implement T-15 and T-17 and run TC-04-01 to TC-04-04. The vacancy-confirmed release and claim are planned innovation. |
 | FR-05 staff room and slot management | T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. T-11 exercises competing block and reservation requests against both routes. | T-13 team integration review. |
 | FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | See the T-08 checks below for booking ownership. T-19 retests access through the integrated staff and student workflows. |
 
 ## T-12 availability JSON
 
-T-12 passed TC-01-04 locally before PR #9 merged. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. Claim eligibility remains with T-19 and hosted verification remains with Sprint 2.
+T-12 passed product backlog check US-01-AC04 locally before PR #9 merged. It maps to SRS TC-01-03 and QR-02. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. Claim eligibility remains with T-19 and hosted verification remains with Sprint 2.
 
 ## T-08 role and ownership checks
 
@@ -29,7 +29,7 @@ The T-08 revision passed 57 local Django tests, including seven new booking acce
 | TC-06-02 | A Student received 403 for the Staff dashboard. Another student's booking was absent from history. Direct detail and cancellation requests returned 404 and left the record unchanged. The owner could cancel a future reservation once through a CSRF-protected POST. |
 | TC-06-03 | After sign-out, browser booking requests redirected to sign-in and availability JSON returned 403. A signed-out cancellation request left the record unchanged. |
 
-These checks cover the current local routes. Complete the integrated V-08 retest during T-19 as staff management, reservation, check-in, release and claim are added.
+Repeat these checks during T-19 after check-in, release and claim are added.
 
 ## T-09 staff room and slot management
 
@@ -57,8 +57,20 @@ The system check, migration drift check and all 73 Django tests passed on Window
 | TC-02-04 / AC-03 / AC-04 | Blocked, Reserved, Checked In and started slots offered no Book action. Direct submissions returned HTTP 409. A submission that reached the start time after the eligibility check rolled back. |
 | AC-20 | Twelve pairs of simultaneous Staff block and Student reserve requests exercised both routes. Both winning outcomes occurred. No slot ended both blocked and actively booked. |
 
-## Repeatable verification
+## Proposal and rubric audit
 
-The system check, model migration check and full suite passed on Windows using Python 3.14.3 and Django 5.2.20. The database upgrade test started from the earlier schema and preserved 5 fictional rooms, 280 slots and one linked test booking. A same-day seed rerun skipped all existing slots. These checks used a disposable SQLite database.
+The audit run started from merged revision `0989ec7` and includes the seeding correction. On Windows with Python 3.13.14 and Django 5.2.20, the system check, migration drift check and all 74 tests passed. Fresh SQLite migrations applied, seeding created five rooms and 280 slots, a same-day rerun skipped all 280, and SQLite reported database integrity as OK.
 
-The Django baseline and Project context GitHub workflows passed on the PR revision before merge. The Django workflow ran the system check, migration check, fresh migration, slot seeding and test suite. The class demo should test all six requirements. Record the actual results and evidence by requirement as each workflow is built.
+Chrome 158 verified Student search, reservation, history and cancellation, Staff block and reopen, a rejected stale reservation and JSON parity. Keyboard activation was exercised for booking, cancellation and blocking. Screenshots, a JSON response and the run log are in the private audit evidence folder. The file-backed SQLite rerun produced eight Student races with exactly one active booking each. Twelve Staff block versus Student reserve races preserved the invariant and exercised both winning outcomes. This is local evidence for T-13 team review.
+
+| Rubric criterion | Evidence available and still needed |
+| --- | --- |
+| SRS (3) | The planning SRS has six requirements, a data dictionary, system context, use cases, activity diagrams and acceptance checks. Use the SRS and product backlog IDs in the traceability record. |
+| Design (3) | The planning design has component, ERD and navigation diagrams. The live entry points are the Student and Staff dashboards. The release and claim diagrams describe planned workflows. |
+| Implementation (4) | The audit captured current interface screenshots and observed tests for available routes. The final report still needs database implementation screenshots, remaining workflow screenshots and SRS-linked results. |
+| Code structure (5) | The tracked source contains the `accounts`, `rooms` and `bookings` apps, settings, templates, migrations and tests. Verify the final ZIP from a clean extraction under T-25. |
+| Correctness (20) | The local suite and contention runs cover the implemented workflows. Check-in and vacancy-confirmed release and claim still need their end-to-end checks. QR-03 needs a complete keyboard walkthrough and QR-04 needs a current second-member run. |
+| Innovation (5) | Official university policies support the no-show comparison. Demonstrate and explain Cram Space's planned staff confirmation, audit event and same-slot claim after implementation. |
+| Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
+
+The assessed report also requires at least five suitable IEEE references with working links and acknowledgement of assistance. The two university policy sources in the SRS support the comparison. The final reference list, team contribution evidence, hosted results and submission receipt remain open.

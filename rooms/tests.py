@@ -240,6 +240,18 @@ class SeedRoomsTests(TestCase):
         self.assertEqual(Room.objects.count(), 5)
         self.assertEqual(Slot.objects.count(), 280)
 
+    def test_seed_rooms_retains_existing_slots_when_room_details_match(self):
+        call_command("seed_rooms", stdout=StringIO())
+        original = Room.objects.get(name="Study Room A")
+        other = Room.objects.create(name=original.name, location=original.location, capacity=10)
+
+        call_command("seed_rooms", stdout=StringIO())
+
+        self.assertEqual(original.slots.count(), 56)
+        self.assertFalse(other.slots.exists())
+        self.assertEqual(Room.objects.count(), 6)
+        self.assertEqual(Slot.objects.count(), 280)
+
     def test_seed_rooms_preserves_existing_data(self):
         call_command("seed_rooms", stdout=StringIO())
 

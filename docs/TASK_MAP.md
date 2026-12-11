@@ -1,10 +1,10 @@
 # Task map
 
-This maps the BN332 backlog task IDs to owners, requirements and dependencies. Use [Project context](../PROJECT_CONTEXT.md) for current status. The team’s `BN332_Study_Room_Booking_Backlog.csv` holds task status and completion checks, and `BN332_G1_Mel_Sprint_Roadmap.docx` holds the teaching-week plan.
+This maps the BN332 backlog task IDs to coordination owners, requirements and dependencies. The roadmap supplies teaching weeks and the backlog supplies completion checks. The proposal and shared backlog use an earlier planning-week scale and list Daksh as the proposed T-10 owner. PR #7 records the browser-search handoff to Nur. Use [Project context](../PROJECT_CONTEXT.md) and the linked PRs for current status. Use actual contribution evidence for the report's individual contribution table.
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-08, T-09, T-10 and T-12 are merged. T-11 adds reservations from Student room search and integrates booking history and cancellation with Staff Schedule and availability. T-13 reviews the integrated workflow. T-11 enables Nur's T-14, then T-15 and T-17. Finish the relevant role and booking ownership checks as each feature route is added.
+T-07 through T-12 have merged implementation. T-13 has local verification and awaits team review. T-14 can start from the T-11 reservation flow, followed by T-15 and T-17.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -20,11 +20,11 @@ T-08, T-09, T-10 and T-12 are merged. T-11 adds reservations from Student room s
 | T-10 | 4 | Nur | FR-01 | Show room search and availability | T-07, T-08 baseline sign-in |
 | T-11 | 5 | Daksh | FR-02 | Implement reserve, view and cancel | T-08, T-09, T-10 |
 | T-12 | 5–7 | Daksh | FR-01 | Add DRF availability response | T-08, T-10 |
-| T-13 | 5–6 | All | FR-01, FR-02, FR-05, FR-06 | Review first integrated workflow | T-08, T-09, T-11 |
+| T-13 | 5–6 | All | FR-01, FR-02, FR-05, FR-06 | Review first integrated workflow | T-08, T-09, T-11, T-12 |
 | T-14 | 5 | Nur | FR-03 | Implement standard check-in | T-08, T-11 |
 | T-15 | 5 | Nur | FR-04 | Implement staff no-show release and release record | T-08, T-11, T-14 |
 | T-16 | 5 | Gagan | FR-01 to FR-06 | Discuss hosting and data persistence with tutor | T-07 |
-| T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-15 |
+| T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-12, T-15 |
 | T-18 | 6–8 | All | FR-01 to FR-06 | Complete implementation and JSON lab work and evidence | T-12 starter, T-14, T-15, T-17 |
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
 
