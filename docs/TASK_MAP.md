@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to owners, requirements and dependencies. U
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-10 browser search is merged. Gagan can finish T-09 from the shared baseline, and Daksh can start T-12 using the merged search and sign-in. T-11 integrates reservations, history and cancellation with T-09 and T-10. T-11 enables Nur's T-14, then T-15 and T-17. Finish the relevant role and booking ownership checks as each feature route is added.
+T-08, T-10 and T-12 are merged. T-09 adds Staff Schedule with room and slot controls. T-11 integrates reservations, history and cancellation with T-09 and T-10. T-13 verifies competing reservation and blocking requests. T-11 enables Nur's T-14, then T-15 and T-17. Finish the relevant role and booking ownership checks as each feature route is added.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |

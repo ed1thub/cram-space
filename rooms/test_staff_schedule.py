@@ -1,0 +1,193 @@
+from datetime import UTC, datetime, time, timedelta
+from unittest.mock import patch
+
+from django.contrib.auth.models import Group, User
+from django.db.models import DateTimeField, Value
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from bookings.models import Booking, ReleaseEvent
+
+from .models import Room, Slot
+
+
+class StaffScheduleTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        staff_group = Group.objects.create(name="Staff")
+        student_group = Group.objects.create(name="Student")
+        cls.staff = User.objects.create_user(username="schedule_staff")
+        cls.staff.groups.add(staff_group)
+        cls.student = User.objects.create_user(username="schedule_student")
+        cls.student.groups.add(student_group)
+        cls.mixed = User.objects.create_user(username="schedule_mixed")
+        cls.mixed.groups.add(student_group, staff_group)
+        cls.room = Room.objects.create(name="Study room", location="Level 1", capacity=4)
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        cls.slot = cls.create_slot(timezone.make_aware(datetime.combine(tomorrow, time(9))))
+
+    @classmethod
+    def create_slot(cls, starts_at, *, blocked=False):
+        return Slot.objects.create(
+            room=cls.room,
+            starts_at=starts_at,
+            ends_at=starts_at + timedelta(hours=1),
+            is_blocked=blocked,
+        )
+
+    def setUp(self):
+        self.client.force_login(self.staff)
+        self.schedule_url = "/rooms/staff/"
+        self.room_add_url = "/rooms/staff/rooms/add/"
+        self.room_edit_url = f"/rooms/staff/rooms/{self.room.pk}/edit/"
+        self.slot_add_url = "/rooms/staff/slots/add/"
+        self.slot_status_url = f"/rooms/staff/slots/{self.slot.pk}/status/"
+        self.slot_date = timezone.localdate(self.slot.starts_at).isoformat()
+
+    def test_dashboard_links_to_schedule_for_the_selected_melbourne_date(self):
+        next_day = self.create_slot(self.slot.starts_at + timedelta(days=1))
+        dashboard = self.client.get(reverse("staff_dashboard"))
+        self.assertContains(dashboard, f'href="{self.schedule_url}"')
+        response = self.client.get(self.schedule_url, {"date": self.slot_date})
+        self.assertContains(response, f'action="{self.slot_status_url}"')
+        self.assertNotContains(response, f'/slots/{next_day.pk}/status/')
+        self.assertContains(response, f'href="{self.room_edit_url}"')
+
+    def test_staff_adds_room_and_edits_details_without_changing_existing_booking(self):
+        booking = Booking.objects.create(slot=self.slot, student=self.student)
+        room_data = {"name": "Project room", "location": "Level 3", "capacity": 6}
+        self.assertRedirects(self.client.post(self.room_add_url, room_data), self.schedule_url)
+        self.assertTrue(Room.objects.filter(**room_data).exists())
+
+        room_data["location"] = "Level 2"
+        self.assertRedirects(self.client.post(self.room_edit_url, room_data), self.schedule_url)
+        self.room.refresh_from_db()
+        self.assertEqual(
+            (self.room.name, self.room.location, self.room.capacity),
+            ("Project room", "Level 2", 6),
+        )
+        booking.refresh_from_db()
+        self.assertEqual(
+            (booking.slot_id, booking.student_id, booking.status),
+            (self.slot.pk, self.student.pk, Booking.Status.RESERVED),
+        )
+
+    def test_nonpositive_capacity_is_rejected_on_add_and_edit(self):
+        for url, capacity in ((self.room_add_url, 0), (self.room_edit_url, -1)):
+            with self.subTest(url=url):
+                response = self.client.post(
+                    url, {"name": "Invalid", "location": "L1", "capacity": capacity},
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("capacity", response.context["form"].errors)
+        self.assertEqual(list(Room.objects.values_list("name", "capacity")), [("Study room", 4)])
+
+    def test_slot_creation_enforces_hourly_grid_and_rejects_overlap(self):
+        start = timezone.localtime(self.slot.starts_at + timedelta(hours=1))
+        data = {"room": self.room.pk, "starts_at": start.strftime("%Y-%m-%dT%H:%M")}
+        response = self.client.post(self.slot_add_url, data, follow=True)
+        self.assertContains(response, "Slot added.")
+        created = Slot.objects.get(starts_at=start)
+        self.assertEqual(created.ends_at, start.astimezone(UTC) + timedelta(hours=1))
+        self.assertFalse(created.is_blocked)
+
+        for invalid_start in (start, start + timedelta(minutes=30)):
+            with self.subTest(start=invalid_start):
+                data["starts_at"] = invalid_start.strftime("%Y-%m-%dT%H:%M")
+                response = self.client.post(self.slot_add_url, data)
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.context["form"].errors)
+        self.assertEqual(Slot.objects.count(), 2)
+
+    def test_block_and_reopen_updates_both_student_availability_views_and_retains_history(self):
+        other_slot = self.create_slot(self.slot.starts_at + timedelta(hours=1))
+        Booking.objects.create(slot=other_slot, student=self.student)
+        historical = Booking.objects.create(
+            slot=self.slot, student=self.student, status=Booking.Status.RELEASED,
+        )
+        event = ReleaseEvent.objects.create(
+            booking=historical, released_by=self.staff, reason="Fictional test history",
+        )
+        student = Client()
+        student.force_login(self.student)
+        filters = {"date": self.slot_date, "min_capacity": self.room.capacity}
+
+        for action, availability, actions in (
+            ("block", "Blocked", []), ("reopen", "Available", ["reserve"]),
+        ):
+            with self.subTest(action=action):
+                response = self.client.post(self.slot_status_url, {"action": action}, follow=True)
+                self.assertContains(
+                    response, "Slot blocked." if action == "block" else "Slot reopened.",
+                )
+                browser = student.get(reverse("rooms:search"), filters)
+                self.assertContains(browser, availability)
+                results = student.get(reverse("availability-api"), filters).json()["slots"]
+                result = next(slot for slot in results if slot["id"] == self.slot.pk)
+                self.assertEqual(
+                    (result["availability"], result["eligible_actions"]),
+                    (availability, actions),
+                )
+
+        historical.refresh_from_db()
+        self.assertEqual(historical.status, Booking.Status.RELEASED)
+        self.assertEqual(historical.release_event.pk, event.pk)
+
+    def test_active_bookings_prevent_both_slot_actions(self):
+        booking = Booking.objects.create(slot=self.slot, student=self.student)
+        for status, blocked, action in (
+            (Booking.Status.RESERVED, False, "block"),
+            (Booking.Status.CHECKED_IN, True, "reopen"),
+        ):
+            with self.subTest(status=status):
+                Slot.objects.filter(pk=self.slot.pk).update(is_blocked=blocked)
+                Booking.objects.filter(pk=booking.pk).update(status=status)
+                response = self.client.get(self.schedule_url, {"date": self.slot_date})
+                self.assertNotContains(response, f'action="{self.slot_status_url}"')
+                response = self.client.post(self.slot_status_url, {"action": action}, follow=True)
+                self.assertContains(response, "Only future slots without an active booking")
+                self.slot.refresh_from_db()
+                booking.refresh_from_db()
+                self.assertEqual(self.slot.is_blocked, blocked)
+                self.assertEqual(booking.status, status)
+
+    def test_slot_changes_are_rejected_at_and_after_start(self):
+        for elapsed in (timedelta(0), timedelta(hours=2)):
+            with self.subTest(elapsed=elapsed):
+                clock = Value(self.slot.starts_at + elapsed, output_field=DateTimeField())
+                with patch("rooms.views.Now", return_value=clock):
+                    response = self.client.post(self.slot_status_url, {"action": "block"}, follow=True)
+                self.assertContains(response, "Only future slots without an active booking")
+                self.slot.refresh_from_db()
+                self.assertFalse(self.slot.is_blocked)
+
+    def test_staff_routes_enforce_roles_for_reads_and_writes(self):
+        requests = (
+            ("get", self.schedule_url), ("post", self.room_add_url),
+            ("post", self.room_edit_url), ("post", self.slot_add_url),
+            ("post", self.slot_status_url),
+        )
+        data = {"name": "Forbidden room", "location": "L2", "capacity": 8, "action": "block"}
+        self.client.logout()
+        for method, url in requests:
+            response = getattr(self.client, method)(url, data if method == "post" else {})
+            self.assertRedirects(response, f"{reverse('login')}?next={url}")
+        for user in (self.student, self.mixed):
+            self.client.force_login(user)
+            for method, url in requests:
+                with self.subTest(user=user.username, method=method, url=url):
+                    response = getattr(self.client, method)(url, data)
+                    self.assertEqual(response.status_code, 403)
+        self.assertEqual(list(Room.objects.values_list("name", flat=True)), ["Study room"])
+        self.slot.refresh_from_db()
+        self.assertFalse(self.slot.is_blocked)
+
+    def test_slot_status_requires_csrf_protected_post_and_valid_action(self):
+        self.assertEqual(self.client.get(self.slot_status_url).status_code, 405)
+        self.assertEqual(self.client.post(self.slot_status_url, {"action": "toggle"}).status_code, 400)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.staff)
+        self.assertEqual(csrf_client.post(self.slot_status_url, {"action": "block"}).status_code, 403)
+        self.slot.refresh_from_db()
+        self.assertFalse(self.slot.is_blocked)

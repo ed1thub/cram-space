@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Staff Schedule | Cram Space</title>
+</head>
+<body>
+    <main>
+        <p><a href="{% url 'staff_dashboard' %}">Staff Dashboard</a></p>
+        <h1>Staff Schedule</h1>
+        {% for message in messages %}
+            {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+                <p role="alert">{{ message }}</p>
+            {% else %}
+                <p role="status">{{ message }}</p>
+            {% endif %}
+        {% endfor %}
+
+        <section>
+            <h2>Rooms</h2>
+            <p><a href="{% url 'rooms:staff-room-add' %}">Add room</a></p>
+            <ul>
+                {% for room in rooms %}
+                    <li>
+                        <a href="{% url 'rooms:staff-room-edit' room.pk %}">Edit {{ room.name }}</a>
+                        · {{ room.location }} · Capacity {{ room.capacity }}
+                    </li>
+                {% empty %}
+                    <li>No rooms yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section>
+            <h2>Slots</h2>
+            {% if rooms %}
+                <p><a href="{% url 'rooms:staff-slot-add' %}">Add slot</a></p>
+            {% endif %}
+            <form method="get" action="{% url 'rooms:staff-schedule' %}">
+                {{ form.as_p }}
+                <button type="submit">Show slots</button>
+            </form>
+            {% if slots != None %}
+                {% regroup slots by room as room_groups %}
+                {% for group in room_groups %}
+                    <h3>{{ group.grouper.name }}</h3>
+                    <ul>
+                        {% for slot in group.list %}
+                            <li>
+                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|time:'g:i A T' }}</time>
+                                –
+                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:'g:i A T' }}</time>
+                                · {{ slot.availability }}
+                                {% if slot.can_manage %}
+                                    <form method="post" action="{% url 'rooms:staff-slot-status' slot.pk %}">
+                                        {% csrf_token %}
+                                        {% if slot.is_blocked %}
+                                            <button type="submit" name="action" value="reopen">Reopen slot</button>
+                                        {% else %}
+                                            <button type="submit" name="action" value="block">Block slot</button>
+                                        {% endif %}
+                                    </form>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% empty %}
+                    <p>No slots on this date.</p>
+                {% endfor %}
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

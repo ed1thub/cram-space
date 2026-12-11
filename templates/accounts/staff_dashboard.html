@@ -12,8 +12,7 @@
     <p>Welcome, {{ request.user.username }}!</p>
     <p>You are signed in as a Staff member.</p>
 
-    <h3>Room Management</h3>
-    <p>Room and slot management features are coming soon.</p>
+    <p><a href="{% url 'rooms:staff-schedule' %}">Staff Schedule</a></p>
 
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}
