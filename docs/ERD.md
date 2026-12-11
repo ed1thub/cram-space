@@ -149,6 +149,7 @@ stateDiagram-v2
 
 - Booking, cancellation, release, rebooking and slot-blocking operations must preserve database consistency.
 - Use coordinated SQLite write transactions.
+- T-11 acquires the SQLite write lock before rechecking slot eligibility and inserting a reservation. T-09 checks the slot and active bookings within its block or reopen update.
 - Enforce a conditional unique constraint for active bookings.
 - Revalidate slot availability before completing a booking.
 

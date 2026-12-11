@@ -8,11 +8,11 @@ Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a camp
 
 | Requirement | Verified evidence for the merged features | Remaining verification |
 | --- | --- | --- |
-| FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. For TC-01-02, blocked, taken and started slots show nonbookable status. | Verify reservation and claim actions once implemented. See the T-12 verification below for TC-01-04 browser/JSON parity. T-19 checks claim eligibility. |
-| FR-02 reservations and cancellation | The database rejects duplicate active bookings. Model fixtures establish that cancelled and released records can coexist with an active record. | T-11 browser workflows and T-13 overlapping requests. |
+| FR-01 room search | TC-01-01 date and capacity filters. TC-01-03 invalid and empty results and booking-holder privacy. T-11 verifies that reservation and cancellation update browser search and JSON. | T-19 checks claim eligibility. See the T-12 verification below for TC-01-04 browser/JSON parity. |
+| FR-02 reservations and cancellation | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | T-13 team integration review. |
 | FR-03 student check-in | Shared model can record the timestamp and Checked In status. | T-14 ownership, timing, repeat and unauthorised actions. |
 | FR-04 staff release and claim | Shared models link a release audit record to the original booking. Model fixtures retain that record when another booking uses the slot. | T-15 staff permission, vacancy and timing checks, and atomic release. T-17 same-slot claim and expiry. |
-| FR-05 staff room and slot management | The database enforces hourly starts and sixty-minute slots. T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. | T-13 runs the competing block and reservation requests after T-11 adds the reservation route. |
+| FR-05 staff room and slot management | T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. T-11 exercises competing block and reservation requests against both routes. | T-13 team integration review. |
 | FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | See the T-08 checks below for booking ownership. T-19 retests access through the integrated staff and student workflows. |
 
 ## T-12 availability JSON
@@ -41,9 +41,21 @@ On 12 December 2026 (Melbourne time), a local Chrome run used a fresh SQLite dat
 | --- | --- |
 | TC-05-01 | A Staff member added a room and updated its details. Nonpositive capacity was rejected on add and edit. The existing reservation retained its slot, student and status. |
 | TC-05-02 / AC-15 | Staff blocked and reopened a future slot. Student search and JSON changed from Blocked to Available, and JSON restored reservation eligibility. Release history and its audit record were preserved. |
-| TC-05-03 / AC-16 | The slot update rejected an active reservation, a checked-in booking and a slot at or after its start. A file-backed SQLite check with two connections committed a reservation while the Staff update was pending. The slot stayed open and the reservation stayed active. T-13 verifies contention through both application routes after T-11. |
+| TC-05-03 / AC-16 | The slot update rejected an active reservation, a checked-in booking and a slot at or after its start. A file-backed SQLite check with two connections committed a reservation while the Staff update was pending. The slot stayed open and the reservation stayed active. The T-11 checks below exercise both application routes. |
 | AC-17 | The staff form created an adjacent 60-minute slot and rejected a duplicate start and an off-grid start. |
 | AC-14 | Student and mixed-role accounts received HTTP 403 for staff routes. Signed-out requests redirected to sign-in. Slot changes required a valid action and a CSRF-protected POST. |
+
+## T-11 student reservations
+
+The system check, migration drift check and all 73 Django tests passed on Windows using Python 3.13.14, Django 5.2.20 and SQLite. Seven new tests cover the Student booking action and its interaction with cancellation, availability and Staff slot controls. On 12 December 2026 (Melbourne time), a Chrome smoke test with one fictional Staff account and two fictional Student accounts passed block, reopen, reservation, history, cancellation, rebooking and JSON availability checks.
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-02-01 / AC-02 | A Student booked an eligible slot from room search. The Reserved booking appeared in the owner's details and My bookings. |
+| TC-02-02 / AC-18 | Eight pairs of competing Student requests against a file-backed SQLite database each produced one successful reservation, one HTTP 409 and one active booking. |
+| TC-02-03 / AC-05 / AC-06 | The owner cancelled a future reservation and it stayed in history. Another Student saw it become available in search and JSON and could reserve it. Requests from another Student and cancellation at the start time were rejected. |
+| TC-02-04 / AC-03 / AC-04 | Blocked, Reserved, Checked In and started slots offered no Book action. Direct submissions returned HTTP 409. A submission that reached the start time after the eligibility check rolled back. |
+| AC-20 | Twelve pairs of simultaneous Staff block and Student reserve requests exercised both routes. Both winning outcomes occurred. No slot ended both blocked and actively booked. |
 
 ## Repeatable verification
 
