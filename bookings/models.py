@@ -8,6 +8,9 @@ class BookingQuerySet(models.QuerySet):
     def for_student(self, user):
         return self.filter(student_id=user.pk)
 
+    def active(self):
+        return self.filter(status__in=(Booking.Status.RESERVED, Booking.Status.CHECKED_IN))
+
 
 class Booking(models.Model):
     objects = BookingQuerySet.as_manager()

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }} | Cram Space</title>
+</head>
+<body>
+    <main>
+        <p><a href="{% url 'rooms:staff-schedule' %}">Staff Schedule</a></p>
+        <h1>{{ title }}</h1>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">{{ submit }}</button>
+        </form>
+    </main>
+</body>
+</html>

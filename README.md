@@ -172,7 +172,7 @@ The command generates:
 
 Run the command again on the same day to verify that existing sample data is not duplicated.
 
-Existing room capacities and blocked-slot settings are preserved. Running the command on a later day extends the future availability schedule.
+Existing room capacities and blocked-slot settings are preserved. Running the command on a later day extends the future availability schedule. If staff rename or move a sample room, a later seed run recreates the original sample room by name and location.
 
 These commands are intended for local development, not production deployment.
 
@@ -190,7 +190,9 @@ Log in using one of the fictional demo accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
-From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Choose **My bookings** on the Student Dashboard to see your booking history and open a booking. An owner can cancel a Reserved booking before the slot starts. Staff room management and creating a reservation are covered by separate tasks.
+From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Choose **My bookings** on the Student Dashboard to see your booking history and open a booking. An owner can cancel a Reserved booking before the slot starts. T-11 adds reservation creation.
+
+From the Staff Dashboard, select **Staff Schedule**. Use **Add room** or edit a room from the directory. Use **Add slot** to choose a future Melbourne date and start time on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
 
 ## Availability JSON
 
@@ -230,7 +232,8 @@ python manage.py test bookings -v 2
 | Student room search | 8 |
 | Availability JSON | 7 |
 | Booking role and ownership | 7 |
-| Total | 57 |
+| Staff room and slot management | 9 |
+| Total | 66 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

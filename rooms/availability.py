@@ -10,10 +10,7 @@ AVAILABLE = "Available"
 
 
 def search_slots(date, min_capacity):
-    active_bookings = Booking.objects.filter(
-        slot_id=OuterRef("pk"),
-        status__in=[Booking.Status.RESERVED, Booking.Status.CHECKED_IN],
-    )
+    active_bookings = Booking.objects.active().filter(slot_id=OuterRef("pk"))
     return (
         Slot.objects.filter(starts_at__date=date, room__capacity__gte=min_capacity)
         .select_related("room")

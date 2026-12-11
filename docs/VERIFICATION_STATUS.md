@@ -12,7 +12,7 @@ Scope reviewed on 6 December 2026 (Melbourne time). The approved topic is a camp
 | FR-02 reservations and cancellation | The database rejects duplicate active bookings. Model fixtures establish that cancelled and released records can coexist with an active record. | T-11 browser workflows and T-13 overlapping requests. |
 | FR-03 student check-in | Shared model can record the timestamp and Checked In status. | T-14 ownership, timing, repeat and unauthorised actions. |
 | FR-04 staff release and claim | Shared models link a release audit record to the original booking. Model fixtures retain that record when another booking uses the slot. | T-15 staff permission, vacancy and timing checks, and atomic release. T-17 same-slot claim and expiry. |
-| FR-05 staff room and slot management | Database checks enforce exactly sixty minutes and reject off-grid starts. Valid adjacent slots and a daylight-saving transition pass. | T-09 staff add/edit and block/reopen actions, including timing and active booking checks. |
+| FR-05 staff room and slot management | The database enforces hourly starts and sixty-minute slots. T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. | T-13 runs the competing block and reservation requests after T-11 adds the reservation route. |
 | FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | See the T-08 checks below for booking ownership. T-19 retests access through the integrated staff and student workflows. |
 
 ## T-12 availability JSON
@@ -30,6 +30,20 @@ The T-08 revision passed 57 local Django tests, including seven new booking acce
 | TC-06-03 | After sign-out, browser booking requests redirected to sign-in and availability JSON returned 403. A signed-out cancellation request left the record unchanged. |
 
 These checks cover the current local routes. Complete the integrated V-08 retest during T-19 as staff management, reservation, check-in, release and claim are added.
+
+## T-09 staff room and slot management
+
+The system check, migration drift check and 66 Django tests passed on Windows with Python 3.13.14, Django 5.2.20 and SQLite. Nine tests exercise the Staff Schedule routes. The workflow uses the existing room, slot and booking schema.
+
+On 12 December 2026 (Melbourne time), a local Chrome run used a fresh SQLite database with 5 fictional rooms, 280 seeded slots and separate Staff and Student sessions. Room add and edit, slot creation, block and reopen, Student browser and JSON status, rejection of a block on a reserved slot, and Student denial of Staff Schedule all passed.
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-05-01 | A Staff member added a room and updated its details. Nonpositive capacity was rejected on add and edit. The existing reservation retained its slot, student and status. |
+| TC-05-02 / AC-15 | Staff blocked and reopened a future slot. Student search and JSON changed from Blocked to Available, and JSON restored reservation eligibility. Release history and its audit record were preserved. |
+| TC-05-03 / AC-16 | The slot update rejected an active reservation, a checked-in booking and a slot at or after its start. A file-backed SQLite check with two connections committed a reservation while the Staff update was pending. The slot stayed open and the reservation stayed active. T-13 verifies contention through both application routes after T-11. |
+| AC-17 | The staff form created an adjacent 60-minute slot and rejected a duplicate start and an off-grid start. |
+| AC-14 | Student and mixed-role accounts received HTTP 403 for staff routes. Signed-out requests redirected to sign-in. Slot changes required a valid action and a CSRF-protected POST. |
 
 ## Repeatable verification
 

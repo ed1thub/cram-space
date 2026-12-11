@@ -68,7 +68,7 @@ erDiagram
 ### Slot
 - Each slot belongs to one room.
 - Database checks enforce whole-hour starts, a duration of 60 elapsed minutes and unique room/start pairs. These prevent overlapping slots within a room on the hourly grid.
-- Staff can block or reopen future slots without active bookings. This rule belongs to the T-09 workflow.
+- Staff can block or reopen future slots without active bookings. The T-09 write checks both conditions in the same update that changes the block flag.
 
 ### Booking
 - Each booking belongs to one student and one slot.
@@ -202,4 +202,4 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | `rooms` | Nur owns T-10 browser search, Daksh owns T-12 availability JSON, and Gagan owns staff room and slot management. |
 | `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
 
-The agreed navigation design includes Room Search and My Bookings for students, and Staff Schedule for controls and vacancy-confirmed releases. PR #7 provides Room Search from the Student Dashboard. My Bookings and Staff Schedule are planned. The [verification status](VERIFICATION_STATUS.md) records the current evidence.
+The Student Dashboard links to Room Search and My Bookings. The Staff Dashboard links to Staff Schedule for room and slot controls. T-15 adds vacancy-confirmed release. The [verification status](VERIFICATION_STATUS.md) records the current evidence.
