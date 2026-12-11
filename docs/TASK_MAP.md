@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12 have merged implementation. T-13 has local verification and awaits team review. T-14 can start from the T-11 reservation flow, followed by T-15 and T-17.
+T-07 through T-12 have merged implementation. T-13 has local verification and awaits team review. T-14 adds standard check-in, followed by T-15 staff release and T-17 remaining-time claims.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
