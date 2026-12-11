@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reservation release | Cram Space</title>
+</head>
+<body>
+    <main>
+        <p><a href="{{ schedule_url }}">Staff Schedule</a></p>
+        <h1>Reservation release</h1>
+        <p>{{ booking.slot.room.name }} · {{ booking.slot.room.location }}</p>
+        <p>{{ booking.slot.starts_at|date:"D j M Y, g:i A T" }} to {{ booking.slot.ends_at|time:"g:i A T" }}</p>
+        <p>Status: <strong>{{ booking.get_status_display }}</strong></p>
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+
+        {% if booking.status == "released" and booking.release_event %}
+            <dl>
+                <dt>Released by</dt>
+                <dd>{{ booking.release_event.released_by.username }}</dd>
+                <dt>Released at</dt>
+                <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
+                <dt>No-show reason</dt>
+                <dd>{{ booking.release_event.reason }}</dd>
+            </dl>
+        {% elif booking.can_release %}
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Release reservation</button>
+            </form>
+        {% elif not error %}
+            <p>Release is available for Reserved bookings after the check-in window and before the slot ends.</p>
+        {% endif %}
+    </main>
+</body>
+</html>

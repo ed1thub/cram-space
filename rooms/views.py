@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.db.models.functions import Now
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,7 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import STAFF, is_student, role_required
-from bookings.models import Booking
+from bookings.models import Booking, release_eligibility
 
 from .availability import AVAILABLE, search_slots
 from .forms import RoomForm, RoomSearchForm, ScheduleDateForm, SlotCreateForm
@@ -48,8 +48,13 @@ def staff_schedule(request):
     form = ScheduleDateForm(request.GET or {"date": localdate()})
     slots = None
     if form.is_valid():
+        scheduled_bookings = Booking.objects.exclude(status=Booking.Status.CANCELLED).annotate(
+            can_release=release_eligibility(Now()),
+        )
         slots = search_slots(form.cleaned_data["date"], min_capacity=1).annotate(
             can_manage=staff_slot_eligibility(),
+        ).prefetch_related(
+            Prefetch("bookings", queryset=scheduled_bookings, to_attr="scheduled_bookings"),
         )
     return render(request, "rooms/staff_schedule.html", {
         "form": form, "rooms": Room.objects.order_by("name", "pk"), "slots": slots,

@@ -1,21 +1,17 @@
-from datetime import timedelta
-
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models.functions import Now
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.timezone import localdate, now
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import STUDENT, role_required
+from accounts.roles import STAFF, STUDENT, role_required
 from rooms.availability import AVAILABLE, with_availability
 from rooms.models import Slot
 
-from .models import Booking
-
-
-CHECK_IN_WINDOW = timedelta(minutes=15)
+from .forms import ReleaseBookingForm
+from .models import CHECK_IN_WINDOW, Booking, ReleaseEvent, release_eligibility
 
 
 @never_cache
@@ -87,6 +83,52 @@ def check_in_booking(request, booking_id):
         booking_id,
         error="Check-in is available for Reserved bookings from the slot start until 15 minutes later.",
     )
+
+
+@never_cache
+@role_required(STAFF)
+@require_http_methods(["GET", "HEAD", "POST"])
+def staff_release_booking(request, booking_id):
+    bookings = Booking.objects.select_related("slot__room", "release_event__released_by").annotate(
+        can_release=release_eligibility(Now()),
+    )
+    booking = get_object_or_404(bookings, pk=booking_id)
+    form = ReleaseBookingForm(request.POST if request.method == "POST" else None)
+    status = 200
+    error = None
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            status = 409
+            try:
+                if record_no_show_release(booking, request.user, form.cleaned_data["reason"]):
+                    return redirect("bookings:staff-release", booking_id=booking_id)
+            except IntegrityError:
+                error = "The release record could not be saved."
+            else:
+                error = "Release is available for Reserved bookings after the check-in window and before the slot ends."
+            booking = get_object_or_404(bookings, pk=booking_id)
+
+    schedule_url = reverse("rooms:staff-schedule", query={"date": localdate(booking.slot.starts_at)})
+    return render(
+        request, "bookings/staff_release.html",
+        {"booking": booking, "form": form, "error": error, "schedule_url": schedule_url},
+        status=status,
+    )
+
+
+def record_no_show_release(booking, staff, reason):
+    with transaction.atomic():
+        released = Booking.objects.filter(release_eligibility(Now()), pk=booking.pk).update(
+            status=Booking.Status.RELEASED,
+        )
+        if not released:
+            return False
+        event = ReleaseEvent.objects.create(booking=booking, released_by=staff, reason=reason)
+        if booking.slot.starts_at + CHECK_IN_WINDOW <= event.released_at < booking.slot.ends_at:
+            return True
+        transaction.set_rollback(True)
+        return False
 
 
 def render_booking(request, booking_id, *, error=None):

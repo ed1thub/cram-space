@@ -150,6 +150,7 @@ stateDiagram-v2
 - Booking, cancellation, release, rebooking and slot-blocking operations must preserve database consistency.
 - Use coordinated SQLite write transactions.
 - T-11 acquires the SQLite write lock before rechecking slot eligibility and inserting a reservation. T-09 checks the slot and active bookings within its block or reopen update.
+- T-15 checks the release window and Reserved status in the update that marks a booking Released. The release event is written in the same transaction. An audit failure rolls back the status change.
 - Enforce a conditional unique constraint for active bookings.
 - Revalidate slot availability before completing a booking.
 
@@ -203,4 +204,4 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | `rooms` | Nur owns T-10 browser search, Daksh owns T-12 availability JSON, and Gagan owns staff room and slot management. |
 | `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
 
-The Student Dashboard links to Room Search and My Bookings. The Staff Dashboard links to Staff Schedule for room and slot controls. T-15 adds vacancy-confirmed release. The [verification status](VERIFICATION_STATUS.md) records the current evidence.
+The Student Dashboard links to Room Search and My Bookings. The Staff Dashboard links to Staff Schedule for room and slot controls, vacancy-confirmed release and release records. The [verification status](VERIFICATION_STATUS.md) records the current evidence.

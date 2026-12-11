@@ -52,6 +52,16 @@
                                 –
                                 <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:'g:i A T' }}</time>
                                 · {{ slot.availability }}
+                                {% for booking in slot.scheduled_bookings %}
+                                    <div>
+                                        {{ booking.get_status_display }}
+                                        {% if booking.can_release %}
+                                            · <a href="{% url 'bookings:staff-release' booking.pk %}">Review overdue reservation</a>
+                                        {% elif booking.status == "released" %}
+                                            · <a href="{% url 'bookings:staff-release' booking.pk %}">View release record</a>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
                                 {% if slot.can_manage %}
                                     <form method="post" action="{% url 'rooms:staff-slot-status' slot.pk %}">
                                         {% csrf_token %}
