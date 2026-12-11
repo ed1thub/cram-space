@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models.functions import Now
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +13,9 @@ from rooms.availability import AVAILABLE, with_availability
 from rooms.models import Slot
 
 from .models import Booking
+
+
+CHECK_IN_WINDOW = timedelta(minutes=15)
 
 
 @never_cache
@@ -59,18 +64,47 @@ def cancel_booking(request, booking_id):
     if cancelled:
         return redirect("bookings:detail", booking_id=booking_id)
 
-    return render_booking(request, booking_id, status=409)
+    return render_booking(
+        request, booking_id, error="Only a reserved booking for a future slot can be cancelled.",
+    )
 
 
-def render_booking(request, booking_id, *, status=200):
+@never_cache
+@role_required(STUDENT)
+@require_POST
+def check_in_booking(request, booking_id):
+    checked_in = Booking.objects.for_student(request.user).filter(
+        pk=booking_id,
+        status=Booking.Status.RESERVED,
+        slot__starts_at__lte=Now(),
+        slot__starts_at__gt=Now() - CHECK_IN_WINDOW,
+    ).update(status=Booking.Status.CHECKED_IN, checked_in_at=Now())
+    if checked_in:
+        return redirect("bookings:detail", booking_id=booking_id)
+
+    return render_booking(
+        request,
+        booking_id,
+        error="Check-in is available for Reserved bookings from the slot start until 15 minutes later.",
+    )
+
+
+def render_booking(request, booking_id, *, error=None):
     bookings = Booking.objects.for_student(request.user).select_related("slot__room")
     booking = get_object_or_404(bookings, pk=booking_id)
-    can_cancel = (
-        booking.status == Booking.Status.RESERVED and booking.slot.starts_at > now()
-    )
+    current_time = now()
+    starts_at = booking.slot.starts_at
+    reserved = booking.status == Booking.Status.RESERVED
+    check_in_deadline = starts_at + CHECK_IN_WINDOW
     return render(
         request,
         "bookings/detail.html",
-        {"booking": booking, "can_cancel": can_cancel, "cancel_failed": status == 409},
-        status=status,
+        {
+            "booking": booking,
+            "can_cancel": reserved and current_time < starts_at,
+            "can_check_in": reserved and starts_at <= current_time < check_in_deadline,
+            "check_in_deadline": check_in_deadline if reserved else None,
+            "error": error,
+        },
+        status=409 if error else 200,
     )

@@ -192,6 +192,8 @@ Students and Staff are redirected to their respective dashboards. Server-side ro
 
 From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity, then select **Book** on an available future slot. The booking opens with the status **Reserved**. You can also open it from **My bookings**. Select **Cancel booking** before the slot starts to free it. The cancelled booking stays in your history.
 
+For check-in, open your Reserved booking from **My bookings**. Select **Check in** from the slot start until 15 minutes after it starts, exclusive. The booking detail shows the recorded Melbourne time and the history shows **Checked In**.
+
 From the Staff Dashboard, select **Staff Schedule**. Use **Add room** or edit a room from the directory. Use **Add slot** to choose a future Melbourne date and start time on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
 
 ## Availability JSON
@@ -234,7 +236,8 @@ python manage.py test bookings -v 2
 | Booking role and ownership | 7 |
 | Staff room and slot management | 9 |
 | Student reservation workflow | 7 |
-| Total | 74 |
+| Student check-in | 7 |
+| Total | 81 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

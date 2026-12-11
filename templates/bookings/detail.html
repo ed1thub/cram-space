@@ -12,13 +12,25 @@
         <p>{{ booking.slot.room.location }}</p>
         <p>{{ booking.slot.starts_at|date:"D j M Y, g:i A" }} to {{ booking.slot.ends_at|time:"g:i A" }}</p>
         <p>Status: <strong>{{ booking.get_status_display }}</strong></p>
-        {% if cancel_failed %}
-            <p role="alert">Only a reserved booking for a future slot can be cancelled.</p>
+        {% if booking.checked_in_at %}
+            <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.</p>
+        {% endif %}
+        {% if check_in_deadline %}
+            <p>Check-in opens at {{ booking.slot.starts_at|time:"g:i A T" }} and closes at {{ check_in_deadline|time:"g:i A T" }}.</p>
+        {% endif %}
+        {% if error %}
+            <p role="alert">{{ error }}</p>
         {% endif %}
         {% if can_cancel %}
             <form method="post" action="{% url 'bookings:cancel' booking.id %}">
                 {% csrf_token %}
                 <button type="submit">Cancel booking</button>
+            </form>
+        {% endif %}
+        {% if can_check_in %}
+            <form method="post" action="{% url 'bookings:check-in' booking.id %}">
+                {% csrf_token %}
+                <button type="submit">Check in</button>
             </form>
         {% endif %}
     </main>

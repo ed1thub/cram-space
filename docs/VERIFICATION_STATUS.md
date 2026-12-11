@@ -10,7 +10,7 @@ Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melb
 | --- | --- | --- |
 | FR-01 room search | TC-01-01 filters and TC-01-03 invalid and empty results. TC-01-02 standard booking eligibility. Product backlog check US-01-AC04 covers browser and JSON parity and privacy. | TC-01-02 claim eligibility after T-17 and T-19. |
 | FR-02 reservations and cancellation | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | T-13 team integration review. |
-| FR-03 student check-in | Model tests exercise storing the Checked In status and timestamp. | Implement T-14 and run TC-03-01 to TC-03-03 through the browser and write route. |
+| FR-03 student check-in | T-14 exercises TC-03-01 to TC-03-03 through the check-in route. Chrome confirms the owner workflow and stored timestamp. | T-19 integration with staff release and the two-machine demonstration. |
 | FR-04 staff release and claim | Model tests exercise retaining a release event while another booking uses the same slot. | Implement T-15 and T-17 and run TC-04-01 to TC-04-04. The vacancy-confirmed release and claim are planned innovation. |
 | FR-05 staff room and slot management | T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. T-11 exercises competing block and reservation requests against both routes. | T-13 team integration review. |
 | FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | See the T-08 checks below for booking ownership. T-19 retests access through the integrated staff and student workflows. |
@@ -29,7 +29,7 @@ The T-08 revision passed 57 local Django tests, including seven new booking acce
 | TC-06-02 | A Student received 403 for the Staff dashboard. Another student's booking was absent from history. Direct detail and cancellation requests returned 404 and left the record unchanged. The owner could cancel a future reservation once through a CSRF-protected POST. |
 | TC-06-03 | After sign-out, browser booking requests redirected to sign-in and availability JSON returned 403. A signed-out cancellation request left the record unchanged. |
 
-Repeat these checks during T-19 after check-in, release and claim are added.
+Repeat these checks during T-19 after release and claim are added.
 
 ## T-09 staff room and slot management
 
@@ -57,6 +57,16 @@ The system check, migration drift check and all 73 Django tests passed on Window
 | TC-02-04 / AC-03 / AC-04 | Blocked, Reserved, Checked In and started slots offered no Book action. Direct submissions returned HTTP 409. A submission that reached the start time after the eligibility check rolled back. |
 | AC-20 | Twelve pairs of simultaneous Staff block and Student reserve requests exercised both routes. Both winning outcomes occurred. No slot ended both blocked and actively booked. |
 
+## T-14 student check-in
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-03-01 / AC-07 | Separate Reserved bookings accepted a check-in at slot start and 1 millisecond before the cutoff. Each stored Checked In and the server timestamp on the existing booking. |
+| TC-03-02 / AC-08 | A check-in 1 millisecond before start, at minute 15 and after the window returned HTTP 409. Each booking stayed Reserved with an empty check-in timestamp. |
+| TC-03-03 | A different Student got HTTP 404 and Staff got HTTP 403. A repeat returned HTTP 409 and preserved the original timestamp. The route required a CSRF-protected POST. |
+
+Chrome 158 used a disposable SQLite database, fictional accounts and a staged 10:00 am Melbourne clock. The owner navigated from My bookings, activated Check in with the keyboard and saw the confirmation and timestamp. Early, late and repeated requests were rejected in the browser. A database check confirmed the recorded timestamp and the untouched ineligible bookings. The screenshots and run log are in the private T-14 evidence folder.
+
 ## Proposal and rubric audit
 
 The audit run started from merged revision `0989ec7` and includes the seeding correction. On Windows with Python 3.13.14 and Django 5.2.20, the system check, migration drift check and all 74 tests passed. Fresh SQLite migrations applied, seeding created five rooms and 280 slots, a same-day rerun skipped all 280, and SQLite reported database integrity as OK.
@@ -69,7 +79,7 @@ Chrome 158 verified Student search, reservation, history and cancellation, Staff
 | Design (3) | The planning design has component, ERD and navigation diagrams. The live entry points are the Student and Staff dashboards. The release and claim diagrams describe planned workflows. |
 | Implementation (4) | The audit captured current interface screenshots and observed tests for available routes. The final report still needs database implementation screenshots, remaining workflow screenshots and SRS-linked results. |
 | Code structure (5) | The tracked source contains the `accounts`, `rooms` and `bookings` apps, settings, templates, migrations and tests. Verify the final ZIP from a clean extraction under T-25. |
-| Correctness (20) | The local suite and contention runs cover the implemented workflows. Check-in and vacancy-confirmed release and claim still need their end-to-end checks. QR-03 needs a complete keyboard walkthrough and QR-04 needs a current second-member run. |
+| Correctness (20) | The local suite and contention runs cover the implemented workflows, including standard check-in. Vacancy-confirmed release and claim still need their end-to-end checks. QR-03 needs a complete keyboard walkthrough and QR-04 needs a current second-member run. |
 | Innovation (5) | Official university policies support the no-show comparison. Demonstrate and explain Cram Space's planned staff confirmation, audit event and same-slot claim after implementation. |
 | Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
 
