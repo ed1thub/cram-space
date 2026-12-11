@@ -4,7 +4,13 @@ from django.db import models
 from rooms.models import Slot
 
 
+class BookingQuerySet(models.QuerySet):
+    def for_student(self, user):
+        return self.filter(student_id=user.pk)
+
+
 class Booking(models.Model):
+    objects = BookingQuerySet.as_manager()
 
     class Status(models.TextChoices):
         RESERVED = "reserved", "Reserved"

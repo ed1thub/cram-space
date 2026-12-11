@@ -13,6 +13,7 @@
     <p>You are signed in as a Student.</p>
 
     <p><a href="{% url 'rooms:search' %}">Find a study room</a></p>
+    <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
 
     <form method="post" action="{% url 'logout' %}">
         {% csrf_token %}

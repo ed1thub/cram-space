@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My bookings | Cram Space</title>
+</head>
+<body>
+    <main>
+        <p><a href="{% url 'student_dashboard' %}">Student Dashboard</a></p>
+        <h1>My bookings</h1>
+        <ul>
+            {% for booking in bookings %}
+                <li>
+                    <a href="{% url 'bookings:detail' booking.id %}">
+                        {{ booking.slot.room.name }} · {{ booking.slot.starts_at|date:"D j M Y, g:i A" }}
+                    </a>
+                    · {{ booking.get_status_display }}
+                </li>
+            {% empty %}
+                <li>You have no bookings.</li>
+            {% endfor %}
+        </ul>
+    </main>
+</body>
+</html>
