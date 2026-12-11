@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12 and T-14 have merged implementation. T-13 has local verification and awaits team review. T-15 adds staff release and the audit record. T-17 builds remaining-time claims on that record.
+T-07 through T-12 and T-14 have merged implementation. T-13 has local verification and awaits team review. T-15 staff release and its audit are in [PR #15](https://github.com/ed1thub/cram-space/pull/15). T-17 builds remaining-time claims on that record.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |

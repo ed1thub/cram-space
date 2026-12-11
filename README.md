@@ -196,7 +196,7 @@ For check-in, open your Reserved booking from **My bookings**. Select **Check in
 
 From the Staff Dashboard, select **Staff Schedule**. Use **Add room** or edit a room from the directory. Use **Add slot** to choose a future Melbourne date and start time on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
 
-From minute 15 until the slot ends, **Review overdue reservation** opens the release form for a Reserved booking. Confirm the room is vacant, enter the no-show reason and select **Release reservation**. **View release record** shows who released it, when and why. The original booking appears as **Released** in the student's history. T-17 adds claiming the remaining time.
+From minute 15 until the slot ends, **Review overdue reservation** opens the release form for a Reserved booking. Staff Schedule identifies each slot by room name, location and start time. Confirm the room is vacant, enter the no-show reason and select **Release reservation**. **View release record** shows who released it, when and why. The original booking appears as **Released** in the student's history. T-17 adds claiming the remaining time.
 
 ## Availability JSON
 
@@ -239,8 +239,8 @@ python manage.py test bookings -v 2
 | Staff room and slot management | 9 |
 | Student reservation workflow | 7 |
 | Student check-in | 7 |
-| Staff no-show release | 11 |
-| Total | 92 |
+| Staff no-show release and integration | 13 |
+| Total | 94 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

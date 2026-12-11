@@ -60,6 +60,45 @@ class StaffReleaseTests(TestCase):
                 self.assertNotContains(response, self.student.username)
         self.assertFalse(ReleaseEvent.objects.exists())
 
+    def test_schedule_identifies_same_name_rooms_and_their_release_actions(self):
+        upstairs = Room.objects.create(name=self.room.name, location="Level 2", capacity=4)
+        slot = Slot.objects.create(
+            room=upstairs, starts_at=self.start, ends_at=self.start + timedelta(hours=1),
+        )
+        other = Booking.objects.create(slot=slot, student=self.student)
+
+        with patch(
+            "rooms.views.Now", return_value=Value(self.grace_end, output_field=DateTimeField()),
+        ):
+            response = self.client.get(reverse("rooms:staff-schedule"), self.filters)
+
+        self.assertContains(response, "<h3>Study room &middot; Library</h3>", html=True)
+        self.assertContains(response, "<h3>Study room &middot; Level 2</h3>", html=True)
+        for booking, location in ((self.booking, "Library"), (other, "Level 2")):
+            url = reverse("bookings:staff-release", args=[booking.pk])
+            self.assertContains(
+                response,
+                f'<a href="{url}" aria-label="Review overdue reservation for Study room, '
+                f'{location}, 10:00 AM {self.start.tzname()}">Review overdue reservation</a>',
+                html=True,
+            )
+
+    def test_successful_student_check_in_prevents_later_staff_release(self):
+        owner = Client()
+        owner.force_login(self.student)
+        check_in_url = reverse("bookings:check-in", args=[self.booking.pk])
+        check_in_at = self.grace_end - timedelta(milliseconds=1)
+        self.assertRedirects(
+            self.post_at(check_in_at, url=check_in_url, data={}, client=owner),
+            reverse("bookings:detail", args=[self.booking.pk]),
+        )
+
+        self.assertEqual(self.post_at(self.grace_end).status_code, 409)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, Booking.Status.CHECKED_IN)
+        self.assertEqual(self.booking.checked_in_at, check_in_at)
+        self.assertFalse(ReleaseEvent.objects.exists())
+
     def test_release_at_grace_cutoff_retains_booking_and_records_audit(self):
         slot_id = self.booking.slot_id
         end = self.booking.slot.ends_at
