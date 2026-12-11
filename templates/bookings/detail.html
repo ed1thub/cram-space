@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booking details | Cram Space</title>
+</head>
+<body>
+    <main>
+        <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
+        <h1>{{ booking.slot.room.name }}</h1>
+        <p>{{ booking.slot.room.location }}</p>
+        <p>{{ booking.slot.starts_at|date:"D j M Y, g:i A" }} to {{ booking.slot.ends_at|time:"g:i A" }}</p>
+        <p>Status: <strong>{{ booking.get_status_display }}</strong></p>
+        {% if cancel_failed %}
+            <p role="alert">Only a reserved booking for a future slot can be cancelled.</p>
+        {% endif %}
+        {% if can_cancel %}
+            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+                {% csrf_token %}
+                <button type="submit">Cancel booking</button>
+            </form>
+        {% endif %}
+    </main>
+</body>
+</html>

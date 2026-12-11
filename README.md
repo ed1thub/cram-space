@@ -190,7 +190,7 @@ Log in using one of the fictional demo accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
-From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Staff room management and reservation actions are covered by separate tasks.
+From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity to see matching rooms and their slot availability. The search is read-only. Choose **My bookings** on the Student Dashboard to see your booking history and open a booking. An owner can cancel a Reserved booking before the slot starts. Staff room management and creating a reservation are covered by separate tasks.
 
 ## Availability JSON
 
@@ -229,7 +229,8 @@ python manage.py test bookings -v 2
 | Sample room seeding | 3 |
 | Student room search | 8 |
 | Availability JSON | 7 |
-| Total | 50 |
+| Booking role and ownership | 7 |
+| Total | 57 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 
