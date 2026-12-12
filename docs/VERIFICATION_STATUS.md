@@ -107,6 +107,12 @@ Chrome signed in under both roles and reserved a slot as a Student. After `docke
 
 The Chrome run used fictional accounts, a staged Melbourne clock and a disposable SQLite database. The private T-17 evidence includes the browser screenshots, the eligible JSON response and the run log. See the [T-19 results](#t-19-core-integration-and-freeze) for the cross-environment rerun.
 
+## T-18 Week 6 implementation and JSON evidence
+
+On 12 December 2026 (Melbourne time), merged PR #20 revision `72027f0` passed the Django system check, migration drift check and all 103 tests in Docker Compose. A separate Windows Chrome run with a fresh SQLite database and a staged Melbourne clock passed all six workflows. The run confirmed seven booking rows, two release audit records and SQLite integrity.
+
+For the Student-only availability API, the browser replay recorded matching Student browser and JSON availability, invalid filters (HTTP 400), an empty `slots` array (HTTP 200), denied Staff and signed-out requests (HTTP 403) and a rejected POST with valid CSRF (HTTP 405). The private closeout evidence contains the captured responses, screenshots and logs. See the [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) for module and requirement mapping. The Week 7–8 lab scope and individual submissions remain separate coursework.
+
 ## T-19 core integration and freeze
 
 On 12 December 2026 (Melbourne time), the same browser walkthrough passed on Windows 11 (Python 3.13.14, Chrome 158.0.8127.109, SQLite 3.50.4) and a separate GitHub-hosted Ubuntu 24.04 runner (Python 3.14.3, Chrome 158.0.8127.88, SQLite 3.45.1). Both used Django 5.2.20, fresh file-backed SQLite databases, seeded fictional accounts and a staged Melbourne clock. Windows ran merged commit `767346c`. The [Linux run](https://github.com/ed1thub/cram-space/actions/runs/48918084702) used `291eeaf`, which added only the walkthrough and its one-off workflow to `767346c`. System and migration drift checks passed in both environments, and all 100 Django tests passed on Windows.

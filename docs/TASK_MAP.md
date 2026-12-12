@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The second-team-member walkthrough and team freeze decision remain open.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. The second-team-member walkthrough and team freeze decision remain open.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-15 | 5 | Nur | FR-04 | Implement staff no-show release and release record | T-08, T-11, T-14 |
 | T-16 | 5 | Gagan | FR-01 to FR-06 | Provide local Docker Compose with persistent SQLite for testing and demonstration | T-07 |
 | T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-12, T-15 |
-| T-18 | 6–8 | All | FR-01 to FR-06 | Complete implementation and JSON lab work and evidence | T-12 starter, T-14, T-15, T-17 |
+| T-18 | 6–8 | All | FR-01 to FR-06 | Capture Week 6 implementation and current JSON evidence. Confirm the Week 7–8 JSON lab scope and capture individual results separately | T-12 starter, T-14, T-15, T-17 |
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
 
 ## Sprint 2 and beyond · Hosting, verification and delivery
