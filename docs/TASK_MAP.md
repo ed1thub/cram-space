@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14 and T-15 have merged implementation. T-13 has local verification and awaits team review. T-17 adds remaining-time claims with local verification. T-19 covers the full two-machine integration and freeze.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13 passed local browser, JSON and contention checks (V-03 and V-04) and awaits team review. T-19 covers the full two-machine integration and freeze.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
