@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    init: true
+    environment:
+      CRAM_SPACE_SQLITE_PATH: /data/db.sqlite3
+    ports:
+      - "127.0.0.1:${CRAM_SPACE_PORT:-8000}:8000"
+    volumes:
+      - sqlite_data:/data
+
+volumes:
+  sqlite_data:

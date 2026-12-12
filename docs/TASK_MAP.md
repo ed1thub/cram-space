@@ -23,7 +23,7 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-13 | 5–6 | All | FR-01, FR-02, FR-05, FR-06 | Review first integrated workflow | T-08, T-09, T-11, T-12 |
 | T-14 | 5 | Nur | FR-03 | Implement standard check-in | T-08, T-11 |
 | T-15 | 5 | Nur | FR-04 | Implement staff no-show release and release record | T-08, T-11, T-14 |
-| T-16 | 5 | Gagan | FR-01 to FR-06 | Discuss hosting and data persistence with tutor | T-07 |
+| T-16 | 5 | Gagan | FR-01 to FR-06 | Provide local Docker Compose with persistent SQLite for testing and demonstration | T-07 |
 | T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-12, T-15 |
 | T-18 | 6–8 | All | FR-01 to FR-06 | Complete implementation and JSON lab work and evidence | T-12 starter, T-14, T-15, T-17 |
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
@@ -32,8 +32,8 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Deploy to tutor-agreed host and run smoke tests | T-16, T-19 |
-| T-21 | 9–10 | All | FR-01 to FR-06 | Run local and hosted tests and fix defects | T-19, T-20 |
+| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Deploy and run hosted smoke tests if required by a separate lab | T-16, T-19 |
+| T-21 | 9–10 | All | FR-01 to FR-06 | Run local tests and fix defects. Include hosted tests if T-20 applies | T-19, T-20 if required |
 | T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
 | T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
 | T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |

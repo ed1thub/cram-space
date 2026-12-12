@@ -91,6 +91,12 @@ Chrome 158 used a disposable SQLite database, fictional accounts and a staged 10
 
 Chrome 158 used fictional accounts and a disposable SQLite database with a staged 10:15 am Melbourne clock. The Staff workflow, Student history, role denial and rejected submissions passed. Two simultaneous Staff requests produced one redirect, one HTTP 409 and one audit record for the contested booking. Screenshots and the run log are in the private T-15 evidence folder.
 
+## T-16 local Docker setup
+
+On 12 December 2026 (Melbourne time), Docker Compose built and started the app from an extracted trial source ZIP. The Python 3.14.3 container applied fresh migrations. The system check, migration drift check and all 102 Django tests passed. Seeding created five fictional rooms, 280 slots and four demo accounts.
+
+Chrome signed in under both roles and reserved a slot as a Student. After `docker compose down` and a new `docker compose up`, the container ID changed and the same named SQLite volume was mounted. Chrome verified that the same accounts and reservation remained available. Django confirmed the stored booking and SQLite integrity. The private T-16 evidence includes the run logs and before and after screenshots. T-25 still covers a clean extraction of the final submission ZIP.
+
 ## T-17 remaining-time claims
 
 | Acceptance check | Observed local result |
