@@ -9,10 +9,10 @@ Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melb
 | Requirement and module | Verified local evidence | Class demo step | Remaining verification |
 | --- | --- | --- | --- |
 | FR-01 room search · `rooms` | TC-01-01 filters and TC-01-03 invalid and empty results. T-17 verifies per-Student claim eligibility for TC-01-02 in search and JSON. US-01-AC04 covers parity and privacy. | Compare browser and JSON, including a released slot for two Student accounts. | T-19 two-machine integration. |
-| FR-02 reservations and cancellation · `bookings` | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | Reserve, reject a second request for the slot, cancel and show availability restored. | T-13 team integration review. |
+| FR-02 reservations and cancellation · `bookings` | T-11 covers cutoffs. T-13 verifies reservation, history, cancellation, rebooking and competing writes on local SQLite. | Reserve, reject a second request for the slot, cancel and show availability restored. | T-13 team integration review. |
 | FR-03 student check-in · `bookings` | Merged T-14 exercises TC-03-01 to TC-03-03. Chrome confirms the owner workflow and timestamp. | Check in before minute 15 and show an ineligible attempt. | T-19 two-machine integration and demonstration. |
 | FR-04 staff release and claim · `bookings` | Merged T-15 passes TC-04-01 and TC-04-02 for release and audit. T-17 passes TC-04-03 and TC-04-04 locally for same-slot claims and competing requests. | Confirm vacancy, switch to a different Student, claim the remainder and show the retained audit. | T-19 runs the combined workflow on two machines. |
-| FR-05 staff room and slot management · `rooms` | T-09 verifies controls, timing, active booking protection and Student availability. T-11 exercises competing block and reservation writes. | Edit a room and show a Staff block and reopen in Student availability. | T-13 team integration review. |
+| FR-05 staff room and slot management · `rooms` | T-09 verifies controls, timing and active booking protection. T-13 verifies Student availability and competing block and reservation writes. | Edit a room and show a Staff block and reopen in Student availability. | T-13 team integration review. |
 | FR-06 access · `accounts` and protected routes | Student and Staff dashboard access, sign-out and owner-only booking access are covered by T-08. | Sign in under both roles and show a denied Staff action and another Student's booking denial. | T-19 retests access across the full workflow. |
 
 ## T-12 availability JSON
@@ -57,6 +57,20 @@ The system check, migration drift check and all 73 Django tests passed on Window
 | TC-02-04 / AC-03 / AC-04 | Blocked, Reserved, Checked In and started slots offered no Book action. Direct submissions returned HTTP 409. A submission that reached the start time after the eligibility check rolled back. |
 | AC-20 | Twelve pairs of simultaneous Staff block and Student reserve requests exercised both routes. Both winning outcomes occurred. No slot ended both blocked and actively booked. |
 
+## T-13 integrated workflow
+
+On 12 December 2026 (Melbourne time), the merged baseline `555d2c1` passed the Django system check, migration drift check and all 100 tests. Chrome 158.0.8127.109 ran on Windows with Python 3.13.14 and Django 5.2.20 against a freshly migrated file-backed SQLite database. The run used one fictional Staff account and two fictional Student accounts. SQLite reported `ok` for the integrity check.
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-01-02 / TC-05-02 / US-01-AC04 | Browser and JSON agreed across Blocked, Available after reopening, Taken after reservation and Available after cancellation. Both Student sessions saw the Book action and `reserve` eligibility after reopening. The JSON fields exposed no booking-holder information. |
+| TC-02-01 / TC-02-03 | The owner booked from search, saw the reservation in history and cancelled it. The second Student's stale booking request received HTTP 409. After cancellation, the second Student rebooked the same slot. SQLite retained the original Cancelled record with its cancellation timestamp and exactly one active Reserved record owned by the second Student. |
+| TC-06-02 / TC-06-03 | The second Student received HTTP 404 on direct detail and cancellation requests for the owner's booking and HTTP 403 on Staff Schedule and block requests. After sign-out, booking history redirected to sign-in and the JSON endpoint returned HTTP 403. |
+| V-03 / TC-02-02 / AC-18 | Eight Student request pairs contended for the same slot through the reservation route. Each produced one HTTP 302, one HTTP 409 and exactly one active Reserved booking owned by the successful Student. |
+| V-04 / TC-05-03 / US-09-AC03 / AC-20 | Twelve Student reservation and Staff block request pairs produced four open slots with one active reservation each (Student HTTP 302) and eight blocked slots with no active reservation (Student HTTP 409). The Staff request returned HTTP 302 in both outcomes. The redirected Schedule confirmed the block when Staff won and showed the active-booking rejection when the reservation won. |
+
+The request pairs used separate authenticated sessions and CSRF-protected POSTs. Both writes reached the SQLite lock boundary in each race. The V-04 run included ten unstaged pairs and one controlled pass for each first-writer order. The private T-13 evidence includes browser screenshots, JSON payloads, both responses and the persisted state for each request pair, and the run log. Team review remains pending. T-19 covers the two-machine walkthrough of all six requirements.
+
 ## T-14 student check-in
 
 | Acceptance check | Observed local result |
@@ -99,7 +113,7 @@ The earlier T-11 browser and contention checks also passed on this branch. The r
 
 The audit run started from merged revision `0989ec7` and includes the seeding correction. On Windows with Python 3.13.14 and Django 5.2.20, the system check, migration drift check and all 74 tests passed. Fresh SQLite migrations applied, seeding created five rooms and 280 slots, a same-day rerun skipped all 280, and SQLite reported database integrity as OK.
 
-Chrome 158 verified Student search, reservation, history and cancellation, Staff block and reopen, a rejected stale reservation and JSON parity. Keyboard activation was exercised for booking, cancellation and blocking. Screenshots, a JSON response and the run log are in the private audit evidence folder. The file-backed SQLite rerun produced eight Student races with exactly one active booking each. Twelve Staff block versus Student reserve races preserved the invariant and exercised both winning outcomes. This is local evidence for T-13 team review.
+Chrome 158 verified Student search, reservation, history and cancellation, Staff block and reopen, a rejected stale reservation and JSON parity. Keyboard activation was exercised for booking, cancellation and blocking. Screenshots, a JSON response and the run log are in the private audit evidence folder. The file-backed SQLite rerun produced eight Student races with exactly one active booking each. Twelve Staff block versus Student reserve races preserved the invariant and exercised both winning outcomes. See the [T-13 integrated workflow](#t-13-integrated-workflow) for the later run on merged T-17.
 
 | Rubric criterion | Evidence available and still needed |
 | --- | --- |
