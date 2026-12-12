@@ -1,6 +1,6 @@
 # Sprint 1 verification status
 
-Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melbourne time). The proposal records the team's report of topic approval. Local runs use fictional rooms, slots and accounts.
+Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melbourne time). The topic approval entry comes from the team's report in the proposal. Test runs use fictional rooms, slots and accounts. V-series IDs identify project scenarios. The SRS uses TC and QR IDs, and the product backlog uses US acceptance IDs.
 
 - The merged Django baseline includes shared models, migrations, demo seeding and Student and Staff sign-in, sign-out and dashboard gates. [Baseline PR #2](https://github.com/ed1thub/cram-space/pull/2)
 - [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
@@ -11,13 +11,13 @@ Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melb
 | FR-01 room search · `rooms` | TC-01-01 filters and TC-01-03 invalid and empty results. T-19 confirms per-Student claim eligibility in browser and JSON for TC-01-02, and parity and privacy for US-01-AC04. | Compare browser and JSON, including a released slot for two Student accounts. | Second-team-member walkthrough (QR-04). |
 | FR-02 reservations and cancellation · `bookings` | T-11 covers cutoffs. T-13 verifies competing writes on SQLite. T-19 verifies reservation, history, cancellation and rebooking together. | Reserve, reject a second request for the slot, cancel and show availability restored. | QR-04. |
 | FR-03 student check-in · `bookings` | T-14 exercises TC-03-01 to TC-03-03. T-19 confirms the owner workflow, cutoff and persisted timestamp on Windows and Linux. | Check in before minute 15 and show an ineligible attempt. | QR-04. |
-| FR-04 staff release and claim · `bookings` | T-19 verifies TC-04-01 to TC-04-04 in the combined workflow, including the Staff audit, same-slot claim and competing requests. | Confirm vacancy, switch to a different Student, claim the remainder and show the retained audit. | QR-04. |
+| FR-04 staff release and claim · `bookings` | T-15 and T-17 cover TC-04-01 to TC-04-04. T-19 replays the Staff audit, same-slot claim and competing requests in the combined workflow. | Confirm vacancy, switch to a different Student, claim the remainder and show the retained audit. | QR-04. |
 | FR-05 staff room and slot management · `rooms` | T-09 verifies timing and active booking protection. T-13 verifies competing block and reservation writes. T-19 verifies room and slot forms and Student availability. | Edit a room and show a Staff block and reopen in Student availability. | QR-04. |
 | FR-06 access · `accounts` and protected routes | T-19 repeats role and ownership checks from T-08 across the integrated workflow. | Sign in under both roles and show a denied Staff action and another Student's booking denial. | QR-04. |
 
 ## T-12 availability JSON
 
-T-12 passed product backlog check US-01-AC04 locally before PR #9 merged. It maps to SRS TC-01-03 and QR-02. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. T-17 extends parity to claim eligibility and hosted verification remains with Sprint 2.
+T-12 passed product backlog check US-01-AC04 locally before PR #9 merged. US-01-AC04 tests browser and JSON parity and privacy. The workbook links it to SRS TC-01-03 and QR-02. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. T-17 extends parity to claim eligibility and hosted verification remains with Sprint 2.
 
 ## T-08 role and ownership checks
 
@@ -109,7 +109,7 @@ On 12 December 2026 (Melbourne time), the same browser walkthrough passed on Win
 | --- | --- |
 | FR-01 · search and availability | Capacity and date filters located the new room. Browser availability and JSON agreed on block, reservation and cancellation. During the release window, only the eligible Student saw the claim action. The JSON kept its public field set. |
 | FR-02 · reserve and cancel | The owner reserved and cancelled a future slot. A second Student's attempt while it was taken returned HTTP 409. After cancellation, that Student could book it. SQLite kept the original cancellation and one active reservation. |
-| FR-03 · V-05 / TC-03-01 to TC-03-03 | The owner checked in at 10:14:59.999 for a 10:00 slot. Early and cutoff attempts returned HTTP 409 and a non-owner attempt returned HTTP 404. SQLite preserved the check-in timestamp. |
+| FR-03 · V-05 | The owner checked in at 10:14:59.999 for a 10:00 slot. Early and cutoff attempts returned HTTP 409 and a non-owner attempt returned HTTP 404. SQLite preserved the check-in timestamp. |
 | FR-04 · V-06 / TC-04-01 and TC-04-02 | Early release and release of the checked-in booking returned HTTP 409. Missing vacancy confirmation returned HTTP 400. Staff released the two unchecked reservations at 10:15. Both audit records retained the Staff actor, timestamp and reason. |
 | FR-04 · V-07 / TC-04-03 and TC-04-04 | At 10:20 a different Student claimed and checked in through the original 11:00 end. The original owner's claim returned HTTP 409. Two competing claims on a second released slot returned HTTP 302 and 409. SQLite held one active claim per slot and each original release record. |
 | FR-05 · room and slot controls | Staff added a room, edited its capacity, added an hourly slot, blocked it and reopened it. The blocked slot rejected a reservation with HTTP 409. |
@@ -118,7 +118,9 @@ On 12 December 2026 (Melbourne time), the same browser walkthrough passed on Win
 
 Windows verified keyboard completion of the Student and Staff forms, including native date entry, room selection and vacancy confirmation (QR-03). The Linux run filled native date fields through browser automation. The private T-19 evidence includes screenshots, browser and database results, and both run logs.
 
-**Freeze decision.** Hold the team freeze. No blocking product defects surfaced in these runs, and `767346c` is the verified candidate. QR-04 still requires a second team member to use the [setup guide](../README.md#local-development-setup), initialise sample data, sign in as both roles and record the six-workflow result. Record the member, machine, revision, observed results and any defects before the team confirms the freeze.
+The table records the checks actually repeated in T-19. The T-14 checks above cover check-in at the exact start and repeated submission. The T-15 and T-17 checks above cover release and claim at the original end time, repeated release and premature claim.
+
+**Freeze decision.** Hold the team freeze. `767346c` was the original T-19 test baseline. QR-04 still requires a second team member to use the [setup guide](../README.md#local-development-setup) on the revised baseline, initialise sample data, sign in as both roles and record the six-workflow result. Record the member, machine, revision, observed results and any defects before the team confirms the freeze.
 
 ## Timed integration audit
 
@@ -145,3 +147,11 @@ Chrome 158 verified Student search, reservation, history and cancellation, Staff
 | Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
 
 The assessed report also requires at least five suitable IEEE references with working links and acknowledgement of assistance. The two university policy sources in the SRS support the comparison. The final reference list, team contribution evidence, hosted results and submission receipt remain open.
+
+## Sprint 1 revision audit
+
+The audit rechecked the proposal's six requirements against the implementation, the matching SRS and design copies, the rubric and the recorded T-13 and T-19 results. The T-13 CSV confirms eight reservation races with one active booking each, and twelve reserve-versus-block races with eight blocked slots and four active reservations. The T-19 SQLite export records seven fictional bookings and two Staff release events. The published comparison supports a 15-minute no-show window. Staff vacancy confirmation, the retained audit and immediate same-slot check-in are implemented project decisions. [RMIT booking conditions](https://www.rmit.edu.au/library/about-and-contacts/computers-and-study-spaces/study-rooms) · [UNSW booking terms](https://www.library.unsw.edu.au/using-the-library/study-space-bookings)
+
+Staff could create a slot against the wrong room when rooms in different locations had the same name. The same ambiguity affected the accessible names of the room editor and booking controls, and entries in My bookings. The audit adds the location to those displays. The related regression assertions failed on the previous rendering and passed with the changes. The system check, migration drift check and all 102 Windows Django tests passed. The Windows Chrome replay used a fresh SQLite database and passed the keyboard walkthrough, role checks, staged timing, competing claims and database integrity checks.
+
+The proposal and design describe the intended screens and navigation. The implemented sign-in goes through role dashboards before Room Search or Staff Schedule. Use the running app and actual module tree for the final diagrams and screenshots. The marked live demonstration, independent team repeat, hosted checks, final references and packaged submission still need their own evidence.

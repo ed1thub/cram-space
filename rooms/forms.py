@@ -26,7 +26,14 @@ class RoomForm(forms.ModelForm):
         fields = ("name", "location", "capacity")
 
 
+class RoomChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, room):
+        return f"{room.name} · {room.location}"
+
+
 class SlotCreateForm(forms.ModelForm):
+    room = RoomChoiceField(queryset=Room.objects.order_by("name", "location", "pk"))
+
     class Meta:
         model = Slot
         fields = ("room", "starts_at")
