@@ -44,25 +44,41 @@
             {% if slots != None %}
                 {% regroup slots by room as room_groups %}
                 {% for group in room_groups %}
-                    <h3>{{ group.grouper.name }}</h3>
+                    <h3>{{ group.grouper.name }} · {{ group.grouper.location }}</h3>
                     <ul>
                         {% for slot in group.list %}
+                            {% with room=group.grouper start_time=slot.starts_at|time:'g:i A T' %}
                             <li>
-                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|time:'g:i A T' }}</time>
+                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time>
                                 –
                                 <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:'g:i A T' }}</time>
                                 · {{ slot.availability }}
+                                {% for booking in slot.scheduled_bookings %}
+                                    <div>
+                                        {{ booking.get_status_display }}
+                                        {% if booking.can_release %}
+                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
+                                                 aria-label="Review overdue reservation for {{ room.name }}, {{ room.location }}, {{ start_time }}">Review overdue reservation</a>
+                                        {% elif booking.status == "released" %}
+                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
+                                                 aria-label="View release record for {{ room.name }}, {{ room.location }}, {{ start_time }}">View release record</a>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
                                 {% if slot.can_manage %}
                                     <form method="post" action="{% url 'rooms:staff-slot-status' slot.pk %}">
                                         {% csrf_token %}
                                         {% if slot.is_blocked %}
-                                            <button type="submit" name="action" value="reopen">Reopen slot</button>
+                                            <button type="submit" name="action" value="reopen"
+                                                    aria-label="Reopen slot for {{ room.name }}, {{ room.location }}, {{ start_time }}">Reopen slot</button>
                                         {% else %}
-                                            <button type="submit" name="action" value="block">Block slot</button>
+                                            <button type="submit" name="action" value="block"
+                                                    aria-label="Block slot for {{ room.name }}, {{ room.location }}, {{ start_time }}">Block slot</button>
                                         {% endif %}
                                     </form>
                                 {% endif %}
                             </li>
+                            {% endwith %}
                         {% endfor %}
                     </ul>
                 {% empty %}

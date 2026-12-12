@@ -1,7 +1,20 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
 from rooms.models import Slot
+
+
+CHECK_IN_WINDOW = timedelta(minutes=15)
+
+
+def release_eligibility(at):
+    return models.Q(
+        status=Booking.Status.RESERVED,
+        slot__starts_at__lte=at - CHECK_IN_WINDOW,
+        slot__ends_at__gt=at,
+    )
 
 
 class BookingQuerySet(models.QuerySet):

@@ -6,14 +6,14 @@ Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melb
 - [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
 - [PR #12](https://github.com/ed1thub/cram-space/pull/12) merged T-11 at `0989ec7`. Its [Django CI run](https://github.com/ed1thub/cram-space/actions/runs/48802534195) verified setup, migrations, seeding and the test suite. Later audit results below include the seeder fix.
 
-| Requirement | Verified evidence for the merged features | Remaining verification |
-| --- | --- | --- |
-| FR-01 room search | TC-01-01 filters and TC-01-03 invalid and empty results. TC-01-02 standard booking eligibility. Product backlog check US-01-AC04 covers browser and JSON parity and privacy. | TC-01-02 claim eligibility after T-17 and T-19. |
-| FR-02 reservations and cancellation | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | T-13 team integration review. |
-| FR-03 student check-in | T-14 exercises TC-03-01 to TC-03-03 through the check-in route. Chrome confirms the owner workflow and stored timestamp. | T-19 integration with staff release and the two-machine demonstration. |
-| FR-04 staff release and claim | Model tests exercise retaining a release event while another booking uses the same slot. | Implement T-15 and T-17 and run TC-04-01 to TC-04-04. The vacancy-confirmed release and claim are planned innovation. |
-| FR-05 staff room and slot management | T-09 verifies staff room and slot changes, timing, active booking protection and Student availability. T-11 exercises competing block and reservation requests against both routes. | T-13 team integration review. |
-| FR-06 access | Student and Staff dashboard access gates, sign-out, and T-10 Student-only route access. | See the T-08 checks below for booking ownership. T-19 retests access through the integrated staff and student workflows. |
+| Requirement and module | Verified local evidence | Class demo step | Remaining verification |
+| --- | --- | --- | --- |
+| FR-01 room search · `rooms` | TC-01-01 filters and TC-01-03 invalid and empty results. TC-01-02 standard booking eligibility. US-01-AC04 covers browser and JSON parity and privacy. | Filter by date and capacity and compare browser and JSON. | TC-01-02 claim eligibility after T-17 and T-19. |
+| FR-02 reservations and cancellation · `bookings` | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | Reserve, reject a second request for the slot, cancel and show availability restored. | T-13 team integration review. |
+| FR-03 student check-in · `bookings` | Merged T-14 exercises TC-03-01 to TC-03-03. Chrome confirms the owner workflow and timestamp. | Check in before minute 15 and show an ineligible attempt. | T-19 two-machine integration and demonstration. |
+| FR-04 staff release and claim · `bookings` | T-15 in [PR #15](https://github.com/ed1thub/cram-space/pull/15) passes TC-04-01 and TC-04-02 for staff release and the audit record. | Confirm vacancy and show the retained audit. After T-17, switch to a different Student and claim the remainder. | T-17 implements and verifies TC-04-03 and TC-04-04. T-19 runs the combined workflow on two machines. |
+| FR-05 staff room and slot management · `rooms` | T-09 verifies controls, timing, active booking protection and Student availability. T-11 exercises competing block and reservation writes. | Edit a room and show a Staff block and reopen in Student availability. | T-13 team integration review. |
+| FR-06 access · `accounts` and protected routes | Student and Staff dashboard access, sign-out and owner-only booking access are covered by T-08. | Sign in under both roles and show a denied Staff action and another Student's booking denial. | T-19 retests access across the full workflow. |
 
 ## T-12 availability JSON
 
@@ -67,6 +67,24 @@ The system check, migration drift check and all 73 Django tests passed on Window
 
 Chrome 158 used a disposable SQLite database, fictional accounts and a staged 10:00 am Melbourne clock. The owner navigated from My bookings, activated Check in with the keyboard and saw the confirmation and timestamp. Early, late and repeated requests were rejected in the browser. A database check confirmed the recorded timestamp and the untouched ineligible bookings. The screenshots and run log are in the private T-14 evidence folder.
 
+## T-15 staff no-show release
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-04-01 / AC-10 | Staff released a Reserved booking at minute 15 and another one 1 millisecond before slot end. The original booking kept its owner and slot. Staff Schedule linked to the audit record with the acting Staff member, server timestamp and required reason. The owner saw Released in history. |
+| TC-04-02 / AC-09 | Releases before minute 15, at or after slot end, or for Checked In, Cancelled or Released bookings were rejected. Missing vacancy confirmation or reason, a missing CSRF token and non-Staff requests were denied. |
+| V-06 | A failed audit insert rolled back the status update. A release whose audit timestamp reached slot end rolled back both writes. A repeat preserved the original audit record. |
+
+Chrome 158 used fictional accounts and a disposable SQLite database with a staged 10:15 am Melbourne clock. The Staff workflow, Student history, role denial and rejected submissions passed. Two simultaneous Staff requests produced one redirect, one HTTP 409 and one audit record for the contested booking. Screenshots and the run log are in the private T-15 evidence folder.
+
+## Timed integration audit
+
+The 12 December audit used T-15's PR #15 branch on the merged T-14 baseline `96bc265`. The system check, migration drift check and all 94 Django tests passed. The audit adds regression tests for same-name room labels and a real check-in followed by an attempted Staff release of that same booking.
+
+Chrome 158 with staged Melbourne time and fictional accounts verified booking both rooms, checking in to Wing A at 10:14:59.999, rejection of release for that booking and vacancy-confirmed release in Wing B at 10:15. Keyboard navigation reached the reservation, check-in and release controls. The owner saw Released, and Student availability JSON showed Unavailable with an empty action list for the started slot. The private timed integration evidence includes the screenshots, the SQLite query and its results, and the run log. `PRAGMA integrity_check` returned `ok` through Django's SQLite connection, which registers the functions used by the slot constraints.
+
+The earlier T-11 browser and contention checks also passed on this branch. The rerun covered Staff block and reopen, Student reserve and cancel, JSON parity, eight competing Student pairs and twelve Staff block versus Student reserve pairs.
+
 ## Proposal and rubric audit
 
 The audit run started from merged revision `0989ec7` and includes the seeding correction. On Windows with Python 3.13.14 and Django 5.2.20, the system check, migration drift check and all 74 tests passed. Fresh SQLite migrations applied, seeding created five rooms and 280 slots, a same-day rerun skipped all 280, and SQLite reported database integrity as OK.
@@ -76,11 +94,11 @@ Chrome 158 verified Student search, reservation, history and cancellation, Staff
 | Rubric criterion | Evidence available and still needed |
 | --- | --- |
 | SRS (3) | The planning SRS has six requirements, a data dictionary, system context, use cases, activity diagrams and acceptance checks. Use the SRS and product backlog IDs in the traceability record. |
-| Design (3) | The planning design has component, ERD and navigation diagrams. The live entry points are the Student and Staff dashboards. The release and claim diagrams describe planned workflows. |
-| Implementation (4) | The audit captured current interface screenshots and observed tests for available routes. The final report still needs database implementation screenshots, remaining workflow screenshots and SRS-linked results. |
+| Design (3) | The planning design has component, ERD and navigation diagrams. The live entry points are the Student and Staff dashboards. The vacancy-confirmation flow is demonstrable on PR #15. Same-slot claiming is planned under T-17. |
+| Implementation (4) | The local audits captured interface evidence, observed SRS-linked results and SQLite query output for the completed flows. T-22 assembles the final evidence, including the remaining claim screenshots after T-17. |
 | Code structure (5) | The tracked source contains the `accounts`, `rooms` and `bookings` apps, settings, templates, migrations and tests. Verify the final ZIP from a clean extraction under T-25. |
-| Correctness (20) | The local suite and contention runs cover the implemented workflows, including standard check-in. Vacancy-confirmed release and claim still need their end-to-end checks. QR-03 needs a complete keyboard walkthrough and QR-04 needs a current second-member run. |
-| Innovation (5) | Official university policies support the no-show comparison. Demonstrate and explain Cram Space's planned staff confirmation, audit event and same-slot claim after implementation. |
+| Correctness (20) | The local suite and contention runs cover standard check-in and vacancy-confirmed release. The timed audit verifies keyboard operation of booking, check-in and release. QR-03 still needs a complete walkthrough of all forms. Remaining-time claims need end-to-end tests and QR-04 needs a current second-member run. |
+| Innovation (5) | Official university policies support the no-show comparison. Staff vacancy confirmation and audit recording have browser and database evidence. The same-slot claim remains planned under T-17. |
 | Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
 
 The assessed report also requires at least five suitable IEEE references with working links and acknowledgement of assistance. The two university policy sources in the SRS support the comparison. The final reference list, team contribution evidence, hosted results and submission receipt remain open.
