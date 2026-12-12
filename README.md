@@ -259,7 +259,7 @@ python manage.py test bookings -v 2
 | Booking model | 6 |
 | ReleaseEvent model | 3 |
 | Sample room seeding | 4 |
-| Student room search | 9 |
+| Student room search | 10 |
 | Availability JSON | 7 |
 | Booking role and ownership | 7 |
 | Staff room and slot management | 10 |
@@ -267,7 +267,7 @@ python manage.py test bookings -v 2
 | Student check-in | 7 |
 | Staff no-show release and integration | 13 |
 | Remaining-time claims | 6 |
-| Total | 102 |
+| Total | 103 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

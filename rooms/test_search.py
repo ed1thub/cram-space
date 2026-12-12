@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -89,6 +89,23 @@ class RoomSearchTests(TestCase):
         response = self.client.get(self.url, {"date": date(2027, 10, 3), "min_capacity": 4})
 
         self.assertEqual(list(response.context["slots"]), [first, last])
+
+    def test_repeated_melbourne_hour_shows_zone_in_search_and_booking_views(self):
+        starts_at = datetime(2027, 4, 3, 15, tzinfo=UTC)
+        slot = self.create_slot(starts_at)
+        booking = Booking.objects.create(slot=slot, student=self.student)
+
+        search = self.client.get(self.url, {"date": "2027-04-04", "min_capacity": 4})
+        history = self.client.get(reverse("bookings:history"))
+        detail = self.client.get(reverse("bookings:detail", args=[booking.pk]))
+
+        self.client.force_login(self.staff)
+        staff = self.client.get(reverse("rooms:staff-schedule"), {"date": "2027-04-04"})
+
+        for response in (search, detail, staff):
+            self.assertContains(response, "2:00 AM AEDT")
+            self.assertContains(response, "2:00 AM AEST")
+        self.assertContains(history, "2:00 AM AEDT")
 
     def test_booking_buttons_identify_locations_for_same_named_rooms(self):
         other_room = Room.objects.create(name=self.large_room.name, location="Level 2", capacity=6)

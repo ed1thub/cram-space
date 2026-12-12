@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -48,11 +49,11 @@
                     <h3>{{ group.grouper.name }} · {{ group.grouper.location }}</h3>
                     <ul>
                         {% for slot in group.list %}
-                            {% with room=group.grouper start_time=slot.starts_at|time:'g:i A T' %}
+                            {% with room=group.grouper start_time=slot.starts_at|slot_time %}
                             <li>
                                 <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time>
                                 –
-                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:'g:i A T' }}</time>
+                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
                                 · {{ slot.availability }}
                                 {% for booking in slot.scheduled_bookings %}
                                     <div>
