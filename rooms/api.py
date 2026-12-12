@@ -9,7 +9,7 @@ from rest_framework.views import APIView
 
 from accounts.roles import is_student
 
-from .availability import AVAILABLE, search_slots
+from .availability import AVAILABLE, CLAIMABLE, search_slots
 from .forms import RoomSearchForm
 
 
@@ -36,6 +36,8 @@ class SlotAvailabilitySerializer(serializers.Serializer):
     eligible_actions = serializers.SerializerMethodField()
 
     def get_eligible_actions(self, slot):
+        if slot.availability == CLAIMABLE:
+            return ["claim"]
         return ["reserve"] if slot.availability == AVAILABLE else []
 
 
@@ -53,5 +55,5 @@ class AvailabilityView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        slots = search_slots(**form.cleaned_data)
+        slots = search_slots(**form.cleaned_data, student=request.user)
         return Response({"slots": SlotAvailabilitySerializer(slots, many=True).data})

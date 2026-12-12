@@ -14,11 +14,12 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts.roles import STAFF, is_student, role_required
 from bookings.models import Booking, release_eligibility
 
-from .availability import AVAILABLE, search_slots
+from .availability import AVAILABLE, CLAIMABLE, search_slots
 from .forms import RoomForm, RoomSearchForm, ScheduleDateForm, SlotCreateForm
 from .models import Room, Slot
 
 
+@never_cache
 @login_required
 @require_safe
 def room_search(request):
@@ -29,10 +30,10 @@ def room_search(request):
         request.GET or None,
         initial={"date": localdate(), "min_capacity": 1},
     )
-    slots = search_slots(**form.cleaned_data) if form.is_valid() else None
+    slots = search_slots(**form.cleaned_data, student=request.user) if form.is_valid() else None
 
     return render(request, "rooms/search.html", {
-        "form": form, "slots": slots, "available_status": AVAILABLE,
+        "form": form, "slots": slots, "available_status": AVAILABLE, "claimable_status": CLAIMABLE,
     })
 
 

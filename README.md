@@ -196,13 +196,15 @@ For check-in, open your Reserved booking from **My bookings**. Select **Check in
 
 From the Staff Dashboard, select **Staff Schedule**. Use **Add room** or edit a room from the directory. Use **Add slot** to choose a future Melbourne date and start time on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
 
-From minute 15 until the slot ends, **Review overdue reservation** opens the release form for a Reserved booking. Staff Schedule identifies each slot by room name, location and start time. Confirm the room is vacant, enter the no-show reason and select **Release reservation**. **View release record** shows who released it, when and why. The original booking appears as **Released** in the student's history. T-17 adds claiming the remaining time.
+From minute 15 until the slot ends, **Review overdue reservation** opens the release form for a Reserved booking. Staff Schedule identifies each slot by room name, location and start time. Confirm the room is vacant, enter the no-show reason and select **Release reservation**. **View release record** shows who released it, when and why. The original booking appears as **Released** in the student's history.
+
+After release, sign in as a different Student and search for the same date. If the slot still has time remaining and no active booking, select **Book and check in**. The new **Checked In** booking ends at the original slot end time.
 
 ## Availability JSON
 
 While signed in with a Student account, open `/api/availability/?date=YYYY-MM-DD&min_capacity=4` using a date with seeded slots. The endpoint uses the same Django session and Melbourne date and capacity filters as **Find a study room**.
 
-The response is a JSON object with a `slots` list. Each slot has its ID, a `room` object with ID, name, location and capacity, start and end timestamps with Melbourne offsets, the browser availability label and an `eligible_actions` list. An available future slot returns `["reserve"]` to indicate standard reservation eligibility. Book through Student room search. T-19 integrates claim eligibility.
+The response is a JSON object with a `slots` list. Each slot has its ID, a `room` object with ID, name, location and capacity, start and end timestamps with Melbourne offsets, the browser availability label and an `eligible_actions` list. An available future slot returns `["reserve"]`. A released slot that the signed-in Student can claim returns `["claim"]` and **Available to claim**. Submit either action through Student room search.
 
 A valid search without matches returns an empty list. Missing or invalid filters return HTTP 400 with field errors. Signed-out requests and accounts without exclusive Student access receive HTTP 403. Responses omit booking and student identifiers.
 
@@ -240,7 +242,8 @@ python manage.py test bookings -v 2
 | Student reservation workflow | 7 |
 | Student check-in | 7 |
 | Staff no-show release and integration | 13 |
-| Total | 94 |
+| Remaining-time claims | 6 |
+| Total | 100 |
 
 Local verification of the original baseline on 3 December 2026 (commit `1bc570c`):
 

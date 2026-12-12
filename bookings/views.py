@@ -7,7 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import STAFF, STUDENT, role_required
-from rooms.availability import AVAILABLE, with_availability
+from rooms.availability import AVAILABLE, CLAIMABLE, with_availability
 from rooms.models import Slot
 
 from .forms import ReleaseBookingForm
@@ -42,6 +42,32 @@ def reserve_slot(request, slot_id):
                 return redirect("bookings:detail", booking_id=booking.pk)
             transaction.set_rollback(True)
 
+    return render_slot_unavailable(request, slot)
+
+
+@never_cache
+@role_required(STUDENT)
+@require_POST
+def claim_slot(request, slot_id):
+    with transaction.atomic():
+        claim_time = now()
+        slots = with_availability(
+            Slot.objects.select_related("room"), student=request.user, at=claim_time,
+        )
+        slot = get_object_or_404(slots, pk=slot_id)
+        if slot.availability == CLAIMABLE:
+            booking = Booking.objects.create(
+                student=request.user, slot=slot,
+                status=Booking.Status.CHECKED_IN, checked_in_at=claim_time,
+            )
+            if booking.created_at < slot.ends_at:
+                return redirect("bookings:detail", booking_id=booking.pk)
+            transaction.set_rollback(True)
+
+    return render_slot_unavailable(request, slot)
+
+
+def render_slot_unavailable(request, slot):
     search_url = reverse("rooms:search", query={"date": localdate(slot.starts_at), "min_capacity": 1})
     return render(request, "bookings/reservation_unavailable.html", {
         "slot": slot, "search_url": search_url,

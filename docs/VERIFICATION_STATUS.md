@@ -8,16 +8,16 @@ Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melb
 
 | Requirement and module | Verified local evidence | Class demo step | Remaining verification |
 | --- | --- | --- | --- |
-| FR-01 room search · `rooms` | TC-01-01 filters and TC-01-03 invalid and empty results. TC-01-02 standard booking eligibility. US-01-AC04 covers browser and JSON parity and privacy. | Filter by date and capacity and compare browser and JSON. | TC-01-02 claim eligibility after T-17 and T-19. |
+| FR-01 room search · `rooms` | TC-01-01 filters and TC-01-03 invalid and empty results. T-17 verifies per-Student claim eligibility for TC-01-02 in search and JSON. US-01-AC04 covers parity and privacy. | Compare browser and JSON, including a released slot for two Student accounts. | T-19 two-machine integration. |
 | FR-02 reservations and cancellation · `bookings` | T-11 verifies reservation, history, cancellation, cutoffs and competing writes on local SQLite. | Reserve, reject a second request for the slot, cancel and show availability restored. | T-13 team integration review. |
 | FR-03 student check-in · `bookings` | Merged T-14 exercises TC-03-01 to TC-03-03. Chrome confirms the owner workflow and timestamp. | Check in before minute 15 and show an ineligible attempt. | T-19 two-machine integration and demonstration. |
-| FR-04 staff release and claim · `bookings` | T-15 in [PR #15](https://github.com/ed1thub/cram-space/pull/15) passes TC-04-01 and TC-04-02 for staff release and the audit record. | Confirm vacancy and show the retained audit. After T-17, switch to a different Student and claim the remainder. | T-17 implements and verifies TC-04-03 and TC-04-04. T-19 runs the combined workflow on two machines. |
+| FR-04 staff release and claim · `bookings` | Merged T-15 passes TC-04-01 and TC-04-02 for release and audit. T-17 passes TC-04-03 and TC-04-04 locally for same-slot claims and competing requests. | Confirm vacancy, switch to a different Student, claim the remainder and show the retained audit. | T-19 runs the combined workflow on two machines. |
 | FR-05 staff room and slot management · `rooms` | T-09 verifies controls, timing, active booking protection and Student availability. T-11 exercises competing block and reservation writes. | Edit a room and show a Staff block and reopen in Student availability. | T-13 team integration review. |
 | FR-06 access · `accounts` and protected routes | Student and Staff dashboard access, sign-out and owner-only booking access are covered by T-08. | Sign in under both roles and show a denied Staff action and another Student's booking denial. | T-19 retests access across the full workflow. |
 
 ## T-12 availability JSON
 
-T-12 passed product backlog check US-01-AC04 locally before PR #9 merged. It maps to SRS TC-01-03 and QR-02. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. Claim eligibility remains with T-19 and hosted verification remains with Sprint 2.
+T-12 passed product backlog check US-01-AC04 locally before PR #9 merged. It maps to SRS TC-01-03 and QR-02. The same Student account and filters returned the same slots and availability statuses in the browser and JSON. The API suite also verified Melbourne date and offset handling across daylight saving, missing and invalid filters, empty results, role enforcement, read-only requests, and the absence of booking-holder data. All 50 Django tests passed locally, including seven API tests. T-17 extends parity to claim eligibility and hosted verification remains with Sprint 2.
 
 ## T-08 role and ownership checks
 
@@ -77,6 +77,16 @@ Chrome 158 used a disposable SQLite database, fictional accounts and a staged 10
 
 Chrome 158 used fictional accounts and a disposable SQLite database with a staged 10:15 am Melbourne clock. The Staff workflow, Student history, role denial and rejected submissions passed. Two simultaneous Staff requests produced one redirect, one HTTP 409 and one audit record for the contested booking. Screenshots and the run log are in the private T-15 evidence folder.
 
+## T-17 remaining-time claims
+
+| Acceptance check | Observed local result |
+| --- | --- |
+| TC-04-03 / AC-11 to AC-13 | After Staff released a 10:00–11:00 booking, a different Student claimed at 10:20. The new Checked In record referred to the same slot and ended at 11:00. The original owner, missing or premature release, blocked slot, active booking and expired slot cases were rejected. |
+| TC-04-04 / QR-01 | Two eligible Student sessions sent concurrent claims to the same slot in Chrome. One returned HTTP 302 and one returned HTTP 409. File-backed SQLite contained one active claim and the preserved original release event. |
+| TC-01-02 / QR-02 | Search and JSON offered a claim only to the eligible Student. JSON returned `["claim"]` and kept the existing public field set. |
+
+The Chrome run used fictional accounts, a staged Melbourne clock and a disposable SQLite database. The private T-17 evidence includes the browser screenshots, the eligible JSON response and the run log. T-19 covers the team walkthrough.
+
 ## Timed integration audit
 
 The 12 December audit used T-15's PR #15 branch on the merged T-14 baseline `96bc265`. The system check, migration drift check and all 94 Django tests passed. The audit adds regression tests for same-name room labels and a real check-in followed by an attempted Staff release of that same booking.
@@ -94,11 +104,11 @@ Chrome 158 verified Student search, reservation, history and cancellation, Staff
 | Rubric criterion | Evidence available and still needed |
 | --- | --- |
 | SRS (3) | The planning SRS has six requirements, a data dictionary, system context, use cases, activity diagrams and acceptance checks. Use the SRS and product backlog IDs in the traceability record. |
-| Design (3) | The planning design has component, ERD and navigation diagrams. The live entry points are the Student and Staff dashboards. The vacancy-confirmation flow is demonstrable on PR #15. Same-slot claiming is planned under T-17. |
-| Implementation (4) | The local audits captured interface evidence, observed SRS-linked results and SQLite query output for the completed flows. T-22 assembles the final evidence, including the remaining claim screenshots after T-17. |
+| Design (3) | The planning design has component, ERD and navigation diagrams. The Student and Staff dashboards lead to the release and claim flows verified locally under T-15 and T-17. |
+| Implementation (4) | The local audits captured interface evidence, observed SRS-linked results and SQLite query output. T-22 assembles the final evidence, including T-17 claim screenshots. |
 | Code structure (5) | The tracked source contains the `accounts`, `rooms` and `bookings` apps, settings, templates, migrations and tests. Verify the final ZIP from a clean extraction under T-25. |
-| Correctness (20) | The local suite and contention runs cover standard check-in and vacancy-confirmed release. The timed audit verifies keyboard operation of booking, check-in and release. QR-03 still needs a complete walkthrough of all forms. Remaining-time claims need end-to-end tests and QR-04 needs a current second-member run. |
-| Innovation (5) | Official university policies support the no-show comparison. Staff vacancy confirmation and audit recording have browser and database evidence. The same-slot claim remains planned under T-17. |
+| Correctness (20) | The local suite and contention runs cover standard check-in, vacancy-confirmed release and remaining-time claims. QR-03 still needs a complete keyboard walkthrough of all forms and QR-04 needs a current second-member run. |
+| Innovation (5) | Official university policies support the no-show comparison. Staff vacancy confirmation, audit recording and the same-slot claim have local browser and database evidence. |
 | Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
 
 The assessed report also requires at least five suitable IEEE references with working links and acknowledgement of assistance. The two university policy sources in the SRS support the comparison. The final reference list, team contribution evidence, hosted results and submission receipt remain open.

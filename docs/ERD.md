@@ -151,6 +151,7 @@ stateDiagram-v2
 - Use coordinated SQLite write transactions.
 - T-11 acquires the SQLite write lock before rechecking slot eligibility and inserting a reservation. T-09 checks the slot and active bookings within its block or reopen update.
 - T-15 checks the release window and Reserved status in the update that marks a booking Released. The release event is written in the same transaction. An audit failure rolls back the status change.
+- T-17 acquires the SQLite write lock before rechecking claim eligibility and inserting a Checked In booking on the original slot. The partial unique constraint limits the slot to one active booking.
 - Enforce a conditional unique constraint for active bookings.
 - Revalidate slot availability before completing a booking.
 

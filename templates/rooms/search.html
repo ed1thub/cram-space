@@ -36,6 +36,12 @@
                                         {% csrf_token %}
                                         <button type="submit" aria-label="Book {{ slot.room.name }} at {{ slot.starts_at|time:'g:i A T' }}">Book</button>
                                     </form>
+                                {% elif slot.availability == claimable_status %}
+                                    <form method="post" action="{% url 'bookings:claim' slot.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit"
+                                                aria-label="Book and check in to {{ slot.room.name }}, {{ slot.room.location }}, until {{ slot.ends_at|time:'g:i A T' }}">Book and check in</button>
+                                    </form>
                                 {% endif %}
                             </li>
                         {% endfor %}
