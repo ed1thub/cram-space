@@ -90,6 +90,18 @@ class RoomSearchTests(TestCase):
 
         self.assertEqual(list(response.context["slots"]), [first, last])
 
+    def test_booking_buttons_identify_locations_for_same_named_rooms(self):
+        other_room = Room.objects.create(name=self.large_room.name, location="Level 2", capacity=6)
+        starts_at = self.day_start + timedelta(hours=10)
+        self.create_slot(starts_at)
+        self.create_slot(starts_at, room=other_room)
+
+        with patch("rooms.availability.now", return_value=self.day_start):
+            response = self.client.get(self.url, self.filters)
+
+        for room in (self.large_room, other_room):
+            self.assertContains(response, f'aria-label="Book {room.name}, {room.location}, at 10:00 AM AEDT"')
+
     def test_availability_and_booking_holder_privacy(self):
         now = self.day_start + timedelta(hours=9)
         started = self.create_slot(now)

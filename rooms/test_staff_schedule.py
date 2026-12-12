@@ -100,6 +100,25 @@ class StaffScheduleTests(TestCase):
                 self.assertTrue(response.context["form"].errors)
         self.assertEqual(Slot.objects.count(), 2)
 
+    def test_staff_can_distinguish_same_named_rooms_when_adding_a_slot(self):
+        other_room = Room.objects.create(name=self.room.name, location="Level 2", capacity=4)
+        response = self.client.get(self.slot_add_url)
+        for room in (self.room, other_room):
+            self.assertContains(
+                response, f'<option value="{room.pk}">{room.name} · {room.location}</option>',
+                html=True,
+            )
+
+        schedule = self.client.get(self.schedule_url, {"date": self.slot_date})
+        for room in (self.room, other_room):
+            self.assertContains(schedule, f'aria-label="Edit {room.name}, {room.location}"')
+
+        start = timezone.localtime(self.slot.starts_at)
+        data = {"room": other_room.pk, "starts_at": start.strftime("%Y-%m-%dT%H:%M")}
+        response = self.client.post(self.slot_add_url, data, follow=True)
+        self.assertContains(response, "Slot added.")
+        self.assertTrue(Slot.objects.filter(room=other_room, starts_at=start).exists())
+
     def test_block_and_reopen_updates_both_student_availability_views_and_retains_history(self):
         other_slot = self.create_slot(self.slot.starts_at + timedelta(hours=1))
         Booking.objects.create(slot=other_slot, student=self.student)

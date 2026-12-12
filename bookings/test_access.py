@@ -51,6 +51,7 @@ class BookingAccessTests(TestCase):
         history = self.client.get(self.history)
         own_url = reverse("bookings:detail", args=[self.own.pk])
         self.assertContains(history, own_url)
+        self.assertContains(history, "Owner room · Level 1")
         self.assertNotContains(history, reverse("bookings:detail", args=[self.foreign.pk]))
         self.assertNotContains(history, "Other booking room")
         self.assertContains(self.client.get(own_url), "Owner room")

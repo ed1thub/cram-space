@@ -120,8 +120,9 @@ stateDiagram-v2
     end note
 
     Cancelled --> [*]
-    CheckedIn --> [*] : Slot ends
 ```
+
+At slot end, the booking retains its stored status. The server closes timed actions using the slot end timestamp.
 
 ### Booking Status Values
 
@@ -205,4 +206,13 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | `rooms` | Nur owns T-10 browser search, Daksh owns T-12 availability JSON, and Gagan owns staff room and slot management. |
 | `bookings` | Daksh owns reservations, cancellation and booking history. Nur owns check-in, staff release and remaining-time claims. |
 
-The Student Dashboard links to Room Search and My Bookings. The Staff Dashboard links to Staff Schedule for room and slot controls, vacancy-confirmed release and release records. The [verification status](VERIFICATION_STATUS.md) records the current evidence.
+## Implemented screen navigation
+
+| Role | Path after sign-in | Actions and results |
+| --- | --- | --- |
+| Student | Student Dashboard → Room Search | Filter by date and capacity. Book a future slot or claim released time, then see the booking detail. The Student-only availability endpoint uses the same filters and eligibility rules. |
+| Student | Student Dashboard → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. |
+| Staff | Staff Dashboard → Staff Schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
+| Staff | Staff Schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows the staff actor, release time and reason. |
+
+See the [verification status](VERIFICATION_STATUS.md) for observed results.

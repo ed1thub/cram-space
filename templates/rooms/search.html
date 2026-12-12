@@ -34,7 +34,7 @@
                                 {% if slot.availability == available_status %}
                                     <form method="post" action="{% url 'bookings:reserve' slot.pk %}">
                                         {% csrf_token %}
-                                        <button type="submit" aria-label="Book {{ slot.room.name }} at {{ slot.starts_at|time:'g:i A T' }}">Book</button>
+                                        <button type="submit" aria-label="Book {{ slot.room.name }}, {{ slot.room.location }}, at {{ slot.starts_at|time:'g:i A T' }}">Book</button>
                                     </form>
                                 {% elif slot.availability == claimable_status %}
                                     <form method="post" action="{% url 'bookings:claim' slot.pk %}">
