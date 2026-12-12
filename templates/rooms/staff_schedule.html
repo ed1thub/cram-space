@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -25,7 +26,7 @@
                     <li>
                         <a href="{% url 'rooms:staff-room-edit' room.pk %}"
                            aria-label="Edit {{ room.name }}, {{ room.location }}">Edit {{ room.name }}</a>
-                        · {{ room.location }} · Capacity {{ room.capacity }}
+                        � {{ room.location }} � Capacity {{ room.capacity }}
                     </li>
                 {% empty %}
                     <li>No rooms yet.</li>
@@ -45,23 +46,23 @@
             {% if slots != None %}
                 {% regroup slots by room as room_groups %}
                 {% for group in room_groups %}
-                    <h3>{{ group.grouper.name }} · {{ group.grouper.location }}</h3>
+                    <h3>{{ group.grouper.name }} � {{ group.grouper.location }}</h3>
                     <ul>
                         {% for slot in group.list %}
-                            {% with room=group.grouper start_time=slot.starts_at|time:'g:i A T' %}
+                            {% with room=group.grouper start_time=slot.starts_at|slot_time %}
                             <li>
                                 <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time>
-                                –
-                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:'g:i A T' }}</time>
-                                · {{ slot.availability }}
+                                -
+                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
+                                � {{ slot.availability }}
                                 {% for booking in slot.scheduled_bookings %}
                                     <div>
                                         {{ booking.get_status_display }}
                                         {% if booking.can_release %}
-                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
+                                            � <a href="{% url 'bookings:staff-release' booking.pk %}"
                                                  aria-label="Review overdue reservation for {{ room.name }}, {{ room.location }}, {{ start_time }}">Review overdue reservation</a>
                                         {% elif booking.status == "released" %}
-                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
+                                            � <a href="{% url 'bookings:staff-release' booking.pk %}"
                                                  aria-label="View release record for {{ room.name }}, {{ room.location }}, {{ start_time }}">View release record</a>
                                         {% endif %}
                                     </div>

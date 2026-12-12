@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,7 +9,7 @@
 <body>
     <main>
         <h1>This slot is no longer available</h1>
-        <p>{{ slot.room.name }} · {{ slot.starts_at|date:"D j M Y, g:i A T" }}</p>
+        <p>{{ slot.room.name }} � {{ slot.starts_at|slot_time:"date" }}</p>
         <p><a href="{{ search_url }}">Back to room search</a></p>
     </main>
 </body>

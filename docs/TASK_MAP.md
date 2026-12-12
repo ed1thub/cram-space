@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. The second-team-member walkthrough and team freeze decision remain open.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The second-team-member walkthrough and team freeze decision remain open.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -37,6 +37,6 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
 | T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
 | T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |
-| T-25 | 11 | Gagan | FR-01 to FR-06 | Verify the final ZIP from a clean extraction | T-21 |
+| T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21 |
 | T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | — |
 | T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |

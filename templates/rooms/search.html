@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,24 +24,24 @@
             {% for group in room_groups %}
                 <section>
                     <h3>{{ group.grouper.name }}</h3>
-                    <p>{{ group.grouper.location }} · Capacity {{ group.grouper.capacity }}</p>
+                    <p>{{ group.grouper.location }} � Capacity {{ group.grouper.capacity }}</p>
                     <ul>
                         {% for slot in group.list %}
                             <li>
-                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|time:"g:i A" }}</time>
-                                –
-                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|time:"g:i A" }}</time>
-                                · {{ slot.availability }}
+                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|slot_time }}</time>
+                                -
+                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
+                                � {{ slot.availability }}
                                 {% if slot.availability == available_status %}
                                     <form method="post" action="{% url 'bookings:reserve' slot.pk %}">
                                         {% csrf_token %}
-                                        <button type="submit" aria-label="Book {{ slot.room.name }}, {{ slot.room.location }}, at {{ slot.starts_at|time:'g:i A T' }}">Book</button>
+                                        <button type="submit" aria-label="Book {{ slot.room.name }}, {{ slot.room.location }}, at {{ slot.starts_at|slot_time }}">Book</button>
                                     </form>
                                 {% elif slot.availability == claimable_status %}
                                     <form method="post" action="{% url 'bookings:claim' slot.pk %}">
                                         {% csrf_token %}
                                         <button type="submit"
-                                                aria-label="Book and check in to {{ slot.room.name }}, {{ slot.room.location }}, until {{ slot.ends_at|time:'g:i A T' }}">Book and check in</button>
+                                                aria-label="Book and check in to {{ slot.room.name }}, {{ slot.room.location }}, until {{ slot.ends_at|slot_time }}">Book and check in</button>
                                     </form>
                                 {% endif %}
                             </li>

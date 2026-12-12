@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,9 +14,9 @@
             {% for booking in bookings %}
                 <li>
                     <a href="{% url 'bookings:detail' booking.id %}">
-                        {{ booking.slot.room.name }} · {{ booking.slot.room.location }} · {{ booking.slot.starts_at|date:"D j M Y, g:i A" }}
+                        {{ booking.slot.room.name }} � {{ booking.slot.room.location }} � {{ booking.slot.starts_at|slot_time:"date" }}
                     </a>
-                    · {{ booking.get_status_display }}
+                    � {{ booking.get_status_display }}
                 </li>
             {% empty %}
                 <li>You have no bookings.</li>

@@ -1,3 +1,4 @@
+{% load slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,8 +10,8 @@
     <main>
         <p><a href="{{ schedule_url }}">Staff Schedule</a></p>
         <h1>Reservation release</h1>
-        <p>{{ booking.slot.room.name }} · {{ booking.slot.room.location }}</p>
-        <p>{{ booking.slot.starts_at|date:"D j M Y, g:i A T" }} to {{ booking.slot.ends_at|time:"g:i A T" }}</p>
+        <p>{{ booking.slot.room.name }} � {{ booking.slot.room.location }}</p>
+        <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
         <p>Status: <strong>{{ booking.get_status_display }}</strong></p>
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 
