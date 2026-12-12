@@ -50,6 +50,30 @@ The T-07/T-08 baseline is on `main`. See [PR #2](https://github.com/ed1thub/cram
 
 ## Local Development Setup
 
+### Docker Compose
+
+Start Docker Desktop or another Docker engine with Compose. From the source folder or an extracted source ZIP, run:
+
+```sh
+docker compose up --build -d
+```
+
+The service applies migrations on startup. Once [http://127.0.0.1:8000/](http://127.0.0.1:8000/) shows the sign-in page, load demo data:
+
+```sh
+docker compose exec web python manage.py seed_rooms
+docker compose exec web python manage.py seed_accounts
+```
+
+`seed_accounts` prompts for passwords for the fictional roles listed under [Demo Accounts](#demo-accounts).
+
+```sh
+docker compose exec web python manage.py test -v 2
+docker compose down
+```
+
+The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
+
 ### Windows (PowerShell)
 
 Create a virtual environment:
