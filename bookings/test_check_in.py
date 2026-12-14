@@ -72,14 +72,15 @@ class CheckInTests(TestCase):
                 self.assertIsNone(self.booking.checked_in_at)
 
     def test_detail_shows_check_in_only_during_window(self):
-        for elapsed, eligible in (
-            (timedelta(seconds=-1), False),
-            (timedelta(0), True),
-            (timedelta(minutes=15), False),
+        for elapsed, eligible, message in (
+            (timedelta(seconds=-1), False, "Check-in opens at"),
+            (timedelta(0), True, "Check-in is open."),
+            (timedelta(minutes=15), False, "Check-in closed at"),
         ):
             with self.subTest(elapsed=elapsed), patch("bookings.views.now", return_value=self.start + elapsed):
                 response = self.client.get(self.detail)
                 self.assertContains(response, "10:15 AM")
+                self.assertContains(response, message)
                 assertion = self.assertContains if eligible else self.assertNotContains
                 assertion(response, f'action="{self.check_in}"')
 
