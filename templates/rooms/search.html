@@ -40,6 +40,8 @@
                                 {% elif slot.availability == claimable_status %}
                                     <form method="post" action="{% url 'bookings:claim' slot.pk %}">
                                         {% csrf_token %}
+                                        <input type="hidden" name="min_capacity" value="{{ form.cleaned_data.min_capacity }}">
+                                        <p>Claim the remaining time until {{ slot.ends_at|slot_time }}.</p>
                                         <button type="submit"
                                                 aria-label="Book and check in to {{ slot.room.name }}, {{ slot.room.location }}, until {{ slot.ends_at|slot_time }}">Book and check in</button>
                                     </form>

@@ -85,7 +85,10 @@ class RemainingTimeClaimTests(TestCase):
     def test_browser_and_json_expose_claim_only_to_an_eligible_student(self):
         self.staff_release()
         with patch("rooms.availability.now", return_value=self.claim_at):
-            self.assertContains(self.client.get(self.search_url, self.filters), f'action="{self.claim_url}"')
+            browser = self.client.get(self.search_url, self.filters)
+            self.assertContains(browser, f'action="{self.claim_url}"')
+            self.assertContains(browser, 'name="min_capacity" value="4"')
+            self.assertContains(browser, "Claim the remaining time until 11:00 AM")
             slot, = self.client.get(self.json_url, self.filters).json()["slots"]
             self.assertEqual(slot["eligible_actions"], ["claim"])
             self.assertEqual(set(slot), {"id", "room", "starts_at", "ends_at", "availability", "eligible_actions"})
@@ -128,14 +131,24 @@ class RemainingTimeClaimTests(TestCase):
 
         second = Client()
         second.force_login(self.other)
-        self.assertContains(
-            self.post_claim(client=second), "This slot is no longer available", status_code=409,
-        )
+        rejected = self.post_claim(client=second, data={"min_capacity": self.filters["min_capacity"]})
+        self.assertContains(rejected, "This slot is no longer available", status_code=409)
+        self.assertContains(rejected, "This claim did not go through.", status_code=409)
+        self.assertEqual(rejected.context["search_url"], reverse("rooms:search", query=self.filters))
         with patch("rooms.availability.now", return_value=self.claim_at):
             slot, = second.get(self.json_url, self.filters).json()["slots"]
         self.assertEqual((slot["availability"], slot["eligible_actions"]), ("Taken", []))
         self.assertEqual(Booking.objects.active().filter(slot=self.slot).count(), 1)
         self.assertEqual(ReleaseEvent.objects.count(), 1)
+
+    def test_rejected_claim_with_invalid_search_filter_has_a_valid_return_link(self):
+        rejected = self.post_claim(data={"min_capacity": "invalid"})
+        self.assertEqual(rejected.status_code, 409)
+        self.assertEqual(
+            rejected.context["search_url"],
+            reverse("rooms:search", query={**self.filters, "min_capacity": 1}),
+        )
+        self.assertFalse(Booking.objects.filter(slot=self.slot, student=self.claimant).exists())
 
     def test_claim_requires_student_access_and_a_csrf_protected_post(self):
         self.staff_release()

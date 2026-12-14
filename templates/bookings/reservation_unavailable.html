@@ -1,16 +1,21 @@
-{% load slot_times %}
+{% load slot_times static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Slot unavailable | Cram Space</title>
+    <link rel="stylesheet" href="{% static 'bookings/workflow.css' %}">
 </head>
-<body>
+<body class="booking-page">
     <main>
         <h1>This slot is no longer available</h1>
-        <p>{{ slot.room.name }} · {{ slot.starts_at|slot_time:"date" }}</p>
-        <p><a href="{{ search_url }}">Back to room search</a></p>
+        <p>{{ slot.room.name }} · {{ slot.room.location }}</p>
+        <p>{{ slot.starts_at|slot_time:"date" }} to {{ slot.ends_at|slot_time }}</p>
+        {% if claim %}
+            <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
+        {% endif %}
+        <p><a href="{{ search_url }}">Check room availability</a></p>
     </main>
 </body>
 </html>

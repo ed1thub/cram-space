@@ -217,7 +217,10 @@ class StaffReleaseTests(TestCase):
         with patch(
             "bookings.views.Now", return_value=Value(self.grace_end, output_field=DateTimeField()),
         ):
-            self.assertContains(client.get(self.release_url), "Confirm the room is vacant")
+            response = client.get(self.release_url)
+            self.assertContains(response, "Confirm the room is vacant")
+            self.assertContains(response, "Check-in closed at 10:15 AM")
+            self.assertContains(response, "Release closes at 11:00 AM")
         self.assertFalse(ReleaseEvent.objects.exists())
         token = client.cookies["csrftoken"].value
         response = self.post_at(

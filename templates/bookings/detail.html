@@ -1,31 +1,40 @@
-{% load slot_times %}
+{% load slot_times static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Booking details | Cram Space</title>
+    <link rel="stylesheet" href="{% static 'bookings/workflow.css' %}">
 </head>
-<body>
+<body class="booking-page">
     <main>
         <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
         <h1>{{ booking.slot.room.name }}</h1>
         <p>{{ booking.slot.room.location }}</p>
         <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
-        <p>Status: <strong>{{ booking.get_status_display }}</strong></p>
-        {% if booking.checked_in_at %}
-            <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.</p>
-        {% endif %}
-        {% if check_in_deadline %}
-            <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
-        {% endif %}
         {% if error %}
             <p role="alert">{{ error }}</p>
+        {% endif %}
+        <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
+        {% if booking.checked_in_at %}
+            <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.
+                Your booking ends at {{ booking.slot.ends_at|slot_time }}.</p>
+        {% endif %}
+        {% if check_in_deadline %}
+            {% if can_cancel %}
+                <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
+                <p><a href="{% url 'bookings:detail' booking.id %}">Refresh booking status</a> when the slot starts.</p>
+            {% elif can_check_in %}
+                <p>Check-in is open. Check in before {{ check_in_deadline|slot_time }}.</p>
+            {% else %}
+                <p>Check-in closed at {{ check_in_deadline|slot_time }}.</p>
+            {% endif %}
         {% endif %}
         {% if can_cancel %}
             <form method="post" action="{% url 'bookings:cancel' booking.id %}">
                 {% csrf_token %}
-                <button type="submit">Cancel booking</button>
+                <button class="secondary-action" type="submit">Cancel booking</button>
             </form>
         {% endif %}
         {% if can_check_in %}

@@ -8,6 +8,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from accounts.roles import STAFF, STUDENT, role_required
 from rooms.availability import AVAILABLE, CLAIMABLE, with_availability
+from rooms.forms import RoomSearchForm
 from rooms.models import Slot
 
 from .forms import ReleaseBookingForm
@@ -64,13 +65,18 @@ def claim_slot(request, slot_id):
                 return redirect("bookings:detail", booking_id=booking.pk)
             transaction.set_rollback(True)
 
-    return render_slot_unavailable(request, slot)
+    return render_slot_unavailable(
+        request, slot, claim=True, min_capacity=request.POST.get("min_capacity", 1),
+    )
 
 
-def render_slot_unavailable(request, slot):
-    search_url = reverse("rooms:search", query={"date": localdate(slot.starts_at), "min_capacity": 1})
+def render_slot_unavailable(request, slot, *, claim=False, min_capacity=1):
+    date = localdate(slot.starts_at)
+    search_form = RoomSearchForm({"date": date.isoformat(), "min_capacity": min_capacity})
+    filters = search_form.cleaned_data if search_form.is_valid() else {"date": date, "min_capacity": 1}
+    search_url = reverse("rooms:search", query=filters)
     return render(request, "bookings/reservation_unavailable.html", {
-        "slot": slot, "search_url": search_url,
+        "slot": slot, "search_url": search_url, "claim": claim,
     }, status=409)
 
 
@@ -107,7 +113,7 @@ def check_in_booking(request, booking_id):
     return render_booking(
         request,
         booking_id,
-        error="Check-in is available for Reserved bookings from the slot start until 15 minutes later.",
+        error="Check-in could not be completed. Review the booking status below.",
     )
 
 
@@ -138,7 +144,13 @@ def staff_release_booking(request, booking_id):
     schedule_url = reverse("rooms:staff-schedule", query={"date": localdate(booking.slot.starts_at)})
     return render(
         request, "bookings/staff_release.html",
-        {"booking": booking, "form": form, "error": error, "schedule_url": schedule_url},
+        {
+            "booking": booking,
+            "form": form,
+            "error": error,
+            "schedule_url": schedule_url,
+            "release_opens_at": booking.slot.starts_at + CHECK_IN_WINDOW,
+        },
         status=status,
     )
 
