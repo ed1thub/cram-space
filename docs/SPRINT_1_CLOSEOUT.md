@@ -34,3 +34,22 @@ The shared review closes the repository work for T-03 and T-05. The allocated ow
 The implemented JSON interface is the signed-in Student's read-only `GET /api/availability/?date=YYYY-MM-DD&min_capacity=4`. Valid filters return `slots`, including an empty list when there are no matches. Each entry holds room and slot data, the Melbourne timestamps, availability and `eligible_actions`. The API omits the booking-holder identity. The replay verified HTTP 400 for invalid filters, HTTP 403 for Staff and signed-out requests and HTTP 405 for POST from an authenticated Student with a valid CSRF token.
 
 Week 7–8 JSON lab scope and each member's submission remain later coursework. The shared capture and current endpoint cover the Sprint 1 implementation portion. The second-team-member walkthrough and formal Sprint 1 freeze decision stay with the team's integration record. T-25 covers the separate Week 11 final ZIP repeatability check.
+
+## T-19 independent walkthrough and freeze
+
+The integration baseline has passed. The 14 December sprint review records the independent walkthrough and team freeze decision as pending. A second team member runs the current baseline on a second machine and sends the results to Nur before the team records its decision.
+
+1. Record the commit with `git rev-parse --short HEAD`, the machine and the verification environment. Follow the [Docker setup](../README.md#docker-compose) with fictional accounts and a separate local Compose project for the walkthrough.
+2. Reserve two different rooms before the same hourly slot starts. Use one for owner check-in and leave the other unchecked for the no-show scenario. Check in during the first 15 minutes. From minute 15, release the unchecked booking and have a different student claim it before the original end.
+3. Record each result alongside the expected behavior below. Capture links to actual evidence, and give any failure an owner and next check. Nur uses the independent record to confirm the baseline and capture the team's freeze decision.
+
+| Requirement | Expected behavior |
+| --- | --- |
+| FR-01 | Filter by local date and minimum capacity. Compare matching slots and eligibility with the availability JSON. |
+| FR-02 | Reserve a future slot, reject a competing booking, and cancel before the start. Check that history retains the cancellation and the slot is available again. |
+| FR-03 | The owner can check in from the slot start until minute 15, exclusive. |
+| FR-04 | Staff confirm vacancy and release at or after minute 15. Another student can claim the remaining time. The original end and staff audit are preserved. |
+| FR-05 | Add or edit a room and block or reopen a future unreserved slot. Confirm the student view updates and an active booking prevents blocking. |
+| FR-06 | Sign in as both roles. Confirm a student cannot access staff actions or another student's booking. |
+
+Record the result as requirement, revision, machine, expected result, observed result, pass/fail and evidence link. Keep personal evidence in the coursework space. T-25 repeats a clean extraction check on the final submission ZIP.
