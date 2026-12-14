@@ -2,7 +2,7 @@
 
 Cram Space is the BN332 G1_Mel campus study room booking project. Students search, reserve and check in to fixed study-room slots. Staff manage slots and release vacant rooms after the check-in window closes.
 
-[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [Database design](docs/ERD.md)
+[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
 ## Quick start
 

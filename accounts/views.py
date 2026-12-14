@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 
 from .roles import STAFF, STUDENT, application_role, role_required
 
@@ -15,11 +16,13 @@ def home(request):
     raise PermissionDenied
 
 
+@never_cache
 @role_required(STUDENT)
 def student_dashboard(request):
     return render(request, "accounts/student_dashboard.html")
 
 
+@never_cache
 @role_required(STAFF)
 def staff_dashboard(request):
     return render(request, "accounts/staff_dashboard.html")

@@ -7,6 +7,7 @@ from django.db.models.functions import Now
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.timezone import localdate
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -86,12 +87,16 @@ def staff_slot_create(request):
     if form.is_valid():
         try:
             with transaction.atomic():
-                slot = form.save()
+                if form.cleaned_data["starts_at"] <= timezone.now():
+                    form.add_error("starts_at", "Choose a start time in the future.")
+                else:
+                    slot = form.save()
         except IntegrityError:
             form.add_error(None, "Could not add the slot. Check for an existing slot at that time.")
         else:
-            messages.success(request, "Slot added.")
-            return redirect(reverse("rooms:staff-schedule", query={"date": localdate(slot.starts_at)}))
+            if not form.errors:
+                messages.success(request, "Slot added.")
+                return redirect(reverse("rooms:staff-schedule", query={"date": localdate(slot.starts_at)}))
 
     return render(request, "rooms/staff_form.html", {
         "form": form, "title": "Add slot", "submit": "Add slot",

@@ -1,6 +1,6 @@
 # Task map
 
-This maps the BN332 backlog task IDs to coordination owners, requirements and dependencies. The roadmap supplies teaching weeks and the backlog supplies completion checks. The proposal and shared backlog use an earlier planning-week scale and list Daksh as the proposed T-10 owner. PR #7 records the browser-search handoff to Nur. Use [Project context](../PROJECT_CONTEXT.md) and the linked PRs for current status. Use actual contribution evidence for the report's individual contribution table.
+This maps the BN332 backlog task IDs to coordination owners, requirements and dependencies. The proposal defines scope. The sprint roadmap and backlog supply planned owners, timing and acceptance checks. The sprint-plans review lists Daksh in the original T-10 allocation, and [PR #7](https://github.com/ed1thub/cram-space/pull/7) records the browser-search handoff to Nur. The table uses the task backlog’s T-17 dependencies, T-12 and T-15. The roadmap listed T-15 alone. Use [Project context](../PROJECT_CONTEXT.md) and actual contribution evidence when preparing the report.
 
 ## Sprint 1 · Local baseline and core workflows
 

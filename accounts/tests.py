@@ -46,6 +46,7 @@ class AuthenticationTests(TestCase):
             response,
             reverse("student_dashboard"),
         )
+        self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_staff_login(self):
         response = self.client.post(
@@ -61,6 +62,7 @@ class AuthenticationTests(TestCase):
             response,
             reverse("staff_dashboard"),
         )
+        self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_invalid_credentials(self):
         response = self.client.post(

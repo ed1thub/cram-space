@@ -100,6 +100,18 @@ class StaffScheduleTests(TestCase):
                 self.assertTrue(response.context["form"].errors)
         self.assertEqual(Slot.objects.count(), 2)
 
+    def test_slot_creation_rechecks_start_time_before_saving(self):
+        start = timezone.localtime(self.slot.starts_at + timedelta(hours=1))
+        data = {"room": self.room.pk, "starts_at": start.strftime("%Y-%m-%dT%H:%M")}
+
+        with patch("rooms.views.timezone") as write_clock:
+            write_clock.now.return_value = start
+            response = self.client.post(self.slot_add_url, data)
+
+        self.assertFalse(Slot.objects.filter(room=self.room, starts_at=start).exists())
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context["form"], "starts_at", "Choose a start time in the future.")
+
     def test_staff_can_distinguish_same_named_rooms_when_adding_a_slot(self):
         other_room = Room.objects.create(name=self.room.name, location="Level 2", capacity=4)
         response = self.client.get(self.slot_add_url)
