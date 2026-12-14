@@ -37,19 +37,73 @@ Week 7–8 JSON lab scope and each member's submission remain later coursework. 
 
 ## T-19 independent walkthrough and freeze
 
-The integration baseline has passed. The 14 December sprint review records the independent walkthrough and team freeze decision as pending. A second team member runs the current baseline on a second machine and sends the results to Nur before the team records its decision.
+The integration baseline passed. The 14 December sprint review records the independent walkthrough and the team freeze decision as pending. Gagan or Daksh can run the steps below on a second machine and give Nur the completed record.
 
-1. Record the commit with `git rev-parse --short HEAD`, the machine and the verification environment. Follow the [Docker setup](../README.md#docker-compose) with fictional accounts and a separate local Compose project for the walkthrough.
-2. Reserve two different rooms before the same hourly slot starts. Use one for owner check-in and leave the other unchecked for the no-show scenario. Check in during the first 15 minutes. From minute 15, release the unchecked booking and have a different student claim it before the original end.
-3. Record each result alongside the expected behavior below. Capture links to actual evidence, and give any failure an owner and next check. Nur uses the independent record to confirm the baseline and capture the team's freeze decision.
+### Start the Docker walkthrough
 
-| Requirement | Expected behavior |
-| --- | --- |
-| FR-01 | Filter by local date and minimum capacity. Compare matching slots and eligibility with the availability JSON. |
-| FR-02 | Reserve a future slot, reject a competing booking, and cancel before the start. Check that history retains the cancellation and the slot is available again. |
-| FR-03 | The owner can check in from the slot start until minute 15, exclusive. |
-| FR-04 | Staff confirm vacancy and release at or after minute 15. Another student can claim the remaining time. The original end and staff audit are preserved. |
-| FR-05 | Add or edit a room and block or reopen a future unreserved slot. Confirm the student view updates and an active booking prevents blocking. |
-| FR-06 | Sign in as both roles. Confirm a student cannot access staff actions or another student's booking. |
+From the agreed T-19 revision, start Docker and run these commands from the repository root:
 
-Record the result as requirement, revision, machine, expected result, observed result, pass/fail and evidence link. Keep personal evidence in the coursework space. T-25 repeats a clean extraction check on the final submission ZIP.
+```sh
+git rev-parse --short HEAD
+docker compose -f compose.t19.yaml up --build -d
+```
+
+Open [http://127.0.0.1:8001/](http://127.0.0.1:8001/). After the sign-in page loads, create fictional local accounts and read the demo date:
+
+```sh
+docker compose -f compose.t19.yaml exec web python manage.py seed_accounts
+docker compose -f compose.t19.yaml exec web python -m config.t19_demo status
+```
+
+Keep the fictional passwords local. Use the date printed by `status` throughout the walkthrough. On a fresh volume the clock starts at **09:55 Melbourne time** and the five demo rooms are seeded for that date. Use `student_demo`, `student_demo_2`, and `staff_demo`, signing out between roles or keeping them in separate browser profiles.
+
+### Run the six requirements
+
+**At 09:55**, use the demo date from `status`:
+
+- **FR-01** — As a student, search with minimum capacity 6. Check that the displayed rooms meet the filter and that their slot states agree with `/api/availability/?date=YYYY-MM-DD&min_capacity=6`. Also try a date or capacity with no results.
+- **FR-02** — As `student_demo`, book **Study Room C at 11:00**, open it in **My bookings**, and note its detail URL. As `student_demo_2`, check that the slot is Taken. Sign back in as the owner and cancel it. Confirm the cancelled entry is retained and the other student can book the same slot.
+- **FR-05** — As staff, add a room, edit its capacity and create a **12:00** slot for it. Block and reopen it, checking student availability after each change. Try to block an actively reserved future slot from the schedule and verify the block action is unavailable.
+- **FR-06** — Check both dashboards and sign-out. As a student, open `/rooms/staff/` and check for a denial. Open the other student’s booking detail from the URL recorded during FR-02 and check that access is denied.
+- Prepare **FR-03 and FR-04**. Set minimum capacity to 4. As `student_demo`, book **Study Room A at 10:00** and **Study Room B at 10:00**. At 09:55, confirm Check in is unavailable for A and Staff Schedule offers no release for B.
+
+Wait for each browser action to finish before advancing the clock. Refresh the relevant page after each command.
+
+1. **FR-03 at 10:05** — Run the command below. In **My bookings**, check in to Room A as its owner. Verify the booking shows **Checked In** and the recorded time is 10:05. Leave Room B unchecked.
+
+   ```sh
+   docker compose -f compose.t19.yaml exec web python -m config.t19_demo check-in
+   ```
+
+2. **FR-04 at 10:15** — Run the command below. Confirm the Room B owner can no longer check in. As staff, open **Staff Schedule** for the demo date and choose **Review overdue reservation** for Room B. Confirm vacancy, enter a fictional reason, and release it. Verify the audit shows who released it, when and why. Room A should have no release action.
+
+   ```sh
+   docker compose -f compose.t19.yaml exec web python -m config.t19_demo release
+   ```
+
+3. **FR-04 at 10:20** — Run the command below. Check that the original student sees **Released** in history and has no claim action. As `student_demo_2`, search again, choose **Book and check in** for Room B, and confirm **Checked In** through the original **11:00** end.
+
+   ```sh
+   docker compose -f compose.t19.yaml exec web python -m config.t19_demo claim
+   ```
+
+### Record the independent result
+
+Copy this record into the team coursework space and fill in the observed results. Use **Pass**, **Fail**, or **Blocked**. Link a screenshot or test output for each row. Keep passwords and personal coursework evidence out of Git.
+
+- Reviewer and machine —
+- Run date and Docker version —
+- Git revision and demo date —
+- Open defects, owner and next check —
+- Team freeze decision and date (Nur completes after the independent review) —
+
+| Requirement | Expected result | Observed result | Outcome | Evidence |
+| --- | --- | --- | --- | --- |
+| FR-01 | Correct date and capacity results, matching JSON and an empty result case | | | |
+| FR-02 | A single active booking, cancellation retained in history and successful rebooking | | | |
+| FR-03 | Check-in unavailable before the start, accepted at 10:05 and closed at 10:15 | | | |
+| FR-04 | Vacancy-confirmed release and audit at 10:15, different student claims at 10:20 and the 11:00 end is intact | | | |
+| FR-05 | Room add/edit and slot creation work. Block/reopen updates student availability and an active booking prevents a block | | | |
+| FR-06 | Both roles sign in. Staff actions and another student’s booking are denied to a student. Sign-out closes the session | | | |
+
+Stop the walkthrough with `docker compose -f compose.t19.yaml down`. The project keeps its fictional results and clock. To rehearse from a clean slate, stop this run and start a new project with a fresh name, for example `docker compose -p cram-space-t19-repeat -f compose.t19.yaml up --build -d`. Use the same `-p` value for all commands on that run. If port 8001 is busy, set `CRAM_SPACE_T19_PORT` before startup. This walkthrough is T-19. T-25 verifies the final source ZIP separately.
