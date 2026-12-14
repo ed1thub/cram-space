@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. The second-team-member walkthrough and team freeze decision remain open.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. T-19 still needs the [independent walkthrough and team freeze decision](SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze).
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -28,15 +28,15 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-18 | 6–8 | All | FR-01 to FR-06 | Capture Week 6 implementation and current JSON evidence. Confirm the Week 7–8 JSON lab scope and capture individual results separately | T-12 starter, T-14, T-15, T-17 |
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
 
-## Sprint 2 and beyond · Hosting, verification and delivery
+## Sprint 2 and beyond · Verification and delivery
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Deploy and run hosted smoke tests if required by a separate lab | T-16, T-19 |
-| T-21 | 9–10 | All | FR-01 to FR-06 | Run local tests and fix defects. Include hosted tests if T-20 applies | T-19, T-20 if required |
+| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Conditional hosting work in the sprint plan. The major assignment uses local Docker | Separate tutor-confirmed lab scope, if applicable |
+| T-21 | 9–10 | All | FR-01 to FR-06 | Polish existing pages and run local regression checks | Existing pages and requirement checks for polish. Sprint 1 handoff and T-17 for integrated regression |
 | T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
 | T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
 | T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |
-| T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21 |
+| T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21, T-22 |
 | T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | — |
 | T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |

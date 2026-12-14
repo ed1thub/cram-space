@@ -1,6 +1,6 @@
 # Project context
 
-Start with [AGENTS.md](AGENTS.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
+Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
 ## Sprint 1 · 30 November–18 December 2026
 
@@ -28,7 +28,7 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 
 ## Shared rules
 
-- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. The major-assignment setup runs locally in Docker Compose. Confirm the remaining JSON lab scope separately. Public hosting is optional unless a separate lab requires it.
+- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Confirm the remaining JSON lab scope with the tutor.
 - Use fixed 60-minute slots in Melbourne local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.
@@ -57,7 +57,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - [PR #16](https://github.com/ed1thub/cram-space/pull/16) merged T-17 at `555d2c1` on 12 December 2026. **Book and check in** gives a different eligible Student the remainder of the original slot after Staff release. Search and JSON share eligibility checks, and the new Checked In booking retains the original slot and release history.
 - [PR #17](https://github.com/ed1thub/cram-space/pull/17) merged the T-13 integration verification at `767346c` on 12 December 2026. The integrated Chrome workflow, search and JSON parity, and both SQLite contention checks passed locally. See the [T-13 results](docs/VERIFICATION_STATUS.md#t-13-integrated-workflow).
 - [PR #19](https://github.com/ed1thub/cram-space/pull/19) merged the T-16 [local Docker Compose setup](README.md#docker-compose) at `e27c6af` on 12 December 2026. One Django service applies migrations at startup and stores SQLite on a named volume. The trial-archive and persistence results are recorded. T-25 still covers the second team member's clean extraction of the final ZIP under QR-04.
-- T-19 verified FR-01 to FR-06 on Windows and a separate GitHub-hosted Linux runner against `767346c`. PR #18 records that run and the audit fixes. The Sprint 1 freeze is on hold pending a second-team-member walkthrough on the revised baseline and the team's decision. See the [T-19 results](docs/VERIFICATION_STATUS.md#t-19-core-integration-and-freeze).
+- T-19 verified FR-01 to FR-06 on Windows and a separate GitHub-hosted Linux runner against `767346c`. PR #18 records that run and the audit fixes. The Sprint 1 freeze is on hold pending a second-team-member walkthrough on the revised baseline and the team's decision. See the [T-19 results](docs/VERIFICATION_STATUS.md#t-19-core-integration-and-freeze) and [independent walkthrough](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze).
 - The PR #7 audit adds database checks for a whole-hour start and exactly 60 elapsed minutes. Together with unique room/start, these prevent same-room overlaps on the hourly grid. T-09 uses these constraints and the existing slot validation.
 
 - T-18's [Week 6 implementation and JSON evidence](docs/SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) covers all six requirements on the merged PR #20 baseline. The Week 7–8 JSON lab scope and individual submissions remain later coursework.
@@ -85,3 +85,4 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - The 12 December follow-up audit checked merged baseline `e27c6af` against the proposal and assignment description, reconciled the SRS and workbook references, and distinguished the Sprint 1 walkthrough from final QR-04 package verification. Student and Staff views now label both ends of the repeated Melbourne hour, with a regression test covering Student search, booking details, My bookings and Staff Schedule. The system check, migration drift check, fresh SQLite migration, sample seed and seed rerun, and all 103 local Django tests passed. See the [audit evidence](docs/VERIFICATION_STATUS.md#12-december-main-audit).
 - The [Sprint 1 closeout](docs/SPRINT_1_CLOSEOUT.md) records T-03, T-05 and T-18 Week 6 on merged `72027f0`. Docker passed the system check, migration drift check and all 103 tests. The Windows Chrome walkthrough and JSON access and validation checks passed. Individual coursework and the formal team freeze remain separate.
 - T-21 updates the FR-03 and FR-04 check-in, release and claim screens. The system check, migration drift check and all 104 Django tests passed locally over baseline `4038f29`. A staged Windows Chrome run replayed all six requirements with fictional records and confirmed SQLite integrity. The updated timed workflow passed keyboard action checks and fit 1440 px and 390 px viewports without horizontal overflow. Competing claims returned HTTP 302 and 409, and the original slot end and Staff release audit remained intact.
+- T-19 repository cleanup puts Docker first in the README, records the independent walkthrough steps, and removes unused scaffolding. The clean Docker export passed the system check, migration drift check, all 104 Django tests and HTTP checks for all six requirements with staged timing for FR-03 and FR-04. The independent team walkthrough and formal freeze decision remain pending.

@@ -1,11 +1,11 @@
-# Repository instructions
+# Contributing to Cram Space
 
 ## Start a task
 
 1. Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for the current implementation, verified results and open gaps.
 2. Identify the task ID, owner, requirement and prerequisites in [docs/TASK_MAP.md](docs/TASK_MAP.md). Check the current team backlog or open pull requests when task status is relevant.
 3. Open the relevant module, its tests and the applicable booking rules. The [history](docs/PROJECT_HISTORY.md) records why earlier decisions were made and which revisions were verified.
-4. Start feature work from the current `main` on a task branch. If the work already has an open PR, continue on that branch. Keep unrelated local changes intact.
+4. Start work from the current `main` on a branch named for the task. Continue on the existing branch if the work already has an open pull request.
 
 ## Where to work
 
@@ -31,4 +31,6 @@ python manage.py test -v 2
 
 When changing models, include and verify the related migrations against a local SQLite database. For workflow changes, run the applicable acceptance checks with the relevant roles and record actual results.
 
-Every PR targeting `main` updates [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) with the task or requirement, implementation or decision, tests actually run, and remaining gaps. Update the current state when a dependency or workflow changes. Keep historical evidence in [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md). Keep personal coursework evidence and credentials outside Git.
+Open one pull request per task or closely related set of tasks. Have a teammate review the change and ask Gagan to review shared model and migration changes.
+
+Every pull request targeting `main` updates [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) with the task or requirement, implementation or decision, checks actually run and remaining gaps. Keep earlier results in [project history](docs/PROJECT_HISTORY.md). Keep credentials, local SQLite databases, virtual environments and personal coursework evidence outside Git.
