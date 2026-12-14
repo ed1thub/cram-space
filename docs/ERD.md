@@ -17,7 +17,7 @@ erDiagram
 
     USER {
         int id PK
-        string username
+        string username UK
         string password
         boolean is_active
     }

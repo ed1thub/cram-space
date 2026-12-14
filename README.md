@@ -2,7 +2,7 @@
 
 Cram Space is the BN332 G1_Mel campus study room booking project. Students search, reserve and check in to fixed study-room slots. Staff manage slots and release vacant rooms after the check-in window closes.
 
-[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [Database design](docs/ERD.md)
+[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
 ## Quick start
 
@@ -30,7 +30,7 @@ docker compose down
 
 The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
 
-For the Sprint 1 handoff, follow the [T-19 independent walkthrough](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze).
+For the Sprint 1 handoff, use the [T-19 Docker walkthrough and results checklist](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). It runs on localhost port 8001 with a separate SQLite volume and staged Melbourne time.
 
 ## Native Python setup
 

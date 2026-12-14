@@ -1,6 +1,6 @@
 # Sprint 1 verification status
 
-Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melbourne time). The topic approval entry comes from the team's report in the proposal. Test runs use fictional rooms, slots and accounts. V-series IDs identify project scenarios. The SRS uses TC and QR IDs, and the product backlog uses US acceptance IDs.
+Proposal, SRS, design and marking rubric cross-checked on 12 December 2026 (Melbourne time). The project lead reported lecturer approval. The supplied proposal defines the project scope. Test runs use fictional rooms, slots and accounts. V-series IDs identify project scenarios. The SRS uses TC and QR IDs, and the product backlog uses US acceptance IDs.
 
 - The merged Django baseline includes shared models, migrations, demo seeding and Student and Staff sign-in, sign-out and dashboard gates. [Baseline PR #2](https://github.com/ed1thub/cram-space/pull/2)
 - [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
@@ -151,14 +151,14 @@ Chrome 158 verified Student search, reservation, history and cancellation, Staff
 | Rubric criterion | Evidence available and still needed |
 | --- | --- |
 | SRS (3) | The planning SRS has six requirements, a data dictionary, system context, use cases, activity diagrams and acceptance checks. Use the SRS and product backlog IDs in the traceability record. |
-| Design (3) | The planning design has component, ERD and navigation diagrams. The Student and Staff dashboards lead to the release and claim flows verified locally under T-15 and T-17. |
+| Design (3) | The [implemented system design](SYSTEM_DESIGN.md) contains the component and navigation diagrams, and the [ERD](ERD.md) describes the database. The Student and Staff dashboards lead to the release and claim flows verified locally under T-15 and T-17. |
 | Implementation (4) | The local audits captured interface evidence, observed SRS-linked results and SQLite query output. T-22 assembles the final evidence, including T-17 claim screenshots. |
 | Code structure (5) | The tracked source contains the `accounts`, `rooms` and `bookings` apps, settings, templates, migrations and tests. Verify the final ZIP from a clean extraction under T-25. |
 | Correctness (20) | T-19 covers the six workflows on Windows and Linux and records a full local keyboard walkthrough for QR-03. The Sprint 1 freeze needs a current second-team-member run, and QR-04 needs the same independent check on the final ZIP under T-25. |
 | Innovation (5) | Official university policies support the no-show comparison. Staff vacancy confirmation, audit recording and the same-slot claim have local browser and database evidence. |
 | Demonstration (10) | The local evidence covers the available workflows. The assignment calls for a live test of all six requirements, including the timed flows, using fictional data. |
 
-The assessed report also requires at least five suitable IEEE references with working links and acknowledgement of assistance. The two university policy sources in the SRS support the comparison. The final reference list, team contribution evidence and submission receipt remain open. Record hosted results if a separate lab requires them.
+The assessed report requires at least five qualifying scholarly or technical references in IEEE style, with working links and acknowledgement of assistance. The [comparative review](T02_COMPARATIVE_REVIEW.md) links the university policy pages used as design precedents. The final reference list, team contribution evidence and submission receipt remain open. Record hosted results if a separate lab requires them.
 
 ## Sprint 1 revision audit
 
@@ -174,4 +174,14 @@ A clean export of merged `e27c6af` passed all 102 pre-existing tests. The new re
 
 The audit checked the original T-13 CSV and the two T-19 SQLite exports. V-03 contains eight tests with one active booking each. V-04 contains twelve tests, with eight blocked slots and four active reservations. The original and revised exports each contain seven fictional bookings and two release events and report SQLite integrity as OK. The [original Linux replay](https://github.com/ed1thub/cram-space/actions/runs/48918084702) and the [revised Linux replay](https://github.com/ed1thub/cram-space/actions/runs/48919583015) both completed successfully. The latter used `f6f60d9`, the one-off verification files on top of `2836e3c`.
 
-The trial Docker persistence log records different container IDs, the same named SQLite volume and the preserved demo reservation. Compose configuration validation passed during this audit. The runtime result comes from the earlier T-16 run. The local Docker setup implements the proposal's repeatable local demonstration. The proposal also anticipated a host if arranged with the tutor. The assignment description requires a class demonstration, report and source ZIP. Record a tutor-confirmed deployment only if one is arranged.
+The trial Docker persistence log records different container IDs, the same named SQLite volume and the preserved demo reservation. Compose configuration validation passed during this audit. The runtime result comes from the earlier T-16 run. The local Docker setup supports the required class demonstration. The sprint review treated hosting as conditional. The project lead confirmed local Docker for the major assignment. Separate tutor-confirmed lab work can be recorded under its own scope.
+
+## 15 December proposal and repository review
+
+The review used the supplied project proposal, assignment brief, rubric and sprint-plans review. The component and navigation diagrams in [implemented system design](SYSTEM_DESIGN.md) follow the current routes and Docker deployment. The [task map](TASK_MAP.md) identifies which planning source supplied the original T-10 allocation and why the T-17 dependency entries differ. The [comparative review](T02_COMPARATIVE_REVIEW.md) separates published library policies from Cram Space's own workflow.
+
+The regression checks reproduced a slot that could pass validation before its start and still be saved at the start, and missing no-store headers on both authenticated dashboards. The slot creation path now checks the start again after acquiring the SQLite write lock. Both dashboards now send the same no-store policy as the other signed-in screens. The three targeted checks passed after the fixes.
+
+A clean export of the reviewed changes based on `d2cc20d` passed the Django system check, migration drift check, startup migration check and all 106 tests in standard Docker Compose. Fresh seeding created five fictional rooms and 280 slots. A same-day rerun skipped all 280. A separate T-19 Docker project replayed all six requirements in Chrome. The run exercised competing reserve, block and claim requests, the 10:05 check-in, 10:15 release and 10:20 claim. SQLite returned `ok`, retained nine fictional booking rows and two release records, and had no duplicate active slots.
+
+The earlier results above retain their original revision and scope. This rerun verifies the reviewed implementation. The sprint plan still calls for an independent teammate walkthrough on the agreed baseline and a recorded team freeze. Final report evidence, the live assessment demonstration and the final ZIP extraction check are separate deliverables.

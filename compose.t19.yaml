@@ -1,0 +1,16 @@
+name: cram-space-t19
+
+services:
+  web:
+    build: .
+    init: true
+    command: ["sh", "-c", "python manage.py migrate --noinput && exec python -m config.t19_demo serve"]
+    environment:
+      CRAM_SPACE_SQLITE_PATH: /t19/demo.sqlite3
+    ports:
+      - "127.0.0.1:${CRAM_SPACE_T19_PORT:-8001}:8000"
+    volumes:
+      - t19_data:/t19
+
+volumes:
+  t19_data:

@@ -60,6 +60,13 @@ Nur confirmed on 5 December 2026 (Melbourne time) that the team agreed on the RM
 | Review the context and use-case coverage against the SRS | Complete for the current SRS figures and text |
 | Review with Daksh and Gagan and confirm the current diagrams | Complete |
 
+## Additional design precedents reviewed on 15 December 2026
+
+- Victoria University Library uses one-hour group study-room slots and describes cancellation for students who are 20 minutes late. Its published slots support comparing fixed-hour availability. [VU Library booking guidance](https://www.vu.edu.au/library/use-the-library/study-room-laptop-specialist-pc-booking/)
+- The University of Melbourne Library publishes example room capacities and provides DiBS guidance for browsing, cancelling and checking in. These are useful precedents for showing room capacity and putting booking actions near the reservation. [University of Melbourne Library booking guidance](https://library.unimelb.edu.au/services/book-a-room-or-computer/bookit)
+
+Cram Space uses the agreed 15-minute boundary and a staff-confirmed, audited release. A different eligible student can claim only the remainder of the original slot.
+
 ## Sources
 
 [1] RMIT University Library, “Study rooms and spaces.” [Online]. Available: https://www.rmit.edu.au/library/about-and-contacts/computers-and-study-spaces/study-rooms. Accessed: Dec. 5, 2026.  
