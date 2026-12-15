@@ -25,14 +25,14 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-15 | 5 | Nur | FR-04 | Implement staff no-show release and release record | T-08, T-11, T-14 |
 | T-16 | 5 | Gagan | FR-01 to FR-06 | Provide local Docker Compose with persistent SQLite for testing and demonstration | T-07 |
 | T-17 | 6 | Nur | FR-04 | Implement booking and check-in for the remainder | T-12, T-15 |
-| T-18 | 6–8 | All | FR-01 to FR-06 | Capture Week 6 implementation and current JSON evidence. Confirm the Week 7–8 JSON lab scope and capture individual results separately | T-12 starter, T-14, T-15, T-17 |
+| T-18 | 6–8 | All | FR-01 to FR-06 | Capture implementation evidence and verify the proposal’s Student availability API. Collect Weeks 7–8 JSON lab evidence individually | T-12 starter, T-14, T-15, T-17 |
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
 
 ## Sprint 2 and beyond · Verification and delivery
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Conditional hosting work in the sprint plan. The major assignment uses local Docker | Separate tutor-confirmed lab scope, if applicable |
+| T-20 | 8–9 | Gagan | FR-01 to FR-06 | Historical hosting option. The major assignment uses local Docker | Host and persistent storage if the team adds hosting to its backlog |
 | T-21 | 9–10 | All | FR-01 to FR-06 | Polish existing pages and run local regression checks | Existing pages and requirement checks for polish. Sprint 1 handoff and T-17 for integrated regression |
 | T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
 | T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |

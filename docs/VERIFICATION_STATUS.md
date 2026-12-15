@@ -111,7 +111,7 @@ The Chrome run used fictional accounts, a staged Melbourne clock and a disposabl
 
 On 12 December 2026 (Melbourne time), merged PR #20 revision `72027f0` passed the Django system check, migration drift check and all 103 tests in Docker Compose. A separate Windows Chrome run with a fresh SQLite database and a staged Melbourne clock passed all six workflows. The run confirmed seven booking rows, two release audit records and SQLite integrity.
 
-For the Student-only availability API, the browser replay recorded matching Student browser and JSON availability, invalid filters (HTTP 400), an empty `slots` array (HTTP 200), denied Staff and signed-out requests (HTTP 403) and a rejected POST with valid CSRF (HTTP 405). The private closeout evidence contains the captured responses, screenshots and logs. See the [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) for module and requirement mapping. The Week 7–8 lab scope and individual submissions remain separate coursework.
+For the Student-only availability API, the browser replay recorded matching Student browser and JSON availability, invalid filters (HTTP 400), an empty `slots` array (HTTP 200), denied Staff and signed-out requests (HTTP 403) and a rejected POST with valid CSRF (HTTP 405). The private closeout evidence contains the captured responses, screenshots and logs. See the [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) for module and requirement mapping. Weeks 7–8 lab evidence belongs to individual coursework.
 
 ## T-19 core integration and freeze
 
@@ -174,7 +174,7 @@ A clean export of merged `e27c6af` passed all 102 pre-existing tests. The new re
 
 The audit checked the original T-13 CSV and the two T-19 SQLite exports. V-03 contains eight tests with one active booking each. V-04 contains twelve tests, with eight blocked slots and four active reservations. The original and revised exports each contain seven fictional bookings and two release events and report SQLite integrity as OK. The [original Linux replay](https://github.com/ed1thub/cram-space/actions/runs/48918084702) and the [revised Linux replay](https://github.com/ed1thub/cram-space/actions/runs/48919583015) both completed successfully. The latter used `f6f60d9`, the one-off verification files on top of `2836e3c`.
 
-The trial Docker persistence log records different container IDs, the same named SQLite volume and the preserved demo reservation. Compose configuration validation passed during this audit. The runtime result comes from the earlier T-16 run. The local Docker setup supports the required class demonstration. The sprint review treated hosting as conditional. The project lead confirmed local Docker for the major assignment. Separate tutor-confirmed lab work can be recorded under its own scope.
+The trial Docker persistence log records different container IDs, the same named SQLite volume and the preserved demo reservation. Compose configuration validation passed during this audit. The runtime result comes from the earlier T-16 run. The local Docker setup supports the required class demonstration. The sprint review treated hosting as conditional. The project lead confirmed local Docker for the major assignment. Each member keeps their JSON lab evidence with their individual coursework.
 
 ## 15 December proposal and repository review
 
