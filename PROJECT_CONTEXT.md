@@ -4,7 +4,7 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 ## Sprint 2 · 14 December 2026–3 January 2027
 
-The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan runs the independent T-19 walkthrough, with Daksh as backup. Nur coordinates the run and records the team's freeze decision. The proposal includes the Student availability API. Additional Weeks 7–8 JSON work is subject to tutor confirmation.
+The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan runs the independent T-19 walkthrough, with Daksh as backup. Nur coordinates the run and records the team's freeze decision. The team develops the shared project from the proposal and the team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
 
 ## Sprint 1 · 30 November–18 December 2026
 
@@ -32,7 +32,7 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 
 ## Shared rules
 
-- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Confirm the remaining JSON lab scope with the tutor.
+- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Use the proposal and team backlog to scope shared work.
 - Use fixed 60-minute slots in Melbourne local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.
@@ -64,7 +64,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - T-19 verified FR-01 to FR-06 on Windows and a separate GitHub-hosted Linux runner against `767346c`. PR #18 records that run and the audit fixes. The Sprint 1 freeze is on hold pending a second-team-member walkthrough on the revised baseline and the team's decision. See the [T-19 results](docs/VERIFICATION_STATUS.md#t-19-core-integration-and-freeze) and [independent walkthrough](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze).
 - The PR #7 audit adds database checks for a whole-hour start and exactly 60 elapsed minutes. Together with unique room/start, these prevent same-room overlaps on the hourly grid. T-09 uses these constraints and the existing slot validation.
 
-- T-18's [Week 6 implementation and JSON evidence](docs/SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) covers all six requirements on the merged PR #20 baseline. The Week 7–8 JSON lab scope and individual submissions remain later coursework.
+- T-18's [Week 6 implementation and JSON evidence](docs/SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) covers all six requirements on the merged PR #20 baseline. The Weeks 7–8 JSON lab uses its own individual submission.
 - T-21 covers the FR-03 and FR-04 browser walkthrough. The booking page labels the current check-in phase, the staff release page shows the deadline beside the vacancy and reason fields, and the claim flow shows the original end time. A rejected claim links back to current availability with the same date and valid capacity filter. Use TC-03-01 through TC-03-03 and TC-04-01 through TC-04-04 for the workflow and QR-03 for usability.
 
 ## Merge log
@@ -73,7 +73,7 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
 - PR #7 merged on 7 December 2026 (Melbourne time) at `177b50b`. It completes Nur's T-10 browser search and adds hourly slot database checks. Before merging, the updated revision passed the system check, migration drift check, 43 local Django tests and both GitHub workflows. A local upgrade from the earlier schema retained 5 fictional rooms, 280 slots and 1 linked test booking. A same-day rerun added zero rooms and slots. The grader evidence scope is recorded in [docs/VERIFICATION_STATUS.md](docs/VERIFICATION_STATUS.md).
-- T-12 adds `GET /api/availability/` with session authentication, date and capacity filters, room and slot fields, and standard reservation eligibility. The system check, migration drift check and all 50 local tests passed, including seven API tests. Tutor-agreed JSON lab evidence and hosted verification remain separate work.
+- T-12 adds `GET /api/availability/` with session authentication, date and capacity filters, room and slot fields, and standard reservation eligibility. The system check, migration drift check and all 50 local tests passed, including seven API tests. Individual JSON lab evidence belongs in the coursework space.
 - T-08 adds Student booking history, owner-scoped details and conditional cancellation, with the same application role policy used across browser and JSON routes. The system check, migration drift check and 57 Django tests passed locally, including seven new access tests. Re-run the role and ownership checks during T-19.
 - T-09 implements FR-05 room and slot controls with the existing schema. The system check, migration drift check and 66 Django tests passed locally. See the [T-09 verification](docs/VERIFICATION_STATUS.md#t-09-staff-room-and-slot-management) for acceptance results and the T-13 follow-up.
 - T-11 implements FR-02 reservation, history and cancellation from Student search. The system check, migration drift check and 73 Django tests passed locally. Separate SQLite connections verified competing Student requests and competing Staff block and Student reservation requests. T-13 tracks the team integration review. See the [T-11 verification](docs/VERIFICATION_STATUS.md#t-11-student-reservations).
@@ -94,3 +94,4 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - The 15 December proposal review adds diagrams for the implemented components and routes, reconciles planning attributions and fixes the staff slot start check and dashboard cache headers. Fresh Docker migrations and seed rerun passed. All 106 Django tests passed, and the staged Chrome walkthrough passed all six requirements. See the [review record](docs/VERIFICATION_STATUS.md#15-december-proposal-and-repository-review).
 - The [Sprint 2 proposal cross-check](docs/VERIFICATION_STATUS.md#sprint-2-proposal-cross-check) reviewed merged `ad8d804`, clarified the second-machine handoff, and added mobile viewport settings to both dashboards. A fresh Docker run passed all six scripted HTTP workflows, SQLite integrity, system and migration checks, and all 106 tests. The independent team walkthrough, freeze decision and final assessment evidence remain open.
 - The [T-21 Week 1 check](docs/VERIFICATION_STATUS.md#t-21-week-1-keyboard-and-timing-check) verified FR-03 and FR-04 timing, keyboard actions and viewport fit. Invalid Staff release submissions now focus the first invalid field. The staged Chrome replay, Django system check, migration drift check and all 106 tests passed in Docker.
+- Clarified Sprint 2 scope from the project proposal and team backlog. The shared T-18 checks cover the Student availability API and the browser workflows. The Django system check, migration drift check, seven focused availability API tests and all 106 tests passed on the `d1e9860` baseline.

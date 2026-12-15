@@ -33,7 +33,7 @@ The shared review closes the repository work for T-03 and T-05. The allocated ow
 
 At the reviewed Sprint 1 revision, the JSON interface is the signed-in Student's read-only `GET /api/availability/?date=YYYY-MM-DD&min_capacity=4`. Valid filters return `slots`, including an empty list when there are no matches. Each entry holds room and slot data, the Melbourne timestamps, availability and `eligible_actions`. The API omits the booking-holder identity. The replay verified HTTP 400 for invalid filters, HTTP 403 for Staff and signed-out requests and HTTP 405 for POST from an authenticated Student with a valid CSRF token.
 
-Week 7–8 JSON lab scope and each member's submission remain later coursework. The shared capture and current endpoint cover the Sprint 1 implementation portion. The second-team-member walkthrough and formal Sprint 1 freeze decision stay with the team's integration record. T-25 covers the separate Week 11 final ZIP repeatability check.
+Weeks 7–8 JSON lab evidence belongs to individual coursework. The shared project verifies the proposal’s availability endpoint and browser workflows. The second-team-member walkthrough and formal Sprint 1 freeze decision stay with the team's integration record. T-25 covers the separate Week 11 final ZIP repeatability check.
 
 ## T-19 independent walkthrough and freeze
 
