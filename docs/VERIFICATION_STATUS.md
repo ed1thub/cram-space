@@ -208,3 +208,16 @@ The component and navigation diagrams and [ERD](ERD.md) cover the design criteri
 The 15 December 2026 check used Chrome 158 against a fresh Docker walkthrough based on merged `0163fd3`. At 09:55, the Student saw when check-in would open. At 10:05, a keyboard submission recorded check-in for Room A. After the 10:15 cutoff, the unchecked Room B booking showed the closed state. An invalid staff release returned HTTP 400 and retained the vacancy confirmation. On the baseline, focus reset to the page. The revised form focused the invalid reason field so staff could correct it immediately with the keyboard. The validation test checks that only the first invalid field gets focus.
 
 Staff released Room B at 10:15 using the keyboard. A different student claimed it at 10:20 using the keyboard. The release audit and original 11:00 end were visible. Check-in, release, audit and claim pages fit viewports of 320, 390 and 1440 px in Chrome. The Django system check, migration drift check and all 106 tests passed in Docker. The Week 2–3 integrated regression remains dependent on the T-19 handoff.
+
+## T-18 Sprint 2 shared project verification
+
+On 16 December 2026, Chrome 158 replayed all six proposal workflows in local Docker on merged `2ffb632`. The run used fictional data, fresh SQLite and a staged Melbourne date of 17 December.
+
+| Check | Observed result |
+| --- | --- |
+| FR-01 | Browser search and the Student availability endpoint matched on dates, capacity, timestamps, states and action controls. The capacity-six result had 24 slots and 21 reserve actions. The next date matched, valid empty results returned zero, and invalid JSON filters returned HTTP 400. The JSON fields omitted booking-holder identity. |
+| FR-02 and FR-05 | Reservation, cancellation and rebooking changed both views consistently. Staff added a room, edited its capacity, added a slot, and blocked and reopened it. Student browser and JSON results reflected the changes. |
+| FR-03 and FR-04 | Room A check-in recorded 10:05. Room B check-in was closed at 10:15, and the invalid release form focused its reason field. Staff released Room B at 10:15. At 10:20 only the eligible Student was offered the claim. SQLite retained both bookings on the same slot, the release audit and the original 11:00 end. |
+| FR-06 | Student Staff Schedule access, another student's booking, Staff availability JSON and signed-out availability JSON were denied. The protected dashboard redirected after logout. |
+
+All 13 browser/JSON comparisons passed. SQLite integrity returned `ok`, Django system and migration drift checks passed, and all 106 tests passed. The screenshots, HTTP and SQLite results, and test log are in the coursework evidence space. The independent T-19 walkthrough and T-21 contention retest are tracked separately.
