@@ -140,6 +140,11 @@ def staff_release_booking(request, booking_id):
             else:
                 error = "Release is available for Reserved bookings after the check-in window and before the slot ends."
             booking = get_object_or_404(bookings, pk=booking_id)
+        else:
+            for field in form:
+                if field.errors:
+                    field.field.widget.attrs["autofocus"] = True
+                    break
 
     schedule_url = reverse("rooms:staff-schedule", query={"date": localdate(booking.slot.starts_at)})
     return render(

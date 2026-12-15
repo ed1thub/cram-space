@@ -145,14 +145,17 @@ class StaffReleaseTests(TestCase):
         self.assertFalse(ReleaseEvent.objects.exists())
 
     def test_release_requires_explicit_vacancy_and_reason(self):
-        for payload in (
-            {"reason": "No show."},
-            {"vacancy_confirmed": "false", "reason": "No show."},
-            {"vacancy_confirmed": "0", "reason": "No show."},
-            {"vacancy_confirmed": "on", "reason": " "},
+        for payload, first_invalid in (
+            ({}, "vacancy_confirmed"),
+            ({"reason": "No show."}, "vacancy_confirmed"),
+            ({"vacancy_confirmed": "false", "reason": "No show."}, "vacancy_confirmed"),
+            ({"vacancy_confirmed": "0", "reason": "No show."}, "vacancy_confirmed"),
+            ({"vacancy_confirmed": "on", "reason": " "}, "reason"),
         ):
             with self.subTest(payload=payload):
-                self.assertEqual(self.post_at(self.grace_end, data=payload).status_code, 400)
+                response = self.post_at(self.grace_end, data=payload)
+                self.assertContains(response, "autofocus", count=1, status_code=400)
+                self.assertTrue(response.context["form"].fields[first_invalid].widget.attrs["autofocus"])
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, Booking.Status.RESERVED)
         self.assertFalse(ReleaseEvent.objects.exists())
