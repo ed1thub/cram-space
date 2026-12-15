@@ -31,13 +31,13 @@ The shared review closes the repository work for T-03 and T-05. The allocated ow
 
 ### Available JSON scope
 
-The implemented JSON interface is the signed-in Student's read-only `GET /api/availability/?date=YYYY-MM-DD&min_capacity=4`. Valid filters return `slots`, including an empty list when there are no matches. Each entry holds room and slot data, the Melbourne timestamps, availability and `eligible_actions`. The API omits the booking-holder identity. The replay verified HTTP 400 for invalid filters, HTTP 403 for Staff and signed-out requests and HTTP 405 for POST from an authenticated Student with a valid CSRF token.
+At the reviewed Sprint 1 revision, the JSON interface is the signed-in Student's read-only `GET /api/availability/?date=YYYY-MM-DD&min_capacity=4`. Valid filters return `slots`, including an empty list when there are no matches. Each entry holds room and slot data, the Melbourne timestamps, availability and `eligible_actions`. The API omits the booking-holder identity. The replay verified HTTP 400 for invalid filters, HTTP 403 for Staff and signed-out requests and HTTP 405 for POST from an authenticated Student with a valid CSRF token.
 
 Week 7–8 JSON lab scope and each member's submission remain later coursework. The shared capture and current endpoint cover the Sprint 1 implementation portion. The second-team-member walkthrough and formal Sprint 1 freeze decision stay with the team's integration record. T-25 covers the separate Week 11 final ZIP repeatability check.
 
 ## T-19 independent walkthrough and freeze
 
-The integration baseline passed. The 14 December sprint review records the independent walkthrough and the team freeze decision as pending. Gagan or Daksh can run the steps below on a second machine and give Nur the completed record.
+The revised Sprint 2 plan sets merged revision [`ad8d804`](https://github.com/ed1thub/cram-space/commit/ad8d804fc898016b8d40ca86d04c33341949f2ec) as the Docker handoff baseline. Gagan runs the independent walkthrough on a second machine, with Daksh as backup. Nur reviews the completed record and records the team's freeze decision. Both items remain pending in the verification record.
 
 ### Start the Docker walkthrough
 
@@ -64,7 +64,7 @@ Keep the fictional passwords local. Use the date printed by `status` throughout 
 - **FR-01** — As a student, search with minimum capacity 6. Check that the displayed rooms meet the filter and that their slot states agree with `/api/availability/?date=YYYY-MM-DD&min_capacity=6`. Also try a date or capacity with no results.
 - **FR-02** — As `student_demo`, book **Study Room C at 11:00**, open it in **My bookings**, and note its detail URL. As `student_demo_2`, check that the slot is Taken. Sign back in as the owner and cancel it. Confirm the cancelled entry is retained and the other student can book the same slot.
 - **FR-05** — As staff, add a room, edit its capacity and create a **12:00** slot for it. Block and reopen it, checking student availability after each change. Try to block an actively reserved future slot from the schedule and verify the block action is unavailable.
-- **FR-06** — Check both dashboards and sign-out. As a student, open `/rooms/staff/` and check for a denial. Open the other student’s booking detail from the URL recorded during FR-02 and check that access is denied.
+- **FR-06** — Check both dashboards and sign-out. As `student_demo_2`, confirm that `/rooms/staff/` is denied. Open the URL saved for `student_demo` in FR-02 and confirm it returns HTTP 404. Sign out and check that the dashboard redirects to sign-in.
 - Prepare **FR-03 and FR-04**. Set minimum capacity to 4. As `student_demo`, book **Study Room A at 10:00** and **Study Room B at 10:00**. At 09:55, confirm Check in is unavailable for A and Staff Schedule offers no release for B.
 
 Wait for each browser action to finish before advancing the clock. Refresh the relevant page after each command.

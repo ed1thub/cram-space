@@ -2,6 +2,10 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## Sprint 2 · 14 December 2026–3 January 2027
+
+The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan runs the independent T-19 walkthrough, with Daksh as backup. Nur coordinates the run and records the team's freeze decision. The proposal includes the Student availability API. Additional Weeks 7–8 JSON work is subject to tutor confirmation.
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
@@ -88,3 +92,4 @@ Add a short entry to this section in every PR targeting `main`. Include the task
 - T-19 repository cleanup puts Docker first in the README, records the independent walkthrough steps, and removes unused scaffolding. The clean Docker export passed the system check, migration drift check, all 104 Django tests and HTTP checks for all six requirements with staged timing for FR-03 and FR-04. The independent team walkthrough and formal freeze decision remain pending.
 - T-19 adds a dedicated Docker walkthrough and reviewer checklist for all six requirements. The isolated service uses staged Melbourne time, fictional rooms and a separate SQLite volume. The clean Docker export passed the system check, migration drift check, all 105 Django tests, and HTTP checks for FR-01 through FR-06. A recreated container preserved the clock and audit, and a new project started clean at 09:55. The second-team-member walkthrough and team freeze decision remain pending.
 - The 15 December proposal review adds diagrams for the implemented components and routes, reconciles planning attributions and fixes the staff slot start check and dashboard cache headers. Fresh Docker migrations and seed rerun passed. All 106 Django tests passed, and the staged Chrome walkthrough passed all six requirements. See the [review record](docs/VERIFICATION_STATUS.md#15-december-proposal-and-repository-review).
+- The [Sprint 2 proposal cross-check](docs/VERIFICATION_STATUS.md#sprint-2-proposal-cross-check) reviewed merged `ad8d804`, clarified the second-machine handoff, and added mobile viewport settings to both dashboards. A fresh Docker run passed all six scripted HTTP workflows, SQLite integrity, system and migration checks, and all 106 tests. The independent team walkthrough, freeze decision and final assessment evidence remain open.
