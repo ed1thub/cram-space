@@ -185,3 +185,20 @@ The regression checks reproduced a slot that could pass validation before its st
 A clean export of the reviewed changes based on `d2cc20d` passed the Django system check, migration drift check, startup migration check and all 106 tests in standard Docker Compose. Fresh seeding created five fictional rooms and 280 slots. A same-day rerun skipped all 280. A separate T-19 Docker project replayed all six requirements in Chrome. The run exercised competing reserve, block and claim requests, the 10:05 check-in, 10:15 release and 10:20 claim. SQLite returned `ok`, retained nine fictional booking rows and two release records, and had no duplicate active slots.
 
 The earlier results above retain their original revision and scope. This rerun verifies the reviewed implementation. The sprint plan still calls for an independent teammate walkthrough on the agreed baseline and a recorded team freeze. Final report evidence, the live assessment demonstration and the final ZIP extraction check are separate deliverables.
+
+## Sprint 2 proposal cross-check
+
+The 15 December 2026 audit used the proposal's objectives, scope and deliverables, the assignment brief and the marking rubric. The Docker walkthrough ran scripted HTTP requests on the audit changes based on merged `ad8d804`, with a fresh SQLite volume, fictional accounts and rooms, and a staged Melbourne clock for 16 December. Both rendered dashboards contained the mobile viewport setting. Django reported no system issues or migration drift, and all 106 tests passed.
+
+| Proposal objective | Observed result |
+| --- | --- |
+| FR-01 Room search | For the staged date and minimum capacity 6, the HTML and JSON agreed on 21 reservable slots from 24 matching slots. An unmatched capacity returned an empty list. |
+| FR-02 Reservations | A competing request was rejected. Cancellation remained in the owner's history, and another student could reserve the same slot. SQLite retained one active booking. |
+| FR-03 Check-in | The owner checked in to Room A at 10:05. Attempts before the slot start and on an unchecked booking at the 10:15 cutoff were rejected. |
+| FR-04 Release and reclaim | Staff's vacancy confirmation and reason were required. The 10:15 release audit remained in SQLite. A different student claimed at 10:20, and the original 11:00 end was retained. |
+| FR-05 Staff controls | Staff added and edited a fictional room and added a slot. Student search reflected a block and reopen. An active reservation prevented blocking. |
+| FR-06 Access | Student and Staff sessions opened their own dashboards. Student access to the Staff Schedule and to another student's booking was denied. Protected dashboard access redirected to sign-in after logout. |
+
+SQLite integrity returned `ok` and no slots had duplicate active bookings. The earlier private fallback pack at `d2cc20d` records 105 tests, 14 screenshots, nine fictional bookings and two release events. Those results retain their original revision. Earlier SRS and team agreements remain attributed to their recorded reviews and the team lead's confirmation. The private SRS and older raw evidence were unavailable for this audit.
+
+The component and navigation diagrams and [ERD](ERD.md) cover the design criterion. The audited code and results support the structure and correctness criteria. The vacancy-confirmed release, retained audit and claim of the remainder are demonstrated project features. The group report, its qualifying IEEE references, the final source ZIP extraction and the assessed live demonstration still need their own evidence. The T-19 independent walkthrough and the team's freeze decision remain pending.
