@@ -37,7 +37,7 @@ Weeks 7–8 JSON lab evidence belongs to individual coursework. The shared proje
 
 ## T-19 independent walkthrough and freeze
 
-The revised Sprint 2 plan sets merged revision [`ad8d804`](https://github.com/ed1thub/cram-space/commit/ad8d804fc898016b8d40ca86d04c33341949f2ec) as the Docker handoff baseline. Gagan runs the independent walkthrough on a second machine, with Daksh as backup. Nur reviews the completed record and records the team's freeze decision. Both items remain pending in the verification record.
+The revised Sprint 2 plan sets merged revision [`ad8d804`](https://github.com/ed1thub/cram-space/commit/ad8d804fc898016b8d40ca86d04c33341949f2ec) as the Docker handoff baseline. Gagan reported completing the independent Windows Docker walkthrough on `ad8d804` on 17 December 2026 (Melbourne time). The verification record and supporting evidence await Nur's review. The team freeze decision is pending.
 
 ### Start the Docker walkthrough
 

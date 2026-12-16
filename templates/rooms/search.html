@@ -35,6 +35,7 @@
                                 {% if slot.availability == available_status %}
                                     <form method="post" action="{% url 'bookings:reserve' slot.pk %}">
                                         {% csrf_token %}
+                                        <input type="hidden" name="min_capacity" value="{{ form.cleaned_data.min_capacity }}">
                                         <button type="submit" aria-label="Book {{ slot.room.name }}, {{ slot.room.location }}, at {{ slot.starts_at|slot_time }}">Book</button>
                                     </form>
                                 {% elif slot.availability == claimable_status %}

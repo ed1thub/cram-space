@@ -56,6 +56,16 @@ class ReservationTests(TestCase):
         self.assertContains(self.client.get(detail), "Reserved")
         self.assertContains(self.client.get(reverse("bookings:history")), f'href="{detail}"')
 
+    def test_unavailable_reservation_returns_to_the_original_search_filters(self):
+        results = self.client.get(self.search, self.filters)
+        Booking.objects.create(slot=self.slot, student=self.other)
+        response = self.client.post(self.reserve, {"min_capacity": self.filters["min_capacity"]})
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.context["search_url"], reverse("rooms:search", query=self.filters))
+        self.assertContains(results, 'type="hidden" name="min_capacity" value="8"')
+        self.assertEqual(Booking.objects.filter(slot=self.slot, student=self.student).count(), 0)
+
     def test_cancelled_booking_stays_in_history_and_another_student_can_reserve(self):
         self.assertEqual(self.client.post(self.reserve).status_code, 302)
         original = Booking.objects.get()

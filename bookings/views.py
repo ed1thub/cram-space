@@ -65,14 +65,14 @@ def claim_slot(request, slot_id):
                 return redirect("bookings:detail", booking_id=booking.pk)
             transaction.set_rollback(True)
 
-    return render_slot_unavailable(
-        request, slot, claim=True, min_capacity=request.POST.get("min_capacity", 1),
-    )
+    return render_slot_unavailable(request, slot, claim=True)
 
 
-def render_slot_unavailable(request, slot, *, claim=False, min_capacity=1):
+def render_slot_unavailable(request, slot, *, claim=False):
     date = localdate(slot.starts_at)
-    search_form = RoomSearchForm({"date": date.isoformat(), "min_capacity": min_capacity})
+    search_form = RoomSearchForm({
+        "date": date.isoformat(), "min_capacity": request.POST.get("min_capacity", 1),
+    })
     filters = search_form.cleaned_data if search_form.is_valid() else {"date": date, "min_capacity": 1}
     search_url = reverse("rooms:search", query=filters)
     return render(request, "bookings/reservation_unavailable.html", {
