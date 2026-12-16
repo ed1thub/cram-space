@@ -4,7 +4,7 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 ## Sprint 2 · 14 December 2026–3 January 2027
 
-The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan runs the independent T-19 walkthrough, with Daksh as backup. Nur coordinates the run and records the team's freeze decision. The team develops the shared project from the proposal and the team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
+The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Nur reviews his evidence and records the team's freeze decision. Evidence review and the decision are pending. See the [T-19 handoff](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). The team develops the shared project from the proposal and the team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
 
 ## Sprint 1 · 30 November–18 December 2026
 
@@ -66,11 +66,13 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 - T-18's [Week 6 implementation and JSON evidence](docs/SPRINT_1_CLOSEOUT.md#t-18-week-6-implementation-evidence) covers all six requirements on the merged PR #20 baseline. The Weeks 7–8 JSON lab uses its own individual submission.
 - T-21 covers the FR-03 and FR-04 browser walkthrough. The booking page labels the current check-in phase, the staff release page shows the deadline beside the vacancy and reason fields, and the claim flow shows the original end time. A rejected claim links back to current availability with the same date and valid capacity filter. Use TC-03-01 through TC-03-03 and TC-04-01 through TC-04-04 for the workflow and QR-03 for usability.
-- Gagan's T-21 contribution extends the frontend polish to FR-05 and FR-06. The Staff Dashboard, Staff Schedule, room and slot forms, and shared login page use consistent styling, responsive layouts, visible keyboard focus indicators and readable availability labels. Existing server-side permissions, booking rules and database models remain unchanged.
+- [PR #29](https://github.com/ed1thub/cram-space/pull/29) merged Gagan's T-21 frontend polish for FR-05 and FR-06 at `02e041c`. The Staff Dashboard, Staff Schedule, room and slot forms, and shared login page use consistent styling, responsive layouts, visible keyboard focus indicators and readable availability labels. Existing server-side permissions, booking rules and database models remain unchanged.
 
 ## Merge log
 
-Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. Update the sections above when the change affects them. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
+Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. See Current state for later status updates. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
+
+- The [17 December proposal audit](docs/VERIFICATION_STATUS.md#17-december-proposal-audit) cross-checked the six proposal requirements and assessment evidence on merged `02e041c`. Rejected reservations now return to the selected availability filters. All six Chrome workflows and 107 Django tests passed after the fix. Review of the independent T-19 evidence and the team freeze decision are pending.
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.
 - PR #7 merged on 7 December 2026 (Melbourne time) at `177b50b`. It completes Nur's T-10 browser search and adds hourly slot database checks. Before merging, the updated revision passed the system check, migration drift check, 43 local Django tests and both GitHub workflows. A local upgrade from the earlier schema retained 5 fictional rooms, 280 slots and 1 linked test booking. A same-day rerun added zero rooms and slots. The grader evidence scope is recorded in [docs/VERIFICATION_STATUS.md](docs/VERIFICATION_STATUS.md).

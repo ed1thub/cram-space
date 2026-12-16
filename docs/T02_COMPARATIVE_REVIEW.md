@@ -73,4 +73,4 @@ Cram Space uses the agreed 15-minute boundary and a staff-confirmed, audited rel
 [2] UNSW Library, “Book study spaces.” [Online]. Available: https://www.library.unsw.edu.au/using-the-library/study-space-bookings. Accessed: Dec. 5, 2026.  
 [3] UNSW Library, “How do I book a group study room?” [Online]. Available: https://unswlibrary.libanswers.com/faq/272281. Accessed: Dec. 5, 2026.
 
-Project sources are the supplied BN332 Study Room Booking SRS and the T-01 decision record. The published policies were rechecked on 12 December 2026 (Melbourne time).
+Project sources are the supplied BN332 Study Room Booking SRS and the T-01 decision record. The RMIT, UNSW, Victoria University and University of Melbourne guidance linked above was rechecked on 17 December 2026 (Melbourne time).
