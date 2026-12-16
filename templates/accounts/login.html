@@ -1,24 +1,42 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+          content="width=device-width, initial-scale=1">
     <title>Login | Cram Space</title>
+    <link rel="stylesheet"
+          href="{% static 'staff/staff.css' %}">
 </head>
-<body>
 
-    <h1>Cram Space</h1>
-    <p>Campus Study Room Booking System</p>
+<body class="staff-page login-page">
+    <main class="compact-panel">
 
-    <h2>Sign in</h2>
+        <header class="login-header">
+            <h1>Cram Space</h1>
+            <p>Campus Study Room Booking System</p>
+        </header>
 
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
+        <section class="login-panel">
+            <h2>Sign in</h2>
+            <p>Sign in to access your Cram Space account.</p>
 
-        <button type="submit">Sign in</button>
-    </form>
+            <form method="post" class="staff-form">
+                {% csrf_token %}
 
+                {{ form.as_p }}
+
+                <button type="submit" class="login-button">
+                    Sign in
+                </button>
+            </form>
+        </section>
+
+        <footer class="login-footer">
+            <p>Campus Study Room Booking System</p>
+        </footer>
+
+    </main>
 </body>
 </html>
