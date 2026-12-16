@@ -221,3 +221,13 @@ On 16 December 2026, Chrome 158 replayed all six proposal workflows in local Doc
 | FR-06 | Student Staff Schedule access, another student's booking, Staff availability JSON and signed-out availability JSON were denied. The protected dashboard redirected after logout. |
 
 All 13 browser/JSON comparisons passed. SQLite integrity returned `ok`, Django system and migration drift checks passed, and all 106 tests passed. The screenshots, HTTP and SQLite results, and test log are in the coursework evidence space. The independent T-19 walkthrough and T-21 contention retest are tracked separately.
+
+## T-21 local timing and contention regression
+
+On 17 December 2026, Chrome 159 replayed all six proposal workflows on merged `02e041c` using fresh Docker SQLite data, fictional accounts and a staged Melbourne date of 18 December. All 14 browser/JSON comparisons passed. The Django system check, migration drift check and all 106 tests passed.
+
+Early check-in and check-in at the 10:15 cutoff returned HTTP 409. The Room A owner checked in at 10:05. Early release and release of the checked-in booking returned HTTP 409. A whitespace-only release reason returned HTTP 400 and moved focus to the reason field. Staff released Room B at 10:15. The original student had no claim action.
+
+Two eligible students submitted overlapping claims at 10:20. The responses were HTTP 302 and HTTP 409. SQLite integrity returned `ok` and the slot retained one active Checked In booking, the original Released booking, one release audit and the original 11:00 end.
+
+The screenshots and logs are in the coursework evidence space. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Review of that evidence and the team freeze decision remain pending.
