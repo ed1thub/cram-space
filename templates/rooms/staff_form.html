@@ -1,19 +1,44 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
     <title>{{ title }} | Cram Space</title>
+    <link rel="stylesheet"
+          href="{% static 'staff/staff.css' %}">
 </head>
-<body>
-    <main>
-        <p><a href="{% url 'rooms:staff-schedule' %}">Staff Schedule</a></p>
-        <h1>{{ title }}</h1>
-        <form method="post">
+
+<body class="staff-page">
+    <main class="compact-panel">
+
+        <nav aria-label="Page navigation">
+            <a href="{% url 'rooms:staff-schedule' %}">
+                &larr; Staff Schedule
+            </a>
+        </nav>
+
+        <header>
+            <h1>{{ title }}</h1>
+            <p>Enter the required details below.</p>
+        </header>
+
+        <form method="post" class="staff-form">
             {% csrf_token %}
+
             {{ form.as_p }}
-            <button type="submit">{{ submit }}</button>
+
+            <div class="form-actions">
+                <button type="submit">{{ submit }}</button>
+
+                <a class="button-link secondary-button"
+                   href="{% url 'rooms:staff-schedule' %}">
+                    Cancel
+                </a>
+            </div>
         </form>
+
     </main>
 </body>
 </html>

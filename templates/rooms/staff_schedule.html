@@ -1,13 +1,14 @@
-{% load slot_times %}
+{% load static slot_times %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{% static 'staff/staff.css' %}">
     <title>Staff Schedule | Cram Space</title>
 </head>
-<body>
-    <main>
+<body class="staff-page">
+    <main class="compact-panel">
         <p><a href="{% url 'staff_dashboard' %}">Staff Dashboard</a></p>
         <h1>Staff Schedule</h1>
         {% for message in messages %}
@@ -20,7 +21,11 @@
 
         <section>
             <h2>Rooms</h2>
-            <p><a href="{% url 'rooms:staff-room-add' %}">Add room</a></p>
+        <p>
+            <a class="button-link" href="{% url 'rooms:staff-room-add' %}">
+                 Add room
+            </a>
+        </p>
             <ul>
                 {% for room in rooms %}
                     <li>
@@ -37,7 +42,11 @@
         <section>
             <h2>Slots</h2>
             {% if rooms %}
-                <p><a href="{% url 'rooms:staff-slot-add' %}">Add slot</a></p>
+<p>
+    <a class="button-link" href="{% url 'rooms:staff-slot-add' %}">
+        Add slot
+    </a>
+</p>
             {% endif %}
             <form method="get" action="{% url 'rooms:staff-schedule' %}">
                 {{ form.as_p }}
@@ -54,7 +63,10 @@
                                 <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time>
                                 –
                                 <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
-                                · {{ slot.availability }}
+                                 <span class="slot-status"
+                                       data-status="{{ slot.availability|lower|slugify }}">
+                                      {{ slot.availability}}
+                                    </span>
                                 {% for booking in slot.scheduled_bookings %}
                                     <div>
                                         {{ booking.get_status_display }}
