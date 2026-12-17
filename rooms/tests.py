@@ -214,11 +214,11 @@ class SeedRoomsTests(TestCase):
     def test_seed_rooms_creates_sample_data(self):
         call_command("seed_rooms", stdout=StringIO())
 
-        self.assertEqual(Room.objects.count(), 5)
-        self.assertEqual(Slot.objects.count(), 280)
+        self.assertEqual(Room.objects.count(), 40)
+        self.assertEqual(Slot.objects.count(), 2520)
 
         for room in Room.objects.all():
-            self.assertEqual(room.slots.count(), 56)
+            self.assertEqual(room.slots.count(), 63)
 
         for slot in Slot.objects.all():
             self.assertEqual(
@@ -237,26 +237,26 @@ class SeedRoomsTests(TestCase):
         call_command("seed_rooms", stdout=StringIO())
         call_command("seed_rooms", stdout=StringIO())
 
-        self.assertEqual(Room.objects.count(), 5)
-        self.assertEqual(Slot.objects.count(), 280)
+        self.assertEqual(Room.objects.count(), 40)
+        self.assertEqual(Slot.objects.count(), 2520)
 
     def test_seed_rooms_retains_existing_slots_when_room_details_match(self):
         call_command("seed_rooms", stdout=StringIO())
-        original = Room.objects.get(name="Study Room A")
+        original = Room.objects.get(library_code="ML-01")
         other = Room.objects.create(name=original.name, location=original.location, capacity=10)
 
         call_command("seed_rooms", stdout=StringIO())
 
-        self.assertEqual(original.slots.count(), 56)
+        self.assertEqual(original.slots.count(), 63)
         self.assertFalse(other.slots.exists())
-        self.assertEqual(Room.objects.count(), 6)
-        self.assertEqual(Slot.objects.count(), 280)
+        self.assertEqual(Room.objects.count(), 41)
+        self.assertEqual(Slot.objects.count(), 2520)
 
     def test_seed_rooms_preserves_existing_data(self):
         call_command("seed_rooms", stdout=StringIO())
 
-        room = Room.objects.get(name="Study Room A")
-        room.capacity = 10
+        room = Room.objects.get(library_code="ML-01")
+        room.location = "Updated library location"
         room.save()
 
         slot = room.slots.first()
@@ -268,8 +268,8 @@ class SeedRoomsTests(TestCase):
         room.refresh_from_db()
         slot.refresh_from_db()
 
-        self.assertEqual(room.capacity, 10)
+        self.assertEqual(room.location, "Updated library location")
         self.assertTrue(slot.is_blocked)
 
-        self.assertEqual(Room.objects.count(), 5)
-        self.assertEqual(Slot.objects.count(), 280)
+        self.assertEqual(Room.objects.count(), 40)
+        self.assertEqual(Slot.objects.count(), 2520)

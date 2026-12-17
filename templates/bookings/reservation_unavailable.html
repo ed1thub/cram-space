@@ -1,4 +1,4 @@
-{% load slot_times static %}
+{% load slot_times static tz %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,9 +9,16 @@
 </head>
 <body class="booking-page">
     <main>
-        <h1>This slot is no longer available</h1>
-        <p>{{ slot.room.name }} · {{ slot.room.location }}</p>
+        {% if input_error %}
+            <h1>Check your party size</h1>
+            <p role="alert">Choose a party size from 1 to 6 before booking a room.</p>
+        {% else %}
+            <h1>This slot is no longer available</h1>
+        {% endif %}
+        <p>{{ slot.room.display_name }} · {{ slot.room.location }}</p>
+        {% timezone slot.room.library_timezone_name %}
         <p>{{ slot.starts_at|slot_time:"date" }} to {{ slot.ends_at|slot_time }}</p>
+        {% endtimezone %}
         {% if claim %}
             <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
         {% endif %}

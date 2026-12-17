@@ -32,6 +32,7 @@ erDiagram
         string name
         string location
         int capacity
+        string library_code UK
     }
 
     SLOT {
@@ -47,6 +48,7 @@ erDiagram
         int slot_id FK
         int student_id FK
         string status
+        int party_size
         datetime created_at
         datetime checked_in_at
         datetime cancelled_at
@@ -63,7 +65,7 @@ erDiagram
 ## Database Constraints and Business Rules
 
 ### Room
-- Room capacity must be greater than zero.
+- Room capacity must be greater than zero. A coded library room has the fixed capacity of its Pod, Squad or Max category. Legacy rows may omit the library code.
 
 ### Slot
 - Each slot belongs to one room.
@@ -75,7 +77,7 @@ erDiagram
 - A slot can have only one active booking at a time.
 - Reserved and Checked In are active booking statuses.
 - Cancelled and Released bookings must remain in the database for history.
-- Students can only manage their own bookings.
+- Students can only manage their own bookings. New bookings store a party size of 1–6. Legacy bookings may omit it.
 - Booking and slot-blocking operations must use coordinated transactions.
 
 ### ReleaseEvent
@@ -90,7 +92,7 @@ erDiagram
 
 ### Timezone
 - All timestamps must be timezone-aware.
-- The application uses Australia/Melbourne as its local timezone.
+- Library slots use Australia/Melbourne or Australia/Sydney for local dates and hours. The historical baseline uses Melbourne.
 
 ## Booking State Transition Diagram
 
@@ -210,7 +212,7 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 
 | Role | Path after sign-in | Actions and results |
 | --- | --- | --- |
-| Student | Student Dashboard → Room Search | Filter by date and capacity. Book a future slot or claim released time, then see the booking detail. The Student-only availability endpoint uses the same filters and eligibility rules. |
+| Student | Student Dashboard → Room Search | Filter by campus, date and party size. Book a future slot or claim released time, then see the booking detail. The Student-only availability endpoint uses the same filters and eligibility rules. |
 | Student | Student Dashboard → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. |
 | Staff | Staff Dashboard → Staff Schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
 | Staff | Staff Schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows the staff actor, release time and reason. |

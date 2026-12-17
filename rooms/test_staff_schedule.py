@@ -23,7 +23,7 @@ class StaffScheduleTests(TestCase):
         cls.student.groups.add(student_group)
         cls.mixed = User.objects.create_user(username="schedule_mixed")
         cls.mixed.groups.add(student_group, staff_group)
-        cls.room = Room.objects.create(name="Study room", location="Level 1", capacity=4)
+        cls.room = Room.objects.create(name="Study room", location="Level 1", capacity=4, library_code="ML-08")
         tomorrow = timezone.localdate() + timedelta(days=1)
         cls.slot = cls.create_slot(timezone.make_aware(datetime.combine(tomorrow, time(9))))
 
@@ -44,6 +44,7 @@ class StaffScheduleTests(TestCase):
         self.slot_add_url = "/rooms/staff/slots/add/"
         self.slot_status_url = f"/rooms/staff/slots/{self.slot.pk}/status/"
         self.slot_date = timezone.localdate(self.slot.starts_at).isoformat()
+        self.today_schedule = reverse("rooms:staff-schedule", query={"date": timezone.localdate(), "campus": "M"})
 
     def test_dashboard_links_to_schedule_for_the_selected_melbourne_date(self):
         next_day = self.create_slot(self.slot.starts_at + timedelta(days=1))
@@ -56,16 +57,16 @@ class StaffScheduleTests(TestCase):
 
     def test_staff_adds_room_and_edits_details_without_changing_existing_booking(self):
         booking = Booking.objects.create(slot=self.slot, student=self.student)
-        room_data = {"name": "Project room", "location": "Level 3", "capacity": 6}
-        self.assertRedirects(self.client.post(self.room_add_url, room_data), self.schedule_url)
+        room_data = {"name": "Project room", "location": "Level 3", "library_code": "ML-16"}
+        self.assertRedirects(self.client.post(self.room_add_url, room_data), self.today_schedule)
         self.assertTrue(Room.objects.filter(**room_data).exists())
 
         room_data["location"] = "Level 2"
-        self.assertRedirects(self.client.post(self.room_edit_url, room_data), self.schedule_url)
+        self.assertRedirects(self.client.post(self.room_edit_url, room_data), self.today_schedule)
         self.room.refresh_from_db()
         self.assertEqual(
             (self.room.name, self.room.location, self.room.capacity),
-            ("Project room", "Level 2", 6),
+            ("Project room", "Level 2", 4),
         )
         booking.refresh_from_db()
         self.assertEqual(
@@ -73,15 +74,17 @@ class StaffScheduleTests(TestCase):
             (self.slot.pk, self.student.pk, Booking.Status.RESERVED),
         )
 
-    def test_nonpositive_capacity_is_rejected_on_add_and_edit(self):
-        for url, capacity in ((self.room_add_url, 0), (self.room_edit_url, -1)):
-            with self.subTest(url=url):
-                response = self.client.post(
-                    url, {"name": "Invalid", "location": "L1", "capacity": capacity},
-                )
-                self.assertEqual(response.status_code, 200)
-                self.assertIn("capacity", response.context["form"].errors)
-        self.assertEqual(list(Room.objects.values_list("name", "capacity")), [("Study room", 4)])
+    def test_unknown_codes_are_rejected_and_coded_rooms_cannot_be_reassigned(self):
+        response = self.client.post(self.room_add_url, {
+            "name": "Invalid", "location": "L1", "library_code": "ML-21",
+        })
+        self.assertContains(response, "Use a library code", status_code=200)
+        self.assertEqual(Room.objects.count(), 1)
+        self.client.post(self.room_edit_url, {
+            "name": "Study room", "location": "L1", "library_code": "SL-16", "capacity": 6,
+        })
+        self.room.refresh_from_db()
+        self.assertEqual((self.room.library_code, self.room.capacity), ("ML-08", 4))
 
     def test_slot_creation_enforces_hourly_grid_and_rejects_overlap(self):
         start = timezone.localtime(self.slot.starts_at + timedelta(hours=1))
@@ -113,17 +116,17 @@ class StaffScheduleTests(TestCase):
         self.assertFormError(response.context["form"], "starts_at", "Choose a start time in the future.")
 
     def test_staff_can_distinguish_same_named_rooms_when_adding_a_slot(self):
-        other_room = Room.objects.create(name=self.room.name, location="Level 2", capacity=4)
+        other_room = Room.objects.create(name=self.room.name, location="Level 2", capacity=4, library_code="ML-09")
         response = self.client.get(self.slot_add_url)
         for room in (self.room, other_room):
             self.assertContains(
-                response, f'<option value="{room.pk}">{room.name} · {room.location}</option>',
+                response, f'<option value="{room.pk}">{room.display_name} · {room.location}</option>',
                 html=True,
             )
 
         schedule = self.client.get(self.schedule_url, {"date": self.slot_date})
         for room in (self.room, other_room):
-            self.assertContains(schedule, f'aria-label="Edit {room.name}, {room.location}"')
+            self.assertContains(schedule, f'aria-label="Edit {room.display_name}, {room.location}"')
 
         start = timezone.localtime(self.slot.starts_at)
         data = {"room": other_room.pk, "starts_at": start.strftime("%Y-%m-%dT%H:%M")}

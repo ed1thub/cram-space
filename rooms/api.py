@@ -1,3 +1,4 @@
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from rest_framework import serializers, status
@@ -11,6 +12,7 @@ from accounts.roles import is_student
 
 from .availability import AVAILABLE, CLAIMABLE, search_slots
 from .forms import RoomSearchForm
+from .library_policy import library_timezone
 
 
 class StudentOnly(BasePermission):
@@ -56,4 +58,5 @@ class AvailabilityView(APIView):
             )
 
         slots = search_slots(**form.cleaned_data, student=request.user)
-        return Response({"slots": SlotAvailabilitySerializer(slots, many=True).data})
+        with timezone.override(library_timezone(form.cleaned_data["campus"])):
+            return Response({"slots": SlotAvailabilitySerializer(slots, many=True).data})

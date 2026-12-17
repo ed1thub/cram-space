@@ -6,6 +6,14 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Nur reviews his evidence and records the team's freeze decision. Evidence review and the decision are pending. See the [T-19 handoff](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). The team develops the shared project from the proposal and the team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
 
+### Approved library study room scope
+
+Nur approved the fictional Melbourne and Sydney library scenario for implementation. Each campus has 20 rooms (`ML-01`–`ML-20` and `SL-01`–`SL-20`), split into seven Pods, eight Squads and five Max rooms. Pods take 1–2 people. Squads take 3–4 and accept 1–2 only when all seven Pods are booked for that campus and hour. Max takes 3–6, with Squad displayed first for groups of 3–4. A blocked, missing or released Pod does not count as booked.
+
+Use one-hour slots from 9:00 am to 6:00 pm campus-local time. The final regular slot starts at 5:00 pm. Preserve the 15-minute check-in window, staff-confirmed release and remaining-time claims through the original end. Each new reservation or claim records its party size. The checked-in booking view shows time remaining to the original end.
+
+The submitted proposal and historical evidence describe the original single-campus prototype. The new scenario models both fictional library catalogues, with Melbourne as the assessed demonstration default. See the [approved specification](docs/superpowers/specs/2026-12-17-library-study-rooms-design.md) and [implementation plan](docs/superpowers/plans/2026-12-17-library-study-rooms.md).
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
@@ -33,7 +41,7 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 ## Shared rules
 
 - Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Use the proposal and team backlog to scope shared work.
-- Use fixed 60-minute slots in Melbourne local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
+- Use fixed 60-minute slots in the selected campus's local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.
 - Once 15 minutes have elapsed and before the slot ends, staff can release an unchecked reservation after confirming vacancy. Store the staff actor, timestamp and reason.
@@ -46,6 +54,8 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 Capture your own Week 4 screenshot after running Django locally. For implementation tests, record the requirement or test ID, environment, expected and actual result, pass/fail and an evidence location. Keep evidence files in the team coursework space.
 
 ## Current state
+
+- The library pilot adds Melbourne and Sydney room catalogues, exact party-size search and booking checks, and a countdown to the original end. The implementation at `5bcd2ea` passed 119 tests and the local six-workflow Chrome replay. See the [library verification record](docs/VERIFICATION_STATUS.md#library-study-room-verification).
 
 - The repository records the reported team agreement on T-01, T-02 and T-06. See the [booking rules](docs/BOOKING_RULES.md), [comparative review](docs/T02_COMPARATIVE_REVIEW.md) and [ERD sign-off](docs/ERD.md#sign-off-status).
 - [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the T-07 Django baseline and the T-08 sign-in, sign-out and dashboard checks on 6 December 2026. The T-08 follow-up shares role checks across the dashboards, room search, availability API and Student booking routes. DRF supports the T-12 availability endpoint.
@@ -72,6 +82,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. See Current state for later status updates. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
 
+- The library scenario preserves existing booking and release history while applying the approved catalogue and Pod fallback to new reservations and claims. See the [verified behavior](docs/VERIFICATION_STATUS.md#library-study-room-verification).
 - The [17 December proposal audit](docs/VERIFICATION_STATUS.md#17-december-proposal-audit) cross-checked the six proposal requirements and assessment evidence on merged `02e041c`. Rejected reservations now return to the selected availability filters. All six Chrome workflows and 107 Django tests passed after the fix. Review of the independent T-19 evidence and the team freeze decision are pending.
 
 - PR #6 separates the current handoff from project history, adds the task dependency map and repository instructions, records the lab evidence, and points setup instructions to the merged baseline.

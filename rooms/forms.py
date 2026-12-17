@@ -1,52 +1,113 @@
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 
 from django import forms
 from django.utils import timezone
 
+from .library_policy import CAMPUS_NAMES, is_library_slot, library_day_bounds, library_room_capacity, library_timezone
 from .models import Room, Slot
 
 
-class ScheduleDateForm(forms.Form):
+class CampusScheduleForm(forms.Form):
+    campus = forms.ChoiceField(choices=CAMPUS_NAMES.items(), required=False, initial="M")
     date = forms.DateField(
         label="Date",
         input_formats=["%Y-%m-%d"],
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
 
+    def clean_campus(self):
+        return self.cleaned_data["campus"] or "M"
 
-class RoomSearchForm(ScheduleDateForm):
-    min_capacity = forms.IntegerField(label="Minimum capacity", min_value=1)
+    def clean_date(self):
+        day = self.cleaned_data["date"]
+        opens, closes = library_day_bounds(day, self.cleaned_data.get("campus", "M"))
+        try:
+            opens.astimezone(UTC)
+            closes.astimezone(UTC)
+        except OverflowError:
+            raise forms.ValidationError("Choose a date within the library schedule.", code="invalid")
+        return day
+
+
+class PartySizeForm(forms.Form):
+    party_size = forms.IntegerField(label="Number of people", min_value=1, max_value=6)
+
+    def __init__(self, data=None, *args, **kwargs):
+        self.legacy_party_size = None
+        if data is not None and "min_capacity" in data:
+            if "party_size" in data:
+                self.legacy_party_size = data["min_capacity"]
+            else:
+                data = data.copy()
+                data["party_size"] = data["min_capacity"]
+        super().__init__(data, *args, **kwargs)
+
+    def clean_party_size(self):
+        party_size = self.cleaned_data["party_size"]
+        if self.legacy_party_size is not None:
+            legacy_value = self.fields["party_size"].clean(self.legacy_party_size)
+            if legacy_value != party_size:
+                raise forms.ValidationError("The two party size values must agree.")
+        return party_size
+
+
+class RoomSearchForm(CampusScheduleForm, PartySizeForm):
+    pass
 
 
 class RoomForm(forms.ModelForm):
-    capacity = forms.IntegerField(min_value=1)
-
     class Meta:
         model = Room
-        fields = ("name", "location", "capacity")
+        fields = ("library_code", "name", "location")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["library_code"].required = not self.instance.pk
+        self.fields["library_code"].disabled = bool(self.instance.pk)
+
+    def clean_library_code(self):
+        code = self.cleaned_data["library_code"]
+        if code:
+            capacity = library_room_capacity(code)
+            if capacity is None:
+                raise forms.ValidationError("Use a library code from ML-01–ML-20 or SL-01–SL-20.")
+            self.instance.capacity = capacity
+        return code
 
 
 class RoomChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, room):
-        return f"{room.name} · {room.location}"
+        return f"{room.display_name} · {room.location}"
 
 
 class SlotCreateForm(forms.ModelForm):
-    room = RoomChoiceField(queryset=Room.objects.order_by("name", "location", "pk"))
+    room = RoomChoiceField(queryset=Room.objects.exclude(library_code__isnull=True).order_by("library_code"))
+    starts_at = forms.CharField(
+        label="Start (campus local time)",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+        help_text="Choose a future start on the hour from 9:00 am to 5:00 pm.",
+    )
 
     class Meta:
         model = Slot
         fields = ("room", "starts_at")
-        widgets = {"starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"})}
-        labels = {"starts_at": "Start (Melbourne time)"}
-        help_texts = {"starts_at": "Choose a future start on the hour. Slots last 60 minutes."}
 
     def clean_starts_at(self):
-        start = self.cleaned_data["starts_at"]
+        try:
+            start = datetime.fromisoformat(self.cleaned_data["starts_at"])
+        except ValueError:
+            raise forms.ValidationError("Enter a valid start date and time.")
+        if timezone.is_aware(start):
+            raise forms.ValidationError("Enter the start in campus local time.")
+        room = self.cleaned_data.get("room")
+        if room is None:
+            return None
+        start = start.replace(tzinfo=library_timezone(room.library_campus))
         if start <= timezone.now():
             raise forms.ValidationError("Choose a start time in the future.")
-        try:
-            self.instance.ends_at = start.astimezone(UTC) + timedelta(hours=1)
-        except OverflowError:
-            raise forms.ValidationError("Choose an earlier start time.")
+        self.instance.room = room
+        self.instance.starts_at = start
+        self.instance.ends_at = start.astimezone(UTC) + timedelta(hours=1)
+        if not is_library_slot(self.instance):
+            raise forms.ValidationError("Choose an hourly start from 9:00 am to 5:00 pm.")
         return start

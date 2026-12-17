@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.functions import TruncHour
 from django.utils import timezone
 
+from .library_policy import library_campus, library_room_capacity, library_room_type, library_timezone
+
 
 class TruncUtcHour(TruncHour):
     def __init__(self, expression):
@@ -15,6 +17,7 @@ class Room(models.Model):
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=150)
     capacity = models.PositiveIntegerField()
+    library_code = models.CharField(blank=True, max_length=5, null=True, unique=True)
 
     class Meta:
         ordering = ["name"]
@@ -25,8 +28,33 @@ class Room(models.Model):
             ),
         ]
 
+    @property
+    def display_name(self):
+        return self.library_code or self.name
+
+    @property
+    def library_campus(self):
+        return library_campus(self.library_code)
+
+    @property
+    def library_type(self):
+        return library_room_type(self.library_code)
+
+    @property
+    def library_timezone_name(self):
+        return library_timezone(self.library_campus or "M").key
+
+    def clean(self):
+        super().clean()
+        if self.library_code:
+            capacity = library_room_capacity(self.library_code)
+            if capacity is None:
+                raise ValidationError({"library_code": "Use a library code from ML-01 to ML-20 or SL-01 to SL-20."})
+            if self.capacity != capacity:
+                raise ValidationError({"capacity": f"Room {self.library_code} must have capacity {capacity}."})
+
     def __str__(self):
-        return self.name
+        return self.display_name
 
 
 class Slot(models.Model):
@@ -88,4 +116,4 @@ class Slot(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.room.name} - {self.starts_at}"
+        return f"{self.room.display_name} - {self.starts_at}"

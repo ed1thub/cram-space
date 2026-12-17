@@ -23,7 +23,7 @@ class StaffReleaseTests(TestCase):
         cls.student.groups.add(student_role)
         cls.staff.groups.add(staff_role)
         cls.mixed.groups.add(student_role, staff_role)
-        cls.room = Room.objects.create(name="Study room", location="Library", capacity=4)
+        cls.room = Room.objects.create(name="Study room", location="Library", capacity=4, library_code="ML-08")
         tomorrow = timezone.localdate() + timedelta(days=1)
         cls.start = timezone.make_aware(datetime.combine(tomorrow, time(10)))
         cls.booking = cls.create_booking(cls.start)
@@ -61,7 +61,7 @@ class StaffReleaseTests(TestCase):
         self.assertFalse(ReleaseEvent.objects.exists())
 
     def test_schedule_identifies_same_name_rooms_and_their_release_actions(self):
-        upstairs = Room.objects.create(name=self.room.name, location="Level 2", capacity=4)
+        upstairs = Room.objects.create(name=self.room.name, location="Level 2", capacity=4, library_code="ML-09")
         slot = Slot.objects.create(
             room=upstairs, starts_at=self.start, ends_at=self.start + timedelta(hours=1),
         )
@@ -72,13 +72,13 @@ class StaffReleaseTests(TestCase):
         ):
             response = self.client.get(reverse("rooms:staff-schedule"), self.filters)
 
-        self.assertContains(response, "<h3>Study room &middot; Library</h3>", html=True)
-        self.assertContains(response, "<h3>Study room &middot; Level 2</h3>", html=True)
-        for booking, location in ((self.booking, "Library"), (other, "Level 2")):
+        self.assertContains(response, "<h3>ML-08 &middot; Library</h3>", html=True)
+        self.assertContains(response, "<h3>ML-09 &middot; Level 2</h3>", html=True)
+        for booking, code, location in ((self.booking, "ML-08", "Library"), (other, "ML-09", "Level 2")):
             url = reverse("bookings:staff-release", args=[booking.pk])
             self.assertContains(
                 response,
-                f'<a href="{url}" aria-label="Review overdue reservation for Study room, '
+                f'<a href="{url}" aria-label="Review overdue reservation for {code}, '
                 f'{location}, 10:00 AM {self.start.tzname()}">Review overdue reservation</a>',
                 html=True,
             )

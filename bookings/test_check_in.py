@@ -24,7 +24,7 @@ class CheckInTests(TestCase):
         cls.owner.groups.add(student)
         cls.other.groups.add(student)
         cls.staff.groups.add(staff)
-        cls.room = Room.objects.create(name="Study room", location="Library", capacity=4)
+        cls.room = Room.objects.create(name="Study room", location="Library", capacity=4, library_code="ML-08")
         cls.start = datetime(2027, 1, 5, 10, tzinfo=ZoneInfo("Australia/Melbourne"))
         cls.booking = cls.create_booking(cls.start)
 

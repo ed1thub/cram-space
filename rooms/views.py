@@ -15,8 +15,9 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts.roles import STAFF, is_student, role_required
 from bookings.models import Booking, release_eligibility
 
-from .availability import AVAILABLE, CLAIMABLE, search_slots
-from .forms import RoomForm, RoomSearchForm, ScheduleDateForm, SlotCreateForm
+from .availability import AVAILABLE, CLAIMABLE, library_slots, search_slots, with_availability
+from .forms import CampusScheduleForm, RoomForm, RoomSearchForm, SlotCreateForm
+from .library_policy import is_library_slot, library_codes, library_timezone
 from .models import Room, Slot
 
 
@@ -29,12 +30,19 @@ def room_search(request):
 
     form = RoomSearchForm(
         request.GET or None,
-        initial={"date": localdate(), "min_capacity": 1},
+        initial={"date": localdate(), "party_size": 1},
     )
     slots = search_slots(**form.cleaned_data, student=request.user) if form.is_valid() else None
 
     return render(request, "rooms/search.html", {
         "form": form, "slots": slots, "available_status": AVAILABLE, "claimable_status": CLAIMABLE,
+    })
+
+
+def staff_slot_schedule_url(slot):
+    campus = slot.room.library_campus or "M"
+    return reverse("rooms:staff-schedule", query={
+        "date": localdate(slot.starts_at, library_timezone(campus)), "campus": campus,
     })
 
 
@@ -47,19 +55,22 @@ def staff_slot_eligibility():
 @role_required(STAFF)
 @require_safe
 def staff_schedule(request):
-    form = ScheduleDateForm(request.GET or {"date": localdate()})
+    form = CampusScheduleForm(request.GET or {"date": localdate()})
+    campus = "M"
     slots = None
     if form.is_valid():
+        campus = form.cleaned_data["campus"]
         scheduled_bookings = Booking.objects.exclude(status=Booking.Status.CANCELLED).annotate(
             can_release=release_eligibility(Now()),
         )
-        slots = search_slots(form.cleaned_data["date"], min_capacity=1).annotate(
+        slots = with_availability(library_slots(form.cleaned_data["date"], campus)).annotate(
             can_manage=staff_slot_eligibility(),
         ).prefetch_related(
             Prefetch("bookings", queryset=scheduled_bookings, to_attr="scheduled_bookings"),
         )
     return render(request, "rooms/staff_schedule.html", {
-        "form": form, "rooms": Room.objects.order_by("name", "pk"), "slots": slots,
+        "form": form, "rooms": Room.objects.filter(library_code__in=library_codes(campus)).order_by("library_code"),
+        "slots": slots,
     })
 
 
@@ -70,9 +81,12 @@ def staff_room_form(request, room_id=None):
     room = get_object_or_404(Room, pk=room_id) if room_id is not None else None
     form = RoomForm(request.POST if request.method == "POST" else None, instance=room)
     if form.is_valid():
-        form.save()
+        saved = form.save()
         messages.success(request, "Room added." if room is None else "Room updated.")
-        return redirect("rooms:staff-schedule")
+        campus = saved.library_campus or "M"
+        return redirect(reverse("rooms:staff-schedule", query={
+            "date": localdate(timezone=library_timezone(campus)), "campus": campus,
+        }))
 
     return render(request, "rooms/staff_form.html", {
         "form": form, "title": "Add room" if room is None else "Edit room", "submit": "Save room",
@@ -96,7 +110,7 @@ def staff_slot_create(request):
         else:
             if not form.errors:
                 messages.success(request, "Slot added.")
-                return redirect(reverse("rooms:staff-schedule", query={"date": localdate(slot.starts_at)}))
+                return redirect(staff_slot_schedule_url(slot))
 
     return render(request, "rooms/staff_form.html", {
         "form": form, "title": "Add slot", "submit": "Add slot",
@@ -111,13 +125,15 @@ def staff_slot_status(request, slot_id):
     if action not in ("block", "reopen"):
         return HttpResponseBadRequest("Choose Block or Reopen.")
 
-    slot = get_object_or_404(Slot, pk=slot_id)
-    # Recheck both eligibility rules in the SQLite write statement.
-    updated = Slot.objects.filter(staff_slot_eligibility(), pk=slot.pk).update(
-        is_blocked=action == "block",
-    )
+    slot = get_object_or_404(Slot.objects.select_related("room"), pk=slot_id)
+    updated = 0
+    if is_library_slot(slot):
+        # Recheck both eligibility rules in the SQLite write statement.
+        updated = Slot.objects.filter(staff_slot_eligibility(), pk=slot.pk).update(
+            is_blocked=action == "block",
+        )
     if updated:
         messages.success(request, "Slot blocked." if action == "block" else "Slot reopened.")
     else:
         messages.error(request, "Only future slots without an active booking can be blocked or reopened.")
-    return redirect(reverse("rooms:staff-schedule", query={"date": localdate(slot.starts_at)}))
+    return redirect(staff_slot_schedule_url(slot))

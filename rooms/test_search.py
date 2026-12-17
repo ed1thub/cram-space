@@ -31,8 +31,12 @@ class RoomSearchTests(TestCase):
         cls.staff = User.objects.create_user(username="search_staff")
         cls.staff.groups.add(staff_group)
 
-        cls.small_room = Room.objects.create(name="Small room", location="Level 2", capacity=2)
-        cls.large_room = Room.objects.create(name="Large room", location="Level 1", capacity=6)
+        cls.small_room = Room.objects.create(
+            library_code="ML-01", name="Small room", location="Level 2", capacity=2,
+        )
+        cls.large_room = Room.objects.create(
+            library_code="ML-16", name="Large room", location="Level 1", capacity=6,
+        )
         cls.day_start = datetime(2027, 1, 5, tzinfo=MELBOURNE)
 
     def setUp(self):
@@ -52,7 +56,7 @@ class RoomSearchTests(TestCase):
         dashboard = self.client.get(reverse("student_dashboard"))
         self.assertContains(dashboard, f'href="{self.url}"')
         response = self.client.get(self.url)
-        self.assertContains(response, "Choose a date and minimum capacity")
+        self.assertContains(response, "Choose a campus, date and party size")
         self.assertEqual(response.context["form"].initial["date"], timezone.localdate())
 
     def test_search_requires_a_student_account(self):
@@ -66,31 +70,35 @@ class RoomSearchTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 403)
 
     def test_capacity_and_melbourne_date_filter(self):
-        self.create_slot(self.day_start - timedelta(hours=1))
-        self.create_slot(self.day_start, room=self.small_room)
-        last = self.create_slot(self.day_start + timedelta(hours=23))
-        first = self.create_slot(self.day_start)
-        self.create_slot(self.day_start + timedelta(days=1))
+        first_start = self.day_start.replace(hour=9)
+        first = self.create_slot(first_start)
+        last = self.create_slot(self.day_start.replace(hour=17))
+        self.create_slot(first_start, room=self.small_room)
+        self.create_slot(first_start - timedelta(days=1))
+        self.create_slot(first_start + timedelta(days=1))
+        self.create_slot(self.day_start.replace(hour=8))
+        self.create_slot(self.day_start.replace(hour=18))
 
         response = self.client.get(self.url, self.filters)
 
-        self.assertContains(response, "Large room")
+        self.assertContains(response, self.large_room.library_code)
         self.assertContains(response, "Level 1")
         self.assertContains(response, "Capacity 6")
-        self.assertNotContains(response, "Small room")
+        self.assertNotContains(response, self.small_room.library_code)
         self.assertEqual(list(response.context["slots"]), [first, last])
 
     def test_melbourne_date_filter_across_daylight_saving_start(self):
-        start = datetime(2027, 10, 3, tzinfo=MELBOURNE)
+        start = datetime(2027, 10, 3, 9, tzinfo=MELBOURNE)
         first = self.create_slot(start)
-        last = self.create_slot(start + timedelta(hours=23))
+        last = self.create_slot(start.replace(hour=17))
+        self.create_slot(start - timedelta(days=1))
         self.create_slot(start + timedelta(days=1))
 
         response = self.client.get(self.url, {"date": date(2027, 10, 3), "min_capacity": 4})
 
         self.assertEqual(list(response.context["slots"]), [first, last])
 
-    def test_repeated_melbourne_hour_shows_zone_in_search_and_booking_views(self):
+    def test_repeated_melbourne_hour_remains_visible_in_historical_bookings(self):
         starts_at = datetime(2027, 4, 3, 15, tzinfo=UTC)
         slot = self.create_slot(starts_at)
         booking = Booking.objects.create(slot=slot, student=self.student)
@@ -99,16 +107,15 @@ class RoomSearchTests(TestCase):
         history = self.client.get(reverse("bookings:history"))
         detail = self.client.get(reverse("bookings:detail", args=[booking.pk]))
 
-        self.client.force_login(self.staff)
-        staff = self.client.get(reverse("rooms:staff-schedule"), {"date": "2027-04-04"})
-
-        for response in (search, detail, staff):
-            self.assertContains(response, "2:00 AM AEDT")
-            self.assertContains(response, "2:00 AM AEST")
+        self.assertEqual(list(search.context["slots"]), [])
+        self.assertContains(detail, "2:00 AM AEDT")
+        self.assertContains(detail, "2:00 AM AEST")
         self.assertContains(history, "2:00 AM AEDT")
 
     def test_booking_buttons_identify_locations_for_same_named_rooms(self):
-        other_room = Room.objects.create(name=self.large_room.name, location="Level 2", capacity=6)
+        other_room = Room.objects.create(
+            library_code="ML-17", name=self.large_room.name, location="Level 2", capacity=6,
+        )
         starts_at = self.day_start + timedelta(hours=10)
         self.create_slot(starts_at)
         self.create_slot(starts_at, room=other_room)
@@ -117,10 +124,10 @@ class RoomSearchTests(TestCase):
             response = self.client.get(self.url, self.filters)
 
         for room in (self.large_room, other_room):
-            self.assertContains(response, f'aria-label="Book {room.name}, {room.location}, at 10:00 AM AEDT"')
+            self.assertContains(response, f'aria-label="Book {room.library_code}, {room.location}, at 10:00 AM AEDT"')
 
     def test_availability_and_booking_holder_privacy(self):
-        now = self.day_start + timedelta(hours=9)
+        now = self.day_start.replace(hour=11)
         started = self.create_slot(now)
         available = self.create_slot(now + timedelta(hours=1))
         blocked = self.create_slot(now + timedelta(hours=2), blocked=True)
@@ -169,7 +176,7 @@ class RoomSearchTests(TestCase):
         self.assertContains(response, "No matching rooms with slots on this date.")
 
     def test_search_is_read_only(self):
-        slot = self.create_slot(self.day_start)
+        slot = self.create_slot(self.day_start.replace(hour=9))
         booking = Booking.objects.create(slot=slot, student=self.student)
 
         self.assertEqual(self.client.get(self.url, self.filters).status_code, 200)

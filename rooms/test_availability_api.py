@@ -12,6 +12,7 @@ from .models import Room, Slot
 
 
 MELBOURNE = ZoneInfo("Australia/Melbourne")
+SYDNEY = ZoneInfo("Australia/Sydney")
 
 
 class AvailabilityAPITests(TestCase):
@@ -29,8 +30,10 @@ class AvailabilityAPITests(TestCase):
         cls.holder.groups.add(student_group)
         cls.staff = User.objects.create_user(username="availability_staff")
         cls.staff.groups.add(staff_group)
-        cls.room = Room.objects.create(name="Quiet room", location="Level 1", capacity=6)
-        cls.start = datetime(2027, 1, 5, 9, tzinfo=MELBOURNE)
+        cls.room = Room.objects.create(
+            library_code="ML-16", name="Quiet room", location="Level 1", capacity=6,
+        )
+        cls.start = datetime(2027, 1, 5, 11, tzinfo=MELBOURNE)
 
     def setUp(self):
         self.url = reverse("availability-api")
@@ -46,7 +49,9 @@ class AvailabilityAPITests(TestCase):
         )
 
     def test_search_matches_browser_and_omits_booking_holder(self):
-        small_room = Room.objects.create(name="Small room", location="Level 2", capacity=2)
+        small_room = Room.objects.create(
+            library_code="ML-01", name="Small room", location="Level 2", capacity=2,
+        )
         self.create_slot(self.start, room=small_room)
         self.create_slot(self.start + timedelta(days=1))
         started = self.create_slot(self.start)
@@ -111,20 +116,31 @@ class AvailabilityAPITests(TestCase):
             self.assertNotContains(api, value)
             self.assertNotContains(browser, value)
 
-    def test_date_filter_uses_melbourne_day_across_daylight_saving_start(self):
-        midnight = datetime(2027, 10, 3, tzinfo=MELBOURNE)
-        first = self.create_slot(midnight)
-        last = self.create_slot(midnight + timedelta(hours=23))
-        self.create_slot(midnight - timedelta(hours=1))
-        self.create_slot(midnight + timedelta(days=1))
+    def test_date_filter_uses_campus_local_hours_in_winter_and_summer(self):
+        sydney_room = Room.objects.create(
+            library_code="SL-16", name="Sydney room", location="Library", capacity=6,
+        )
+        for month, offset in ((7, "+10:00"), (10, "+11:00")):
+            campus_slots = {}
+            for campus, zone, room in (("M", MELBOURNE, self.room), ("S", SYDNEY, sydney_room)):
+                start = datetime(2027, month, 5, 9, tzinfo=zone)
+                first = self.create_slot(start, room=room)
+                last = self.create_slot(start.replace(hour=17), room=room)
+                self.create_slot(start.replace(hour=8), room=room)
+                self.create_slot(start.replace(hour=18), room=room)
+                campus_slots[campus] = start, first, last
 
-        response = self.client.get(self.url, {"date": "2027-10-03", "min_capacity": 4})
-
-        self.assertEqual(response.status_code, 200)
-        results = response.json()["slots"]
-        self.assertEqual([slot["id"] for slot in results], [first.pk, last.pk])
-        self.assertEqual(results[0]["starts_at"], "2027-10-03T00:00:00+10:00")
-        self.assertEqual(results[1]["starts_at"], "2027-10-03T23:00:00+11:00")
+            for campus, (start, first, last) in campus_slots.items():
+                with self.subTest(month=month, campus=campus):
+                    day = start.date().isoformat()
+                    response = self.client.get(self.url, {
+                        "date": day, "party_size": 4, "campus": campus,
+                    })
+                    self.assertEqual(response.status_code, 200)
+                    results = response.json()["slots"]
+                    self.assertEqual([slot["id"] for slot in results], [first.pk, last.pk])
+                    self.assertEqual(results[0]["starts_at"], f"{day}T09:00:00{offset}")
+                    self.assertEqual(results[1]["ends_at"], f"{day}T18:00:00{offset}")
 
     def test_valid_search_without_matches_returns_empty_list(self):
         response = self.client.get(self.url, self.params)
@@ -134,9 +150,9 @@ class AvailabilityAPITests(TestCase):
 
     def test_missing_or_invalid_filters_return_field_errors(self):
         for params, codes in (
-            ({}, {"date": "required", "min_capacity": "required"}),
+            ({}, {"date": "required", "party_size": "required"}),
             ({"date": "bad-date", "min_capacity": 0},
-             {"date": "invalid", "min_capacity": "min_value"}),
+             {"date": "invalid", "party_size": "min_value"}),
         ):
             with self.subTest(params=params):
                 response = self.client.get(self.url, params)
