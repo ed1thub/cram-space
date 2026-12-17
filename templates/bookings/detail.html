@@ -1,4 +1,4 @@
-{% load slot_times static %}
+{% load slot_times static tz %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,8 +10,10 @@
 <body class="booking-page">
     <main>
         <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
-        <h1>{{ booking.slot.room.name }}</h1>
-        <p>{{ booking.slot.room.location }}</p>
+        <h1>{{ booking.slot.room.display_name }}</h1>
+        <p>{{ booking.slot.room.location }}{% if booking.slot.room.library_type %} · {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>
+        {% if booking.party_size %}<p>Party size: {{ booking.party_size }}</p>{% endif %}
+        {% timezone booking.slot.room.library_timezone_name %}
         <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
         {% if error %}
             <p role="alert">{{ error }}</p>
@@ -20,6 +22,13 @@
         {% if booking.checked_in_at %}
             <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.
                 Your booking ends at {{ booking.slot.ends_at|slot_time }}.</p>
+        {% endif %}
+        {% if booking.status == 'checked_in' and server_now %}
+            <div data-booking-end="{{ booking.slot.ends_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}">
+                <p data-booking-time hidden></p>
+                <div data-booking-end-status role="status">{% if booking.slot.ends_at <= server_now %}Booking ended{% endif %}</div>
+            </div>
+            <script src="{% static 'bookings/countdown.js' %}" defer></script>
         {% endif %}
         {% if check_in_deadline %}
             {% if can_cancel %}
@@ -43,6 +52,7 @@
                 <button type="submit">Check in</button>
             </form>
         {% endif %}
+        {% endtimezone %}
     </main>
 </body>
 </html>

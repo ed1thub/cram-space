@@ -7,8 +7,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import STAFF, STUDENT, role_required
-from rooms.availability import AVAILABLE, CLAIMABLE, with_availability
-from rooms.forms import RoomSearchForm
+from rooms.availability import AVAILABLE, CLAIMABLE, allows_party, with_availability
+from rooms.forms import PartySizeForm
+from rooms.library_policy import is_library_slot, library_timezone
 from rooms.models import Slot
 
 from .forms import ReleaseBookingForm
@@ -34,50 +35,58 @@ def booking_detail(request, booking_id):
 @role_required(STUDENT)
 @require_POST
 def reserve_slot(request, slot_id):
+    form = PartySizeForm(request.POST)
+    if not form.is_valid():
+        slot = get_object_or_404(Slot.objects.select_related("room"), pk=slot_id)
+        return render_slot_unavailable(request, slot, status=400)
+    party_size = form.cleaned_data["party_size"]
     with transaction.atomic():
         slots = with_availability(Slot.objects.select_related("room"))
         slot = get_object_or_404(slots, pk=slot_id)
-        if slot.availability == AVAILABLE:
-            booking = Booking.objects.create(student=request.user, slot=slot)
+        if slot.availability == AVAILABLE and allows_party(slot, party_size):
+            booking = Booking.objects.create(student=request.user, slot=slot, party_size=party_size)
             if booking.created_at < slot.starts_at:
                 return redirect("bookings:detail", booking_id=booking.pk)
             transaction.set_rollback(True)
 
-    return render_slot_unavailable(request, slot)
+    return render_slot_unavailable(request, slot, party_size=party_size)
 
 
 @never_cache
 @role_required(STUDENT)
 @require_POST
 def claim_slot(request, slot_id):
+    form = PartySizeForm(request.POST)
+    if not form.is_valid():
+        slot = get_object_or_404(Slot.objects.select_related("room"), pk=slot_id)
+        return render_slot_unavailable(request, slot, claim=True, status=400)
+    party_size = form.cleaned_data["party_size"]
     with transaction.atomic():
         claim_time = now()
         slots = with_availability(
             Slot.objects.select_related("room"), student=request.user, at=claim_time,
         )
         slot = get_object_or_404(slots, pk=slot_id)
-        if slot.availability == CLAIMABLE:
+        if slot.availability == CLAIMABLE and allows_party(slot, party_size):
             booking = Booking.objects.create(
-                student=request.user, slot=slot,
+                student=request.user, slot=slot, party_size=party_size,
                 status=Booking.Status.CHECKED_IN, checked_in_at=claim_time,
             )
             if booking.created_at < slot.ends_at:
                 return redirect("bookings:detail", booking_id=booking.pk)
             transaction.set_rollback(True)
 
-    return render_slot_unavailable(request, slot, claim=True)
+    return render_slot_unavailable(request, slot, claim=True, party_size=party_size)
 
 
-def render_slot_unavailable(request, slot, *, claim=False):
-    date = localdate(slot.starts_at)
-    search_form = RoomSearchForm({
-        "date": date.isoformat(), "min_capacity": request.POST.get("min_capacity", 1),
-    })
-    filters = search_form.cleaned_data if search_form.is_valid() else {"date": date, "min_capacity": 1}
-    search_url = reverse("rooms:search", query=filters)
+def render_slot_unavailable(request, slot, *, claim=False, party_size=1, status=409):
+    campus = slot.room.library_campus or "M"
+    date = localdate(slot.starts_at, library_timezone(campus))
+    search_url = reverse("rooms:search", query={"date": date, "campus": campus, "party_size": party_size})
     return render(request, "bookings/reservation_unavailable.html", {
         "slot": slot, "search_url": search_url, "claim": claim,
-    }, status=409)
+        "input_error": status == 400,
+    }, status=status)
 
 
 @never_cache
@@ -101,6 +110,10 @@ def cancel_booking(request, booking_id):
 @role_required(STUDENT)
 @require_POST
 def check_in_booking(request, booking_id):
+    bookings = Booking.objects.for_student(request.user).select_related("slot__room")
+    booking = get_object_or_404(bookings, pk=booking_id)
+    if not is_library_slot(booking.slot):
+        return render_booking(request, booking_id, error="This slot is outside the library booking schedule.")
     checked_in = Booking.objects.for_student(request.user).filter(
         pk=booking_id,
         status=Booking.Status.RESERVED,
@@ -146,7 +159,11 @@ def staff_release_booking(request, booking_id):
                     field.field.widget.attrs["autofocus"] = True
                     break
 
-    schedule_url = reverse("rooms:staff-schedule", query={"date": localdate(booking.slot.starts_at)})
+    booking.can_release = booking.can_release and is_library_slot(booking.slot)
+    campus = booking.slot.room.library_campus or "M"
+    schedule_url = reverse("rooms:staff-schedule", query={
+        "date": localdate(booking.slot.starts_at, library_timezone(campus)), "campus": campus,
+    })
     return render(
         request, "bookings/staff_release.html",
         {
@@ -161,6 +178,8 @@ def staff_release_booking(request, booking_id):
 
 
 def record_no_show_release(booking, staff, reason):
+    if not is_library_slot(booking.slot):
+        return False
     with transaction.atomic():
         released = Booking.objects.filter(release_eligibility(Now()), pk=booking.pk).update(
             status=Booking.Status.RELEASED,
@@ -181,14 +200,16 @@ def render_booking(request, booking_id, *, error=None):
     starts_at = booking.slot.starts_at
     reserved = booking.status == Booking.Status.RESERVED
     check_in_deadline = starts_at + CHECK_IN_WINDOW
+    library_booking = is_library_slot(booking.slot)
     return render(
         request,
         "bookings/detail.html",
         {
             "booking": booking,
             "can_cancel": reserved and current_time < starts_at,
-            "can_check_in": reserved and starts_at <= current_time < check_in_deadline,
-            "check_in_deadline": check_in_deadline if reserved else None,
+            "can_check_in": reserved and starts_at <= current_time < check_in_deadline and library_booking,
+            "server_now": current_time,
+            "check_in_deadline": check_in_deadline if reserved and library_booking else None,
             "error": error,
         },
         status=409 if error else 200,

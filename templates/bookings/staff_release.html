@@ -1,4 +1,4 @@
-{% load slot_times static %}
+{% load slot_times static tz %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,7 +11,8 @@
     <main>
         <p><a href="{{ schedule_url }}">Staff Schedule</a></p>
         <h1>Reservation release</h1>
-        <p>{{ booking.slot.room.name }} · {{ booking.slot.room.location }}</p>
+        <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
+        {% timezone booking.slot.room.library_timezone_name %}
         <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
         <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
         {% if error %}<p role="alert">{{ error }}</p>{% endif %}
@@ -38,6 +39,7 @@
         {% elif not error %}
             <p>Only a reserved booking can be released.</p>
         {% endif %}
+        {% endtimezone %}
     </main>
 </body>
 </html>

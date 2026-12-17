@@ -1,0 +1,35 @@
+(() => {
+    const countdown = document.querySelector("[data-booking-end]");
+    if (!countdown) return;
+
+    const timer = countdown.querySelector("[data-booking-time]");
+    const status = countdown.querySelector("[data-booking-end-status]");
+    const duration = Date.parse(countdown.dataset.bookingEnd) - Date.parse(countdown.dataset.serverNow);
+    if (!Number.isFinite(duration) || status.textContent.trim()) return;
+
+    const wallStart = Date.now();
+    const monotonicStart = performance.now();
+    const interval = window.setInterval(renderTime, 1000);
+    document.addEventListener("visibilitychange", renderTime);
+    window.addEventListener("pageshow", renderTime);
+    renderTime();
+
+    function renderTime() {
+        if (status.textContent) return;
+
+        // The wall clock also advances across sleep on platforms that pause the monotonic clock.
+        const elapsed = Math.max(Date.now() - wallStart, performance.now() - monotonicStart);
+        const seconds = Math.ceil((duration - elapsed) / 1000);
+        if (seconds <= 0) {
+            window.clearInterval(interval);
+            timer.hidden = true;
+            status.textContent = "Booking ended";
+            return;
+        }
+
+        const minutes = Math.floor(seconds / 60);
+        const secondsText = String(seconds % 60).padStart(2, "0");
+        timer.textContent = `Time remaining: ${minutes}:${secondsText}`;
+        timer.hidden = false;
+    }
+})();

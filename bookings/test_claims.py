@@ -24,7 +24,7 @@ class RemainingTimeClaimTests(TestCase):
         for student in (cls.original, cls.claimant, cls.other):
             student.groups.add(students)
         cls.staff.groups.add(staff)
-        room = Room.objects.create(name="Claim room", location="Library", capacity=4)
+        room = Room.objects.create(name="Claim room", location="Library", capacity=4, library_code="ML-08")
         tomorrow = timezone.localdate() + timedelta(days=1)
         cls.start = timezone.make_aware(datetime.combine(tomorrow, time(10)))
         cls.slot = Slot.objects.create(
@@ -39,7 +39,7 @@ class RemainingTimeClaimTests(TestCase):
         self.claim_url = f"/bookings/slots/{self.slot.pk}/claim/"
         self.search_url = reverse("rooms:search")
         self.json_url = reverse("availability-api")
-        self.filters = {"date": self.start.date().isoformat(), "min_capacity": 4}
+        self.filters = {"date": self.start.date().isoformat(), "campus": "M", "party_size": 4}
 
     def staff_release(self):
         staff = Client()
@@ -58,11 +58,11 @@ class RemainingTimeClaimTests(TestCase):
         with patch("bookings.views.now", return_value=instant), patch(
             "django.db.models.fields.timezone.now", return_value=insert_at or instant,
         ):
-            return (client or self.client).post(self.claim_url, data or {})
+            return (client or self.client).post(self.claim_url, {"party_size": 4} if data is None else data)
 
     def test_claim_after_staff_release_preserves_the_slot_and_history(self):
         event = self.staff_release()
-        response = self.post_claim(data={"student_id": self.original.pk})
+        response = self.post_claim(data={"student_id": self.original.pk, "party_size": 4})
 
         claimed = Booking.objects.get(slot=self.slot, student=self.claimant)
         self.assertRedirects(response, reverse("bookings:detail", args=[claimed.pk]))
@@ -87,7 +87,7 @@ class RemainingTimeClaimTests(TestCase):
         with patch("rooms.availability.now", return_value=self.claim_at):
             browser = self.client.get(self.search_url, self.filters)
             self.assertContains(browser, f'action="{self.claim_url}"')
-            self.assertContains(browser, 'name="min_capacity" value="4"')
+            self.assertContains(browser, 'name="party_size" value="4"')
             self.assertContains(browser, "Claim the remaining time until 11:00 AM")
             slot, = self.client.get(self.json_url, self.filters).json()["slots"]
             self.assertEqual(slot["eligible_actions"], ["claim"])
@@ -131,7 +131,7 @@ class RemainingTimeClaimTests(TestCase):
 
         second = Client()
         second.force_login(self.other)
-        rejected = self.post_claim(client=second, data={"min_capacity": self.filters["min_capacity"]})
+        rejected = self.post_claim(client=second, data={"party_size": self.filters["party_size"]})
         self.assertContains(rejected, "This slot is no longer available", status_code=409)
         self.assertContains(rejected, "This claim did not go through.", status_code=409)
         self.assertEqual(rejected.context["search_url"], reverse("rooms:search", query=self.filters))
@@ -143,10 +143,10 @@ class RemainingTimeClaimTests(TestCase):
 
     def test_rejected_claim_with_invalid_search_filter_has_a_valid_return_link(self):
         rejected = self.post_claim(data={"min_capacity": "invalid"})
-        self.assertEqual(rejected.status_code, 409)
+        self.assertEqual(rejected.status_code, 400)
         self.assertEqual(
             rejected.context["search_url"],
-            reverse("rooms:search", query={**self.filters, "min_capacity": 1}),
+            reverse("rooms:search", query={**self.filters, "party_size": 1}),
         )
         self.assertFalse(Booking.objects.filter(slot=self.slot, student=self.claimant).exists())
 
@@ -164,6 +164,6 @@ class RemainingTimeClaimTests(TestCase):
         with patch("rooms.availability.now", return_value=self.claim_at):
             student.get(self.search_url, self.filters)
         token = student.cookies["csrftoken"].value
-        response = self.post_claim(client=student, data={"csrfmiddlewaretoken": token})
+        response = self.post_claim(client=student, data={"csrfmiddlewaretoken": token, "party_size": 4})
         claimed = Booking.objects.get(student=self.claimant)
         self.assertRedirects(response, reverse("bookings:detail", args=[claimed.pk]))
