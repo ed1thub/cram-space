@@ -1,6 +1,6 @@
 # Project verification status
 
-The project proposal defines the scope. Verification runs use fictional rooms, slots and accounts. V-series IDs identify project scenarios. The SRS uses TC and QR IDs, and the product backlog uses US acceptance IDs. The [17 December proposal audit](#17-december-proposal-audit) records the current results and assessment evidence still needed.
+The library pilot follows the [approved library specification](superpowers/specs/2026-12-17-library-study-rooms-design.md). Earlier verification below retains the scope of each tested revision. Verification runs use fictional rooms, slots and accounts. V-series IDs identify project scenarios. The SRS uses TC and QR IDs, and the product backlog uses US acceptance IDs. The [17 December proposal audit](#17-december-proposal-audit) records the current results and assessment evidence still needed.
 
 - The merged Django baseline includes shared models, migrations, demo seeding and Student and Staff sign-in, sign-out and dashboard gates. [Baseline PR #2](https://github.com/ed1thub/cram-space/pull/2)
 - [PR #7](https://github.com/ed1thub/cram-space/pull/7) merged T-10 room search and the hourly slot checks on 7 December 2026 (Melbourne time) at `177b50b`.
@@ -14,6 +14,14 @@ The project proposal defines the scope. Verification runs use fictional rooms, s
 | FR-04 staff release and claim · `bookings` | T-15 and T-17 cover TC-04-01 to TC-04-04. T-19 replays the Staff audit, same-slot claim and competing requests in the combined workflow. | Confirm vacancy, switch to a different Student, claim the remainder and show the retained audit. |
 | FR-05 staff room and slot management · `rooms` | T-09 verifies timing and active booking protection. T-13 verifies competing block and reservation writes. T-19 verifies room and slot forms and Student availability. | Edit a room and show a Staff block and reopen in Student availability. |
 | FR-06 access · `accounts` and protected routes | T-19 repeats role and ownership checks from T-08 across the integrated workflow. | Sign in under both roles and show a denied Staff action and another Student's booking denial. |
+
+## Library study room verification
+
+The library feature at `5bcd2ea` passed the Django system and migration-drift checks, a fresh migration, and all 119 tests. The migration regression preserved legacy room, slot, booking and release records. The first sample seed created forty rooms and 2,520 slots across two libraries. A same-day rerun added no rows.
+
+Chrome replayed FR-01 through FR-06 on a fresh, loopback-only Docker service using fictional records and a staged 18 December 2026 date. The browser and JSON agreed on room identity, time and eligibility. A small-party Squad was offered only after the same-campus Pods were seeded as booked for that exact hour. The replay also verified a stale reservation, cancellation, staff block and reopen, role and ownership protection, check-in and countdown, staff release audit, and two competing claims. The claims returned HTTP 302 and 409. SQLite reported integrity `ok` and retained one release audit and the original slot end. A file-backed SQLite regression separately verified that a Pod cancellation committed before a Squad request invalidates its previously offered fallback.
+
+Local screenshots and logs are in the coursework evidence space.
 
 ## 17 December proposal audit
 

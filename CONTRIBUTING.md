@@ -17,7 +17,7 @@
 | `templates/` and `static/` | Browser views and assets. |
 | `config/` | Django application settings and root URL routing. |
 
-[Booking rules](docs/BOOKING_RULES.md) define timing, eligibility and privacy. The [ERD](docs/ERD.md) identifies shared models and constraints. Preserve the original slot and audit history across release and claim, use aware Melbourne timestamps, and keep role and ownership enforcement on the server. Treat planned features and worked examples as such. Follow the unit’s rules for assisted coursework.
+[Booking rules](docs/BOOKING_RULES.md) define timing, eligibility and privacy. The [ERD](docs/ERD.md) identifies shared models and constraints. Preserve the original slot and audit history across release and claim, use aware campus-local timestamps, and keep role and ownership enforcement on the server. Treat planned features and worked examples as such. Follow the unit’s rules for assisted coursework.
 
 ## Verify and hand off
 

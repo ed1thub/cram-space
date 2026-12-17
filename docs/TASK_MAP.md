@@ -30,6 +30,8 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 
 ## Sprint 2 and beyond · Verification and delivery
 
+The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms-design.md) extends FR-01, FR-02 and FR-05 with campus and party-size rules, and applies the same rules to FR-04 claims. FR-03 displays the original end and remaining time. FR-06 retains the established role checks. Use the library catalogue for new verification. The T-19 baseline remains a separate historical handoff.
+
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | T-20 | 8–9 | Gagan | FR-01 to FR-06 | Historical hosting option. The major assignment uses local Docker | Host and persistent storage if the team adds hosting to its backlog |

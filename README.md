@@ -1,6 +1,6 @@
 # Cram Space
 
-Cram Space is the BN332 G1_Mel campus study room booking project. Students search, reserve and check in to fixed study-room slots. Staff manage slots and release vacant rooms after the check-in window closes.
+Cram Space is the BN332 G1_Mel campus study room booking project. Students search the fictional Melbourne and Sydney library catalogues and reserve hourly study rooms. Staff manage slots and release vacant rooms after the check-in window closes.
 
 [Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
@@ -30,7 +30,7 @@ docker compose down
 
 The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
 
-For the Sprint 1 handoff, use the [T-19 Docker walkthrough and results checklist](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). It runs on localhost port 8001 with a separate SQLite volume and staged Melbourne time.
+The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Book `ML-01` and `ML-02` at 10:00 am with a party of one, then advance through `check-in`, `release` and `claim` with the same clock command.
 
 ## Native Python setup
 
@@ -139,28 +139,15 @@ Populate the local database:
 python manage.py seed_rooms
 ```
 
-The command creates five fictional study rooms:
+The command creates 20 fictional rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
 
-| Room | Location | Capacity |
-|---|---|---:|
-| Study Room A | Library - Level 1 | 4 |
-| Study Room B | Library - Level 1 | 6 |
-| Study Room C | Library - Level 2 | 8 |
-| Collaboration Room | Building B - Level 1 | 12 |
-| Quiet Study Room | Building C - Level 2 | 2 |
+| Room type | Numbers in each library | Party size |
+| --- | --- | --- |
+| Pod | 01–07 | 1–2 |
+| Squad | 08–15 | 3–4. Parties of 1–2 may book when all seven Pods are booked at that campus and hour. |
+| Max | 16–20 | 3–6. Squad results appear first for parties of 3–4. |
 
-The command generates:
-
-- Seven days of future availability, starting tomorrow.
-- Eight 60-minute slots per room per day.
-- Daily availability from 9:00 am to 5:00 pm.
-- 280 slots on an initially empty database.
-
-Run the command again on the same day to verify that existing sample data is not duplicated.
-
-Existing room capacities and blocked-slot settings are preserved. A later run extends the future schedule. Seeding matches fictional rooms by name and location and uses the lowest room ID if several match. Renaming or moving a sample room may cause a later seed run to recreate it under the original details.
-
-These commands are intended for local development, not production deployment.
+On an empty database the sample command creates 2,520 fictional slots across seven days starting tomorrow at each campus. Slots run hourly from 9:00 am to 6:00 pm local time, with 5:00 pm as the final start. Same-day reruns match by room code and preserve existing names, locations and blocked slots. Use the demo schedule for local development and demonstrations.
 
 ## Run the Development Server
 
@@ -176,23 +163,23 @@ Log in using one of the fictional demo accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
-From the Student Dashboard, select **Find a study room**. Choose a Melbourne date and minimum capacity, then select **Book** on an available future slot. The booking opens with the status **Reserved**. You can also open it from **My bookings**. Select **Cancel booking** before the slot starts to free it. The cancelled booking stays in your history.
+From the Student Dashboard, select **Find a study room**. Choose a campus, date and party size, then select **Book** on an available future slot. The booking opens with the status **Reserved**. You can also open it from **My bookings**. Select **Cancel booking** before the slot starts to free it. The cancelled booking stays in your history.
 
-For check-in, open your Reserved booking from **My bookings**. Select **Check in** from the slot start until 15 minutes after it starts, exclusive. The booking detail shows the recorded Melbourne time and the history shows **Checked In**.
+For check-in, open your Reserved booking from **My bookings**. Select **Check in** from the slot start until 15 minutes after it starts, exclusive. The booking detail shows the recorded campus-local time and a countdown to the original end. History shows **Checked In**.
 
-From the Staff Dashboard, select **Staff Schedule**. Use **Add room** or edit a room from the directory. In **Add slot**, choose the room by name and location and enter a future Melbourne start time on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
+From the Staff Dashboard, select **Staff Schedule**. Choose a campus and edit room display details from the directory. **Add room** registers a missing library code and derives its capacity. In **Add slot**, select the room by code and location and enter a future campus-local start on the hour. The system sets the end 60 minutes later. Choose a date to view its schedule. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. The Student browser search and JSON show the updated availability.
 
 From minute 15 until the slot ends, **Review overdue reservation** opens the release form for a Reserved booking. Staff Schedule identifies each slot by room name, location and start time. Confirm the room is vacant, enter the no-show reason and select **Release reservation**. **View release record** shows who released it, when and why. The original booking appears as **Released** in the student's history.
 
-After release, sign in as a different Student and search for the same date. If the slot still has time remaining and no active booking, select **Book and check in**. The new **Checked In** booking ends at the original slot end time.
+After release, sign in as a different Student and search for the same campus and date with the claimant's party size. If the slot still has time remaining and no active booking, select **Book and check in**. The new **Checked In** booking ends at the original slot end time.
 
 ## Availability JSON
 
-While signed in with a Student account, open `/api/availability/?date=YYYY-MM-DD&min_capacity=4` using a date with seeded slots. The endpoint uses the same Django session and Melbourne date and capacity filters as **Find a study room**.
+While signed in with a Student account, open `/api/availability/?date=YYYY-MM-DD&campus=M&party_size=4` using a date with seeded slots. The endpoint uses the same Django session and campus, date and party-size filters as **Find a study room**. Campus defaults to `M`. The previous `min_capacity` parameter is accepted as an alias for exact party size.
 
-The response is a JSON object with a `slots` list. Each slot has its ID, a `room` object with ID, name, location and capacity, start and end timestamps with Melbourne offsets, the browser availability label and an `eligible_actions` list. An available future slot returns `["reserve"]`. A released slot that the signed-in Student can claim returns `["claim"]` and **Available to claim**. Submit either action through Student room search.
+The response is a JSON object with a `slots` list. Each slot has its ID, a `room` object with ID, name, location and capacity, start and end timestamps with offsets for the selected campus, the browser availability label and an `eligible_actions` list. An available future slot returns `["reserve"]`. A released slot that the signed-in Student can claim returns `["claim"]` and **Available to claim**. Submit either action through Student room search.
 
-A valid search without matches returns an empty list. Missing or invalid filters return HTTP 400 with field errors. Signed-out requests and accounts without exclusive Student access receive HTTP 403. Responses omit booking and student identifiers.
+A valid search without matches returns an empty list. Missing or invalid filters return HTTP 400 with field errors. Signed-out requests and accounts without exclusive Student access receive HTTP 403. Responses omit booking and student identifiers and the party size of any current booking.
 
 ## Automated Testing
 

@@ -1,6 +1,6 @@
 # Implemented system design
 
-Cram Space serves one campus. Its three logical layers run locally in Docker Compose. The browser communicates with a Django service, and Django reads and writes SQLite through its ORM. The default Compose service stores the database on the `sqlite_data` volume. The T-19 walkthrough uses a separate service configuration and its own volume for fictional data.
+Cram Space models two fictional library catalogues, with Melbourne preselected for the assessed demonstration. Its three logical layers run locally in Docker Compose. The browser communicates with a Django service, and Django reads and writes SQLite through its ORM. The default Compose service stores the database on the `sqlite_data` volume. The T-19 walkthrough uses a separate service configuration and its own volume for fictional data.
 
 ## Components
 
@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 - `accounts` manages sign-in, sign-out and the Student and Staff dashboards. Django stores password hashes and checks application groups on protected routes.
-- `rooms` handles date and minimum-capacity search, the read-only Student availability endpoint, and staff room and slot management. The browser and JSON use the same filter and eligibility rules.
+- `rooms` handles campus, date and party-size search, the read-only Student availability endpoint, and staff room and slot management. The browser and JSON use the same filter and eligibility rules. The room code determines campus and room type. The booking transaction reuses the party rules, including a count of booked Pods for the same campus and hour.
 - `bookings` handles ownership, reservations, cancellation, check-in, staff vacancy-confirmed release and remaining-time claims. SQLite enforces one active booking per slot. A release and its audit record are written in one transaction.
 - The [ERD](ERD.md) shows the stored information, relationships and booking transitions. The [booking rules](BOOKING_RULES.md) and [verification record](VERIFICATION_STATUS.md) map the behavior to acceptance checks.
 
