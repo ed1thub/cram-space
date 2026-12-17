@@ -6,6 +6,14 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Nur reviews his evidence and records the team's freeze decision. Evidence review and the decision are pending. See the [T-19 handoff](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). The team develops the shared project from the proposal and the team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
 
+### Approved library study room scope
+
+Nur approved the fictional Melbourne and Sydney library scenario for implementation. Each campus has 20 rooms (`ML-01`–`ML-20` and `SL-01`–`SL-20`), split into seven Pods, eight Squads and five Max rooms. Pods take 1–2 people. Squads take 3–4 and accept 1–2 only when all seven Pods are booked for that campus and hour. Max takes 3–6, with Squad displayed first for groups of 3–4. A blocked, missing or released Pod does not count as booked.
+
+Use one-hour slots from 9:00 am to 6:00 pm campus-local time. The final regular slot starts at 5:00 pm. Preserve the 15-minute check-in window, staff-confirmed release and remaining-time claims through the original end. Each new reservation or claim records its party size. The checked-in booking view shows time remaining to the original end.
+
+The submitted proposal and historical evidence describe the original single-campus prototype. The new scenario models both fictional library catalogues, with Melbourne as the assessed demonstration default. See the [approved specification](docs/superpowers/specs/2026-12-17-library-study-rooms-design.md) and [implementation plan](docs/superpowers/plans/2026-12-17-library-study-rooms.md).
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
