@@ -15,6 +15,16 @@ The library pilot follows the [approved library specification](superpowers/specs
 | FR-05 staff room and slot management · `rooms` | T-09 verifies timing and active booking protection. T-13 verifies competing block and reservation writes. T-19 verifies room and slot forms and Student availability. | Edit a room and show a Staff block and reopen in Student availability. |
 | FR-06 access · `accounts` and protected routes | T-19 repeats role and ownership checks from T-08 across the integrated workflow. | Sign in under both roles and show a denied Staff action and another Student's booking denial. |
 
+## Time Finder implementation verification
+
+The Time Finder branch starts from merged main `10eeccc`. A freshly built Docker image passed the Django system check, migration-drift check, fresh SQLite migrations, and all 128 Django tests. The fictional seed created 40 rooms and 2,520 hourly slots. No model changes were required for the new flow.
+
+The new regression checks cover category/time confirmation, server-side allocation despite a forged room preference, stale availability, small-party Squad fallback revalidation, the final-hour claim, aggregate JSON privacy, and staff selection continuity. Existing tests continue to cover slot contention, cancellation, check-in cutoffs, release, ownership and role restrictions.
+
+A loopback Chrome walkthrough used a disposable Docker service, fictional accounts, and the existing staged demonstration clock. Two students booked Pods at the same time and received ML-01 and ML-02. One checked in, staff reviewed and released the vacant second room, and a third student claimed its remaining time. The database contained two Checked In bookings, the original Released booking and one release event. Browser and JSON counts agreed after blocking and reopening a future slot. The walkthrough also checked Student/Staff route restrictions, absence of physical room identifiers before confirmation, the owner countdown, and student and staff layouts at 1,440 and 390 CSS pixels.
+
+This verification is local development evidence. Independent teammate review and assessment submission evidence remain separate.
+
 ## Library study room verification
 
 The library feature at `5bcd2ea` passed the Django system and migration-drift checks, a fresh migration, and all 119 tests. The migration regression preserved legacy room, slot, booking and release records. The first sample seed created forty rooms and 2,520 slots across two libraries. A same-day rerun added no rows.

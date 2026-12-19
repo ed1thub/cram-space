@@ -1,9 +1,11 @@
+from datetime import datetime, time
+
 from django.db.models import Case, CharField, Count, Exists, F, OuterRef, Q, Value, When
 from django.utils.timezone import now
 
 from bookings.models import CHECK_IN_WINDOW, Booking, ReleaseEvent
 
-from .library_policy import is_library_slot, library_codes, library_day_bounds
+from .library_policy import ROOM_CAPACITIES, is_library_slot, library_codes, library_day_bounds, library_timezone
 from .models import Slot
 
 
@@ -78,6 +80,37 @@ def allows_party(slot, party_size):
     ).exists()
 
 
-def search_slots(date, party_size, *, campus="M", student=None):
+def search_slots(date, party_size, *, campus="M", student=None, start_hour=None, at=None):
     slots = slots_for_party(library_slots(date, campus), campus, party_size)
-    return with_availability(slots, student=student)
+    if start_hour is not None:
+        start = datetime.combine(date, time(start_hour), tzinfo=library_timezone(campus))
+        slots = slots.filter(starts_at=start)
+    return with_availability(slots, student=student, at=at)
+
+
+def summarize_availability(slots, campus):
+    """Return room-type counts for each slot without exposing room identities."""
+    zone = library_timezone(campus)
+    groups = {}
+    for slot in slots:
+        category = slot.room.library_type
+        starts_at = slot.starts_at.astimezone(zone)
+        key = (starts_at, category)
+        if key not in groups:
+            groups[key] = {
+                "starts_at": starts_at,
+                "ends_at": slot.ends_at.astimezone(zone),
+                "room_type": category,
+                "capacity": ROOM_CAPACITIES[category],
+                "counts": dict.fromkeys((AVAILABLE, CLAIMABLE, "Blocked", "Taken", "Unavailable"), 0),
+            }
+        groups[key]["counts"][slot.availability] += 1
+
+    result = sorted(groups.values(), key=lambda row: (row["starts_at"], row["capacity"]))
+    for row in result:
+        row["reserve_count"] = row["counts"][AVAILABLE]
+        row["claim_count"] = row["counts"][CLAIMABLE]
+        row["eligible_actions"] = [action for action, count in (
+            ("reserve", row["reserve_count"]), ("claim", row["claim_count"]),
+        ) if count]
+    return result

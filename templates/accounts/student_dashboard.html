@@ -1,25 +1,16 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Student Dashboard | Cram Space</title>
-</head>
-<body>
-
-    <h1>Cram Space</h1>
-    <h2>Student Dashboard</h2>
-
-    <p>Welcome, {{ request.user.username }}!</p>
-    <p>You are signed in as a Student.</p>
-
-    <p><a href="{% url 'rooms:search' %}">Find a study room</a></p>
-    <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
-
-    <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Logout</button>
-    </form>
-
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<section class="subhead">
+    <h1>Student Dashboard</h1>
+    <p>Welcome, {{ request.user.username }}. You are signed in as a Student.</p>
+</section>
+<section class="empty" aria-labelledby="student-room-heading">
+    <h2 id="student-room-heading">Find a study room</h2>
+    <p>Choose a library, time and party size. Your room number appears after you confirm.</p>
+    <div class="form-actions">
+        <a class="btn" href="{% url 'rooms:search' %}">Find a study room</a>
+        <a class="btn secondary" href="{% url 'bookings:history' %}">My bookings</a>
+    </div>
+</section>
+{% endblock %}

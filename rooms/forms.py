@@ -3,12 +3,15 @@ from datetime import UTC, datetime, timedelta
 from django import forms
 from django.utils import timezone
 
-from .library_policy import CAMPUS_NAMES, is_library_slot, library_day_bounds, library_room_capacity, library_timezone
+from .library_policy import CAMPUS_NAMES, CLOSING_HOUR, FIRST_SLOT_HOUR, is_library_slot, library_day_bounds, library_room_capacity, library_timezone
 from .models import Room, Slot
 
 
 class CampusScheduleForm(forms.Form):
-    campus = forms.ChoiceField(choices=CAMPUS_NAMES.items(), required=False, initial="M")
+    campus = forms.ChoiceField(
+        label="Library", choices=[(code, f"{name} Library") for code, name in CAMPUS_NAMES.items()],
+        required=False, initial="M",
+    )
     date = forms.DateField(
         label="Date",
         input_formats=["%Y-%m-%d"],
@@ -30,7 +33,10 @@ class CampusScheduleForm(forms.Form):
 
 
 class PartySizeForm(forms.Form):
-    party_size = forms.IntegerField(label="Number of people", min_value=1, max_value=6)
+    party_size = forms.IntegerField(
+        label="Party size", min_value=1, max_value=6,
+        widget=forms.Select(choices=[(size, f"{size} {'person' if size == 1 else 'people'}") for size in range(1, 7)]),
+    )
 
     def __init__(self, data=None, *args, **kwargs):
         self.legacy_party_size = None
@@ -52,7 +58,14 @@ class PartySizeForm(forms.Form):
 
 
 class RoomSearchForm(CampusScheduleForm, PartySizeForm):
-    pass
+    field_order = ["campus", "date", "party_size", "start_hour"]
+    start_hour = forms.TypedChoiceField(
+        label="Start time", required=False, coerce=int, empty_value=None,
+        choices=[("", "All day")] + [
+            (hour, f"{hour % 12 or 12}:00 {'AM' if hour < 12 else 'PM'}")
+            for hour in range(FIRST_SLOT_HOUR, CLOSING_HOUR)
+        ],
+    )
 
 
 class RoomForm(forms.ModelForm):

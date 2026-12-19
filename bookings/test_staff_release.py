@@ -71,17 +71,16 @@ class StaffReleaseTests(TestCase):
             "rooms.views.Now", return_value=Value(self.grace_end, output_field=DateTimeField()),
         ):
             response = self.client.get(reverse("rooms:staff-schedule"), self.filters)
-
-        self.assertContains(response, "<h3>ML-08 &middot; Library</h3>", html=True)
-        self.assertContains(response, "<h3>ML-09 &middot; Level 2</h3>", html=True)
-        for booking, code, location in ((self.booking, "ML-08", "Library"), (other, "ML-09", "Level 2")):
-            url = reverse("bookings:staff-release", args=[booking.pk])
-            self.assertContains(
-                response,
-                f'<a href="{url}" aria-label="Review overdue reservation for {code}, '
-                f'{location}, 10:00 AM {self.start.tzname()}">Review overdue reservation</a>',
-                html=True,
-            )
+            self.assertEqual(response.context["overdue_count"], 2)
+            for booking, code, location in ((self.booking, "ML-08", "Library"), (other, "ML-09", "Level 2")):
+                self.assertContains(response, f'aria-label="Open {code} no-show"')
+                log = self.client.get(reverse("rooms:staff-schedule"), {
+                    **self.filters, "category": "squad", "room": code,
+                })
+                url = reverse("bookings:staff-release", args=[booking.pk])
+                self.assertContains(log, f"{code} booking log")
+                self.assertContains(log, f'href="{url}"')
+                self.assertContains(log, f'aria-label="Review overdue reservation for {code}, {location}, 10:00 AM {self.start.tzname()}"')
 
     def test_successful_student_check_in_prevents_later_staff_release(self):
         owner = Client()

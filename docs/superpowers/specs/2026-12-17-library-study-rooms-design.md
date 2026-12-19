@@ -26,9 +26,9 @@ The room number ranges by type are proposed assignments. The room code identifie
 
 ## Screens
 
-Students choose campus, date and number of people. Search shows eligible rooms and slots with the code, type, capacity, time and status. If a Squad slot is offered to a small party, explain that every Pod is booked for that time. My bookings shows the party size, check-in deadline, and original end. After check-in, display time remaining and show **Booking ended** at the end. Static local timestamps remain visible if scripting is disabled.
+Nur subsequently selected Time Finder. Students choose campus, date, number of people and optionally a start time. Search displays category, capacity, start and end times, and available or claimable counts. Students select a category and time and confirm. The server assigns an eligible physical room transactionally and reveals its room number only after success. Browser and JSON availability omit physical room and slot identifiers. If a Squad slot is offered to a small party, explain that every Pod is booked for that time. My bookings separates current and upcoming reservations from history and shows party size, check-in deadline, and original end. After check-in, display time remaining and show **Booking ended** at the end. Static local timestamps remain visible if scripting is disabled.
 
-Staff choose a campus on the schedule and use the existing slot and no-show actions. They can update room display details. The seeded library codes, categories and capacity rules define the fixed roster. The final visual styling can use the selected MIT-inspired prototype when the user chooses one.
+Staff choose a campus and date, review daily status totals and the overdue queue, and select a category and physical room for its booking log. They can update room display details and use the existing slot and no-show actions. The seeded library codes, categories and capacity rules define the fixed roster. The approved Time Finder visual direction is compact, responsive, crimson-accented and image-free.
 
 ## Global constraints
 

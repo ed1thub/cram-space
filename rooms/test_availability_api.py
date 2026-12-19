@@ -75,44 +75,40 @@ class AvailabilityAPITests(TestCase):
 
         self.assertEqual(api.status_code, 200)
         slots = api.json()["slots"]
-        results = [(slot["id"], slot["availability"]) for slot in slots]
+        results = [(row["starts_at"], next(label for label, count in row["counts"].items() if count)) for row in slots]
         self.assertEqual(results, [
-            (released.pk, "Unavailable"),
-            (checked_in.pk, "Taken"),
-            (started.pk, "Unavailable"),
-            (available.pk, "Available"),
-            (blocked.pk, "Blocked"),
-            (reserved.pk, "Taken"),
-            (cancelled.pk, "Available"),
+            (released.starts_at.isoformat(), "Unavailable"),
+            (checked_in.starts_at.isoformat(), "Taken"),
+            (started.starts_at.isoformat(), "Unavailable"),
+            (available.starts_at.isoformat(), "Available"),
+            (blocked.starts_at.isoformat(), "Blocked"),
+            (reserved.starts_at.isoformat(), "Taken"),
+            (cancelled.starts_at.isoformat(), "Available"),
         ])
         self.assertEqual(
             results,
-            [(slot.pk, slot.availability) for slot in browser.context["slots"]],
+            [(slot.starts_at.astimezone(MELBOURNE).isoformat(), slot.availability) for slot in browser.context["slots"]],
         )
         self.assertEqual(
             slots[3],
             {
-                "id": available.pk,
-                "room": {
-                    "id": self.room.pk,
-                    "name": "Quiet room",
-                    "location": "Level 1",
-                    "capacity": 6,
-                },
+                "room_type": "max",
+                "capacity": 6,
                 "starts_at": available.starts_at.isoformat(),
                 "ends_at": available.ends_at.isoformat(),
-                "availability": "Available",
+                "counts": {"Available": 1, "Available to claim": 0, "Blocked": 0, "Taken": 0, "Unavailable": 0},
+                "reserve_count": 1,
+                "claim_count": 0,
                 "eligible_actions": ["reserve"],
             },
         )
         for slot in slots:
             self.assertEqual(set(slot), set(slots[3]))
-            self.assertEqual(set(slot["room"]), set(slots[3]["room"]))
             self.assertEqual(
                 slot["eligible_actions"],
-                ["reserve"] if slot["availability"] == "Available" else [],
+                ["reserve"] if slot["reserve_count"] else [],
             )
-        for value in (self.holder.username, self.holder.first_name, self.holder.last_name):
+        for value in (self.holder.username, self.holder.first_name, self.holder.last_name, self.room.name, self.room.library_code, self.room.location):
             self.assertNotContains(api, value)
             self.assertNotContains(browser, value)
 
@@ -138,7 +134,7 @@ class AvailabilityAPITests(TestCase):
                     })
                     self.assertEqual(response.status_code, 200)
                     results = response.json()["slots"]
-                    self.assertEqual([slot["id"] for slot in results], [first.pk, last.pk])
+                    self.assertEqual(len(results), 2)
                     self.assertEqual(results[0]["starts_at"], f"{day}T09:00:00{offset}")
                     self.assertEqual(results[1]["ends_at"], f"{day}T18:00:00{offset}")
 

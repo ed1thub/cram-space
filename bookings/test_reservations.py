@@ -43,7 +43,9 @@ class ReservationTests(TestCase):
 
     def test_student_books_from_search_and_sees_owned_reserved_booking(self):
         results = self.client.get(self.search, self.filters)
-        self.assertContains(results, f'action="{self.reserve}"')
+        self.assertContains(results, f'action="{reverse("bookings:confirm-type")}"')
+        self.assertNotContains(results, self.room.library_code)
+        self.assertNotContains(results, f'action="{self.reserve}"')
 
         response = self.client.post(self.reserve, {"student_id": self.other.pk, "party_size": 6})
         booking = Booking.objects.get()
@@ -75,7 +77,7 @@ class ReservationTests(TestCase):
         other.force_login(self.other)
         self.assertEqual(other.post(cancel).status_code, 404)
         self.assertEqual(other.get(detail).status_code, 404)
-        self.assertContains(other.get(self.search, self.filters), "Taken")
+        self.assertNotContains(other.get(self.search, self.filters), f'action="{reverse("bookings:confirm-type")}"')
         api = reverse("availability-api")
         self.assertEqual(other.get(api, self.filters).json()["slots"][0]["eligible_actions"], [])
 
@@ -84,7 +86,7 @@ class ReservationTests(TestCase):
         self.assertEqual(original.status, Booking.Status.CANCELLED)
         self.assertIsNotNone(original.cancelled_at)
         self.assertContains(self.client.get(reverse("bookings:history")), "Cancelled")
-        self.assertContains(other.get(self.search, self.filters), f'action="{self.reserve}"')
+        self.assertContains(other.get(self.search, self.filters), f'action="{reverse("bookings:confirm-type")}"')
         self.assertEqual(other.get(api, self.filters).json()["slots"][0]["eligible_actions"], ["reserve"])
 
         self.assertEqual(other.post(self.reserve, {"party_size": 6}).status_code, 302)

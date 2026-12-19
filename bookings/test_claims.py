@@ -86,16 +86,19 @@ class RemainingTimeClaimTests(TestCase):
         self.staff_release()
         with patch("rooms.availability.now", return_value=self.claim_at):
             browser = self.client.get(self.search_url, self.filters)
-            self.assertContains(browser, f'action="{self.claim_url}"')
+            self.assertContains(browser, f'action="{reverse("bookings:confirm-type")}"')
             self.assertContains(browser, 'name="party_size" value="4"')
-            self.assertContains(browser, "Claim the remaining time until 11:00 AM")
+            self.assertContains(browser, 'name="action" value="claim"')
+            self.assertNotContains(browser, self.slot.room.library_code)
             slot, = self.client.get(self.json_url, self.filters).json()["slots"]
             self.assertEqual(slot["eligible_actions"], ["claim"])
-            self.assertEqual(set(slot), {"id", "room", "starts_at", "ends_at", "availability", "eligible_actions"})
+            self.assertEqual(slot["claim_count"], 1)
+            self.assertNotIn("id", slot)
+            self.assertNotIn("room", slot)
             self.assertNotContains(self.client.get(self.search_url, self.filters), self.original.username)
 
             self.client.force_login(self.original)
-            self.assertNotContains(self.client.get(self.search_url, self.filters), f'action="{self.claim_url}"')
+            self.assertNotContains(self.client.get(self.search_url, self.filters), f'action="{reverse("bookings:confirm-type")}"')
             slot, = self.client.get(self.json_url, self.filters).json()["slots"]
             self.assertEqual(slot["eligible_actions"], [])
         self.assertEqual(self.post_claim().status_code, 409)
@@ -137,7 +140,7 @@ class RemainingTimeClaimTests(TestCase):
         self.assertEqual(rejected.context["search_url"], reverse("rooms:search", query=self.filters))
         with patch("rooms.availability.now", return_value=self.claim_at):
             slot, = second.get(self.json_url, self.filters).json()["slots"]
-        self.assertEqual((slot["availability"], slot["eligible_actions"]), ("Taken", []))
+        self.assertEqual((slot["counts"]["Taken"], slot["eligible_actions"]), (1, []))
         self.assertEqual(Booking.objects.active().filter(slot=self.slot).count(), 1)
         self.assertEqual(ReleaseEvent.objects.count(), 1)
 

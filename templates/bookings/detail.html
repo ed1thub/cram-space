@@ -1,58 +1,56 @@
+{% extends "base.html" %}
 {% load slot_times static tz %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Booking details | Cram Space</title>
-    <link rel="stylesheet" href="{% static 'bookings/workflow.css' %}">
-</head>
-<body class="booking-page">
-    <main>
-        <p><a href="{% url 'bookings:history' %}">My bookings</a></p>
-        <h1>{{ booking.slot.room.display_name }}</h1>
-        <p>{{ booking.slot.room.location }}{% if booking.slot.room.library_type %} · {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>
-        {% if booking.party_size %}<p>Party size: {{ booking.party_size }}</p>{% endif %}
-        {% timezone booking.slot.room.library_timezone_name %}
-        <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
-        {% if error %}
-            <p role="alert">{{ error }}</p>
-        {% endif %}
-        <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
-        {% if booking.checked_in_at %}
-            <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.
-                Your booking ends at {{ booking.slot.ends_at|slot_time }}.</p>
-        {% endif %}
-        {% if booking.status == 'checked_in' and server_now %}
-            <div data-booking-end="{{ booking.slot.ends_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}">
-                <p data-booking-time hidden></p>
-                <div data-booking-end-status role="status">{% if booking.slot.ends_at <= server_now %}Booking ended{% endif %}</div>
-            </div>
-            <script src="{% static 'bookings/countdown.js' %}" defer></script>
-        {% endif %}
-        {% if check_in_deadline %}
-            {% if can_cancel %}
-                <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
-                <p><a href="{% url 'bookings:detail' booking.id %}">Refresh booking status</a> when the slot starts.</p>
-            {% elif can_check_in %}
-                <p>Check-in is open. Check in before {{ check_in_deadline|slot_time }}.</p>
-            {% else %}
-                <p>Check-in closed at {{ check_in_deadline|slot_time }}.</p>
-            {% endif %}
-        {% endif %}
+{% block title %}Booking details{% endblock %}
+{% block content %}
+<section class="panel">
+    <a class="back-link" href="{% url 'bookings:history' %}">My bookings</a>
+    <h1>Booking details</h1>
+    {% for message in messages %}
+        <p class="notice" role="status">{{ message }}</p>
+    {% endfor %}
+    <p class="assigned-room">{{ booking.slot.room.display_name }}</p>
+    <p>{{ booking.slot.room.location }}{% if booking.slot.room.library_type %} · {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>
+    {% if booking.party_size %}<p>Party size: {{ booking.party_size }}</p>{% endif %}
+    {% timezone booking.slot.room.library_timezone_name %}
+    <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
+    {% if error %}
+        <p role="alert">{{ error }}</p>
+    {% endif %}
+    <p class="booking-status"><strong class="availability" data-status="{{ booking.status }}">{{ booking.get_status_display }}</strong></p>
+    {% if booking.checked_in_at %}
+        <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.
+            Your booking ends at {{ booking.slot.ends_at|slot_time }}.</p>
+    {% endif %}
+    {% if booking.status == 'checked_in' and server_now %}
+        <div data-booking-end="{{ booking.slot.ends_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}">
+            <p class="countdown" data-booking-time hidden></p>
+            <progress class="booking-progress" data-booking-progress hidden max="3600" aria-label="Remaining room time"></progress>
+            <div data-booking-end-status role="status">{% if booking.slot.ends_at <= server_now %}Booking ended{% endif %}</div>
+        </div>
+        <script src="{% static 'bookings/countdown.js' %}" defer></script>
+    {% endif %}
+    {% if check_in_deadline %}
         {% if can_cancel %}
-            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
-                {% csrf_token %}
-                <button class="secondary-action" type="submit">Cancel booking</button>
-            </form>
+            <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
+            <p><a href="{% url 'bookings:detail' booking.id %}">Refresh booking status</a> when the slot starts.</p>
+        {% elif can_check_in %}
+            <p>Check-in is open. Check in before {{ check_in_deadline|slot_time }}.</p>
+        {% else %}
+            <p>Check-in closed at {{ check_in_deadline|slot_time }}.</p>
         {% endif %}
-        {% if can_check_in %}
-            <form method="post" action="{% url 'bookings:check-in' booking.id %}">
-                {% csrf_token %}
-                <button type="submit">Check in</button>
-            </form>
-        {% endif %}
-        {% endtimezone %}
-    </main>
-</body>
-</html>
+    {% endif %}
+    {% if can_cancel %}
+        <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+            {% csrf_token %}
+            <button class="btn secondary" type="submit">Cancel booking</button>
+        </form>
+    {% endif %}
+    {% if can_check_in %}
+        <form method="post" action="{% url 'bookings:check-in' booking.id %}">
+            {% csrf_token %}
+            <button class="btn" type="submit">Check in</button>
+        </form>
+    {% endif %}
+    {% endtimezone %}
+</section>
+{% endblock %}

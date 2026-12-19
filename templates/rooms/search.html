@@ -1,69 +1,90 @@
+{% extends 'base.html' %}
 {% load slot_times tz %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Find a room | Cram Space</title>
-</head>
-<body>
-    <header>
-        <p><a href="{% url 'student_dashboard' %}">Student Dashboard</a></p>
-        <h1>Find a study room</h1>
-    </header>
-
-    <main>
-        <form method="get" action="{% url 'rooms:search' %}">
-            {{ form.as_p }}
-            <button type="submit">Search</button>
-        </form>
-
+{% block title %}Find a study room{% endblock %}
+{% block content %}
+<div class="search-view">
+    <aside class="quick-sidebar">
+        <section class="search-heading">
+            <h1>Find a time to study</h1>
+            <p>Choose a library, date and party size. Your room number appears after you confirm.</p>
+        </section>
+        <section class="search-panel" aria-label="Search study rooms">
+            <form class="filters" method="get" action="{% url 'rooms:search' %}">
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                    <div class="field{% if field.name == 'start_hour' %} filter-time{% endif %}">
+                        {{ field.label_tag }}{{ field }}{{ field.errors }}
+                    </div>
+                {% endfor %}
+                <button class="btn" type="submit">Search rooms</button>
+            </form>
+        </section>
+        <details class="guide">
+            <summary>Booking rules</summary>
+            <p>Each library has 7 Pods, 8 Squads and 5 Max rooms. One-hour slots run from 9:00 AM to 6:00 PM local. The final regular booking begins at 5:00 PM.</p>
+            <p>Parties of 1–2 can choose a Squad only when all seven Pods are booked for that same time at the library. A blocked Pod does not count. Parties of 3–4 can also book Max.</p>
+            <p>Check in during the first 15 minutes. If staff release a no-show, you can claim the remaining time and check in immediately.</p>
+        </details>
+    </aside>
+    <section class="student-results" aria-labelledby="results-title">
+        <div class="section-heading">
+            <div>
+                <h2 id="results-title">{% if form.cleaned_data.start_hour != None %}Available room types{% else %}Available times{% endif %}</h2>
+                {% if slots != None %}<p>{{ campus_name }} Library, {{ form.cleaned_data.date|date:'D, j M Y' }}, {{ form.cleaned_data.party_size }} {{ form.cleaned_data.party_size|pluralize:'person,people' }}</p>{% endif %}
+            </div>
+            {% if slots != None %}<strong class="result-count">{{ windows|length }} time{{ windows|length|pluralize }}, {{ type_count }} type{{ type_count|pluralize }} with openings</strong>{% endif %}
+        </div>
         {% if slots != None %}
-            <h2>Matching room slots</h2>
-            {% regroup slots by room as room_groups %}
-            {% for group in room_groups %}
-                <section>
-                    <h3>{{ group.grouper.display_name }}</h3>
-                    <p>{{ group.grouper.location }}{% if group.grouper.library_type %} · {{ group.grouper.library_type|capfirst }}{% endif %} · Capacity {{ group.grouper.capacity }}</p>
-                    {% timezone group.grouper.library_timezone_name %}
-                    <ul>
-                        {% for slot in group.list %}
-                            <li>
-                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ slot.starts_at|slot_time }}</time>
-                                –
-                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
-                                · {{ slot.availability }}
-                                {% if slot.availability == available_status or slot.availability == claimable_status %}
-                                    {% if slot.room.library_type == 'squad' and form.cleaned_data.party_size <= 2 %}
-                                        <p>All seven Pods at this campus are booked for this time. Your group can book this Squad slot.</p>
-                                    {% endif %}
-                                {% endif %}
-                                {% if slot.availability == available_status %}
-                                    <form method="post" action="{% url 'bookings:reserve' slot.pk %}">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="party_size" value="{{ form.cleaned_data.party_size }}">
-                                        <button type="submit" aria-label="Book {{ slot.room.display_name }}, {{ slot.room.location }}, at {{ slot.starts_at|slot_time }}">Book</button>
-                                    </form>
-                                {% elif slot.availability == claimable_status %}
-                                    <form method="post" action="{% url 'bookings:claim' slot.pk %}">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="party_size" value="{{ form.cleaned_data.party_size }}">
-                                        <p>Claim the remaining time until {{ slot.ends_at|slot_time }}.</p>
-                                        <button type="submit"
-                                                aria-label="Book and check in to {{ slot.room.display_name }}, {{ slot.room.location }}, until {{ slot.ends_at|slot_time }}">Book and check in</button>
-                                    </form>
-                                {% endif %}
-                            </li>
-                        {% endfor %}
-                    </ul>
-                    {% endtimezone %}
-                </section>
-            {% empty %}
-                <p>No matching rooms with slots on this date.</p>
-            {% endfor %}
+            {% if windows %}
+                {% timezone campus_timezone %}
+                <div class="time-agenda">
+                    {% for window in windows %}
+                        <details class="agenda-slot time-window"{% if forloop.first %} open{% endif %}>
+                            <summary>
+                                <span class="agenda-time"><strong>{{ window.starts_at|slot_time }}–{{ window.ends_at|slot_time }}</strong></span>
+                                <span class="agenda-breakdown">
+                                    {% for category in window.categories %}
+                                        <span class="time-type">{{ category.room_type|capfirst }} <strong>{{ category.reserve_count|add:category.claim_count }}</strong></span>
+                                    {% endfor %}
+                                </span>
+                                <span class="agenda-total">{{ window.count }} available</span>
+                            </summary>
+                            <div class="offer-list">
+                                {% for category in window.categories %}
+                                    <article class="offer">
+                                        <div class="offer-info">
+                                            <h3>{{ category.room_type|capfirst }}</h3>
+                                            <p class="offer-size">{% if category.room_type == 'pod' %}1–2 people{% elif category.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}1–2 people (Pod fallback){% elif category.room_type == 'squad' %}3–4 people{% else %}3–6 people{% endif %}</p>
+                                            <p class="offer-description">{% if category.room_type == 'pod' %}Solo study, online calls and one-to-one sessions.{% elif category.room_type == 'squad' %}Work through an assignment or project together.{% else %}Space for a larger project or exam study group.{% endif %}</p>
+                                            {% if category.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}
+                                                <p class="offer-note">All seven Pods at this library are booked for this time. Your group can book a Squad.</p>
+                                            {% endif %}
+                                        </div>
+                                        {% if category.reserve_count %}
+                                            <div class="offer-action">
+                                                <span class="offer-count"><strong>{{ category.reserve_count }}</strong> room{{ category.reserve_count|pluralize }} available</span>
+                                                {% include 'rooms/offer_action.html' with action='reserve' text='Book' %}
+                                            </div>
+                                        {% endif %}
+                                        {% if category.claim_count %}
+                                            <div class="offer-action">
+                                                <span class="offer-count"><strong>{{ category.claim_count }}</strong> room{{ category.claim_count|pluralize }} available to claim</span>
+                                                {% include 'rooms/offer_action.html' with action='claim' text='Claim' %}
+                                            </div>
+                                        {% endif %}
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endfor %}
+                </div>
+                {% endtimezone %}
+            {% else %}
+                <div class="empty"><h3>No available rooms for this search</h3><p>Try another time, library or party size.</p></div>
+            {% endif %}
         {% elif not form.is_bound %}
-            <p>Choose a campus, date and party size to see room slots.</p>
+            <div class="empty"><p>Choose a campus, date and party size to see room slots.</p></div>
         {% endif %}
-    </main>
-</body>
-</html>
+    </section>
+</div>
+{% endblock %}

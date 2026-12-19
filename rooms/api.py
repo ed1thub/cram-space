@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from accounts.roles import is_student
 
-from .availability import AVAILABLE, CLAIMABLE, search_slots
+from .availability import search_slots, summarize_availability
 from .forms import RoomSearchForm
 from .library_policy import library_timezone
 
@@ -22,25 +22,15 @@ class StudentOnly(BasePermission):
         return is_student(request.user)
 
 
-class RoomSummarySerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    name = serializers.CharField()
-    location = serializers.CharField()
-    capacity = serializers.IntegerField()
-
-
 class SlotAvailabilitySerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    room = RoomSummarySerializer()
     starts_at = serializers.DateTimeField()
     ends_at = serializers.DateTimeField()
-    availability = serializers.CharField()
-    eligible_actions = serializers.SerializerMethodField()
-
-    def get_eligible_actions(self, slot):
-        if slot.availability == CLAIMABLE:
-            return ["claim"]
-        return ["reserve"] if slot.availability == AVAILABLE else []
+    room_type = serializers.CharField()
+    capacity = serializers.IntegerField()
+    counts = serializers.DictField(child=serializers.IntegerField())
+    reserve_count = serializers.IntegerField()
+    claim_count = serializers.IntegerField()
+    eligible_actions = serializers.ListField(child=serializers.CharField())
 
 
 @method_decorator(never_cache, name="dispatch")
@@ -58,5 +48,6 @@ class AvailabilityView(APIView):
             )
 
         slots = search_slots(**form.cleaned_data, student=request.user)
+        summary = summarize_availability(slots, form.cleaned_data["campus"])
         with timezone.override(library_timezone(form.cleaned_data["campus"])):
-            return Response({"slots": SlotAvailabilitySerializer(slots, many=True).data})
+            return Response({"slots": SlotAvailabilitySerializer(summary, many=True).data})

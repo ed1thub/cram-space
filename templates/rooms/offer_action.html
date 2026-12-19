@@ -1,0 +1,10 @@
+{% load slot_times %}
+<form method="get" action="{% url 'bookings:confirm-type' %}">
+    <input type="hidden" name="campus" value="{{ form.cleaned_data.campus }}">
+    <input type="hidden" name="date" value="{{ form.cleaned_data.date|date:'Y-m-d' }}">
+    <input type="hidden" name="start_hour" value="{{ window.starts_at|date:'G' }}">
+    <input type="hidden" name="room_type" value="{{ category.room_type }}">
+    <input type="hidden" name="party_size" value="{{ form.cleaned_data.party_size }}">
+    <input type="hidden" name="action" value="{{ action }}">
+    <button class="btn" type="submit" aria-label="{{ text }} {{ category.room_type|capfirst }} at {{ window.starts_at|slot_time }}">{{ text }} {{ category.room_type|capfirst }}</button>
+</form>

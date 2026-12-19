@@ -1,5 +1,17 @@
 from django import forms
 
+from rooms.forms import RoomSearchForm
+from rooms.library_policy import CLOSING_HOUR, FIRST_SLOT_HOUR, ROOM_CAPACITIES
+
+
+class RoomTypeBookingForm(RoomSearchForm):
+    start_hour = forms.TypedChoiceField(
+        choices=[(hour, str(hour)) for hour in range(FIRST_SLOT_HOUR, CLOSING_HOUR)],
+        coerce=int,
+    )
+    room_type = forms.ChoiceField(choices=[(kind, kind.title()) for kind in ROOM_CAPACITIES])
+    action = forms.ChoiceField(choices=[("reserve", "Reserve"), ("claim", "Claim")])
+
 
 class ReleaseBookingForm(forms.Form):
     vacancy_confirmed = forms.BooleanField(label="Confirm the room is vacant")

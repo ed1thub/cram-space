@@ -1,28 +1,18 @@
-{% load slot_times static tz %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Slot unavailable | Cram Space</title>
-    <link rel="stylesheet" href="{% static 'bookings/workflow.css' %}">
-</head>
-<body class="booking-page">
-    <main>
-        {% if input_error %}
-            <h1>Check your party size</h1>
-            <p role="alert">Choose a party size from 1 to 6 before booking a room.</p>
-        {% else %}
-            <h1>This slot is no longer available</h1>
-        {% endif %}
-        <p>{{ slot.room.display_name }} · {{ slot.room.location }}</p>
-        {% timezone slot.room.library_timezone_name %}
-        <p>{{ slot.starts_at|slot_time:"date" }} to {{ slot.ends_at|slot_time }}</p>
-        {% endtimezone %}
-        {% if claim %}
-            <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
-        {% endif %}
-        <p><a href="{{ search_url }}">Check room availability</a></p>
-    </main>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}Slot unavailable{% endblock %}
+{% block content %}
+<section class="panel">
+    {% if input_error %}
+        <h1>Check your booking details</h1>
+        <p role="alert">Choose a valid library, date, time, room type and party size from 1 to 6 before booking a room.</p>
+        {% if form.errors %}{{ form.errors }}{% endif %}
+    {% else %}
+        <h1>This slot is no longer available</h1>
+        <p role="alert">The room-type availability may have changed since your search.</p>
+    {% endif %}
+    {% if claim %}
+        <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
+    {% endif %}
+    <div class="form-actions"><a class="btn" href="{{ search_url }}">Check room availability</a></div>
+</section>
+{% endblock %}

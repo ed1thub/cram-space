@@ -1,44 +1,32 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-    <title>{{ title }} | Cram Space</title>
-    <link rel="stylesheet"
-          href="{% static 'staff/staff.css' %}">
-</head>
+{% extends "base.html" %}
+{% load slot_times static tz %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="panel">
+    <nav class="back-link" aria-label="Page navigation">
+        <a href="{{ back_url }}">
+            Staff Schedule
+        </a>
+    </nav>
 
-<body class="staff-page">
-    <main class="compact-panel">
+    <header>
+        <h1>{{ title }}</h1>
+        <p>Enter the required details below.</p>
+    </header>
 
-        <nav aria-label="Page navigation">
-            <a href="{% url 'rooms:staff-schedule' %}">
-                &larr; Staff Schedule
+    <form method="post" class="field-form">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <div class="form-actions">
+            <button class="btn" type="submit">{{ submit }}</button>
+
+            <a class="btn secondary"
+               href="{{ back_url }}">
+                Cancel
             </a>
-        </nav>
-
-        <header>
-            <h1>{{ title }}</h1>
-            <p>Enter the required details below.</p>
-        </header>
-
-        <form method="post" class="staff-form">
-            {% csrf_token %}
-
-            {{ form.as_p }}
-
-            <div class="form-actions">
-                <button type="submit">{{ submit }}</button>
-
-                <a class="button-link secondary-button"
-                   href="{% url 'rooms:staff-schedule' %}">
-                    Cancel
-                </a>
-            </div>
-        </form>
-
-    </main>
-</body>
-</html>
+        </div>
+    </form>
+</section>
+{% endblock %}
