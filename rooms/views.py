@@ -18,7 +18,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from accounts.roles import STAFF, is_student, role_required
 from bookings.models import CHECK_IN_WINDOW, Booking, release_eligibility
 
-from .availability import library_slots, search_slots, summarize_availability, with_availability
+from .availability import library_slots, search_slots, summarize_availability
 from .forms import CampusScheduleForm, RoomForm, RoomSearchForm, SlotCreateForm
 from .library_policy import CAMPUS_NAMES, ROOM_CAPACITIES, is_library_slot, library_codes, library_day_bounds, library_timezone
 from .models import Room, Slot
@@ -196,14 +196,21 @@ def staff_room_form(request, room_id=None):
     day = requested_schedule_day(request, campus)
     form = RoomForm(request.POST if request.method == "POST" else None, instance=room)
     if form.is_valid():
-        saved = form.save()
-        messages.success(request, "Room added." if room is None else "Room updated.")
-        if day is not None:
-            return redirect(room_schedule_url(saved, day))
-        campus = saved.library_campus or "M"
-        return redirect(reverse("rooms:staff-schedule", query={
-            "date": localdate(timezone=library_timezone(campus)), "campus": campus,
-        }))
+        try:
+            with transaction.atomic():
+                saved = form.save()
+        except IntegrityError:
+            if room is not None or not Room.objects.filter(library_code=form.cleaned_data["library_code"]).exists():
+                raise
+            form.add_error("library_code", "This library room code is already registered.")
+        else:
+            messages.success(request, "Room added." if room is None else "Room updated.")
+            if day is not None:
+                return redirect(room_schedule_url(saved, day))
+            campus = saved.library_campus or "M"
+            return redirect(reverse("rooms:staff-schedule", query={
+                "date": localdate(timezone=library_timezone(campus)), "campus": campus,
+            }))
 
     return render(request, "rooms/staff_form.html", {
         "form": form, "title": "Add room" if room is None else "Edit room", "submit": "Save room",

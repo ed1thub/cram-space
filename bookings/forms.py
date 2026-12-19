@@ -11,6 +11,7 @@ class RoomTypeBookingForm(RoomSearchForm):
     )
     room_type = forms.ChoiceField(choices=[(kind, kind.title()) for kind in ROOM_CAPACITIES])
     action = forms.ChoiceField(choices=[("reserve", "Reserve"), ("claim", "Claim")])
+    confirmation_token = forms.UUIDField(required=False, widget=forms.HiddenInput)
 
 
 class ReleaseBookingForm(forms.Form):

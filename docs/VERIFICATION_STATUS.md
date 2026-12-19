@@ -15,6 +15,14 @@ The library pilot follows the [approved library specification](superpowers/specs
 | FR-05 staff room and slot management · `rooms` | T-09 verifies timing and active booking protection. T-13 verifies competing block and reservation writes. T-19 verifies room and slot forms and Student availability. | Edit a room and show a Staff block and reopen in Student availability. |
 | FR-06 access · `accounts` and protected routes | T-19 repeats role and ownership checks from T-08 across the integrated workflow. | Sign in under both roles and show a denied Staff action and another Student's booking denial. |
 
+## 19 December Sprint 2 audit fixes
+
+The review of merged `217de39` reproduced three issues: identical confirmation submissions created separate bookings; the same overdue or completed booking was labelled differently in history and detail; and simultaneous registration of a missing room returned HTTP 500 for one staff member. The new regression tests reproduced those failures before the corrections. A new nullable, student-scoped confirmation token in `bookings.0003` prevents a repeated submission from consuming another room. Time-derived presentation labels are shared, including the live countdown completion state. Concurrent duplicate room registration preserves the original room and reports validation on the losing form.
+
+The corrected implementation passed a fresh Docker startup, Django checks, migrations, repeat seeding of 40 rooms and 2,520 slots, and 135 automated tests. File-backed SQLite tests verified the single-room reserve and claim races (HTTP 302 and 409), same-token concurrent submission (two HTTP 302 responses to the same booking), duplicate room registration (HTTP 302 and 200 with one room), and legacy record preservation. A separate contention replay submitted 12 concurrent confirmations for seven Pods and obtained seven HTTP 302 and five HTTP 409 responses, with seven distinct booked slots. Two simultaneous claims returned HTTP 302 and 409 with the release audit intact. The Chrome replay used fictional accounts and the staged 20 December Melbourne date. It passed all six workflows, including two simultaneous submissions of the actual confirmation form, matching overdue labels and live countdown completion, and an integrity check of `ok`. An additional browser pass matched 21 grouped JSON searches and checked student and staff controls at 320, 390 and 1,440 CSS pixels.
+
+Independent T-19 evidence and the team freeze remain separate outstanding items.
+
 ## Time Finder implementation verification
 
 The Time Finder branch starts from merged main `10eeccc`. A freshly built Docker image passed the Django system check, migration-drift check, fresh SQLite migrations, and all 128 Django tests. The fictional seed created 40 rooms and 2,520 hourly slots. No model changes were required for the new flow.

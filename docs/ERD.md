@@ -49,6 +49,7 @@ erDiagram
         int student_id FK
         string status
         int party_size
+        uuid confirmation_token
         datetime created_at
         datetime checked_in_at
         datetime cancelled_at
@@ -78,6 +79,7 @@ erDiagram
 - Reserved and Checked In are active booking statuses.
 - Cancelled and Released bookings must remain in the database for history.
 - Students can only manage their own bookings. New bookings store a party size of 1–6. Legacy bookings may omit it.
+- Each Time Finder confirmation has a unique token for that student. Repeated submissions reuse the original booking. Existing bookings and legacy slot routes can omit the token.
 - Booking and slot-blocking operations must use coordinated transactions.
 
 ### ReleaseEvent
