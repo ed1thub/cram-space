@@ -21,6 +21,7 @@
     {% endtimezone %}
     <form method="post" action="{% url 'bookings:confirm-type' %}">
         {% csrf_token %}
+        <input type="hidden" name="confirmation_token" value="{{ confirmation_token }}">
         <input type="hidden" name="campus" value="{{ booking_request.campus }}">
         <input type="hidden" name="date" value="{{ booking_request.date|date:'Y-m-d' }}">
         <input type="hidden" name="start_hour" value="{{ booking_request.start_hour }}">

@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 from unittest.mock import patch
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import Group, User
@@ -46,8 +47,51 @@ class TypeBookingTests(TestCase):
         self.url = reverse("bookings:confirm-type")
         self.criteria = {
             "campus": "M", "date": self.day.isoformat(), "start_hour": 11,
-            "party_size": 6, "room_type": "max", "action": "reserve",
+            "party_size": 6, "room_type": "max", "action": "reserve", "confirmation_token": uuid4(),
         }
+
+    def test_repeated_confirmation_returns_original_booking_even_after_cancellation(self):
+        first = self.client.post(self.url, self.criteria)
+        self.assertEqual(first.status_code, 302)
+        repeat = self.client.post(self.url, self.criteria)
+        self.assertEqual(repeat.status_code, 302)
+        self.assertEqual(repeat.url, first.url)
+        booking = Booking.objects.get(student=self.student)
+        self.client.post(reverse("bookings:cancel", args=[booking.pk]))
+        repeat = self.client.post(self.url, self.criteria)
+        self.assertEqual(repeat.url, first.url)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, Booking.Status.CANCELLED)
+        self.assertEqual(Booking.objects.count(), 1)
+
+    def test_fresh_confirmation_allows_new_booking_and_tokens_are_owner_scoped(self):
+        preview = self.client.get(self.url, self.criteria)
+        token = preview.context["confirmation_token"]
+        self.assertContains(preview, f'name="confirmation_token" value="{token}"')
+        first = self.client.post(self.url, {**self.criteria, "confirmation_token": token})
+        self.assertEqual(first.status_code, 302)
+        fresh = self.client.get(self.url, self.criteria).context["confirmation_token"]
+        self.assertNotEqual(fresh, token)
+        second = self.client.post(self.url, {**self.criteria, "confirmation_token": fresh})
+        self.assertEqual(second.status_code, 302)
+        self.assertNotEqual(first.url, second.url)
+        self.assertEqual(Booking.objects.active().for_student(self.student).count(), 2)
+        booking = Booking.objects.get(student=self.student, confirmation_token=fresh)
+        self.client.post(reverse("bookings:cancel", args=[booking.pk]))
+        self.client.force_login(self.other)
+        third = self.client.post(self.url, {**self.criteria, "confirmation_token": token})
+        self.assertEqual(third.status_code, 302)
+        self.assertNotEqual(third.url, first.url)
+        self.assertEqual(Booking.objects.filter(student=self.other).count(), 1)
+
+    def test_confirmation_requires_valid_token(self):
+        for token in (None, "not-a-uuid"):
+            with self.subTest(token=token):
+                criteria = {key: value for key, value in self.criteria.items() if key != "confirmation_token"}
+                if token is not None:
+                    criteria["confirmation_token"] = token
+                self.assertEqual(self.client.post(self.url, criteria).status_code, 400)
+        self.assertFalse(Booking.objects.exists())
 
     def test_confirmation_does_not_expose_room_id_and_assigns_on_post(self):
         preview = self.client.get(self.url, self.criteria)
@@ -122,7 +166,10 @@ class TypeBookingTests(TestCase):
             "django.db.models.fields.timezone.now", return_value=claim_time,
         ):
             response = self.client.post(self.url, criteria)
+            repeat = self.client.post(self.url, criteria)
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(repeat.status_code, 302)
+        self.assertEqual(repeat.url, response.url)
         booking = Booking.objects.get(student=self.student)
         self.assertEqual(booking.status, Booking.Status.CHECKED_IN)
         self.assertEqual(booking.slot_id, slot.pk)

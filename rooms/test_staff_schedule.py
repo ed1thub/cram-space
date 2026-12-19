@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from bookings.models import Booking, ReleaseEvent
 
+from .forms import RoomForm
 from .models import Room, Slot
 
 
@@ -85,6 +86,23 @@ class StaffScheduleTests(TestCase):
         })
         self.room.refresh_from_db()
         self.assertEqual((self.room.library_code, self.room.capacity), ("ML-08", 4))
+
+    def test_room_creation_handles_a_unique_constraint_conflict(self):
+        original_validate = RoomForm.is_valid
+
+        def validate(form):
+            valid = original_validate(form)
+            if valid:
+                Room.objects.create(library_code="ML-16", name="Already registered", location="Library", capacity=6)
+            return valid
+
+        with patch.object(RoomForm, "is_valid", validate):
+            response = self.client.post(self.room_add_url, {
+                "name": "Project room", "location": "Library", "library_code": "ML-16",
+            })
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(response.context["form"], "library_code", "This library room code is already registered.")
+        self.assertEqual(Room.objects.get(library_code="ML-16").name, "Already registered")
 
     def test_slot_creation_enforces_hourly_grid_and_rejects_overlap(self):
         start = timezone.localtime(self.slot.starts_at + timedelta(hours=1))

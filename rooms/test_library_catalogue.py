@@ -115,6 +115,9 @@ class LibraryCatalogueMigrationTests(TransactionTestCase):
             booking = old_apps.get_model("bookings", "Booking").objects.create(
                 slot_id=slot.pk, student_id=student.pk, status="released",
             )
+            later_booking = old_apps.get_model("bookings", "Booking").objects.create(
+                slot_id=slot.pk, student_id=student.pk, status="reserved",
+            )
             release = old_apps.get_model("bookings", "ReleaseEvent").objects.create(
                 booking_id=booking.pk, released_by_id=staff.pk, reason="Original audit",
             )
@@ -129,6 +132,10 @@ class LibraryCatalogueMigrationTests(TransactionTestCase):
             self.assertEqual((saved_slot.starts_at, saved_slot.ends_at), (slot.starts_at, slot.ends_at))
             self.assertEqual((saved_booking.slot_id, saved_booking.student_id), (slot.pk, student.pk))
             self.assertEqual(saved_booking.status, "released")
+            self.assertIsNone(saved_booking.confirmation_token)
+            saved_later_booking = Booking.objects.get(pk=later_booking.pk)
+            self.assertEqual(saved_later_booking.status, "reserved")
+            self.assertIsNone(saved_later_booking.confirmation_token)
             self.assertEqual((saved_release.booking_id, saved_release.released_by_id), (booking.pk, staff.pk))
             self.assertEqual(saved_release.reason, "Original audit")
         finally:

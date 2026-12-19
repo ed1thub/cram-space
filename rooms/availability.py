@@ -5,7 +5,7 @@ from django.utils.timezone import now
 
 from bookings.models import CHECK_IN_WINDOW, Booking, ReleaseEvent
 
-from .library_policy import ROOM_CAPACITIES, is_library_slot, library_codes, library_day_bounds, library_timezone
+from .library_policy import ROOM_CAPACITIES, library_codes, library_day_bounds, library_timezone
 from .models import Slot
 
 
@@ -72,12 +72,6 @@ def slots_for_party(slots, campus, party_size):
     return slots.filter(
         Q(room__library_code__in=pods) | (Q(room__library_code__in=squads) & Exists(booked_pods)),
     )
-
-
-def allows_party(slot, party_size):
-    return is_library_slot(slot) and slots_for_party(
-        Slot.objects.filter(pk=slot.pk), slot.room.library_campus, party_size,
-    ).exists()
 
 
 def search_slots(date, party_size, *, campus="M", student=None, start_hour=None, at=None):

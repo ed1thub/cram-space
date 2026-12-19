@@ -59,8 +59,9 @@ class CheckInTests(TestCase):
                 self.assertEqual(booking.status, Booking.Status.CHECKED_IN)
                 self.assertEqual(booking.checked_in_at, instant)
                 self.assertTrue(timezone.is_aware(booking.checked_in_at))
-                self.assertContains(self.client.get(detail), "Checked In")
-                self.assertContains(self.client.get(reverse("bookings:history")), "Checked In")
+                with patch("bookings.views.now", return_value=instant):
+                    self.assertContains(self.client.get(detail), "Checked In")
+                    self.assertContains(self.client.get(reverse("bookings:history")), "Checked In")
 
     def test_window_rejects_early_and_late_posts(self):
         for elapsed in (timedelta(milliseconds=-1), timedelta(minutes=15), timedelta(hours=1)):
@@ -83,6 +84,21 @@ class CheckInTests(TestCase):
                 self.assertContains(response, message)
                 assertion = self.assertContains if eligible else self.assertNotContains
                 assertion(response, f'action="{self.check_in}"')
+
+    def test_detail_and_history_show_the_same_time_derived_status(self):
+        for status, instant, presentation, label in (
+            (Booking.Status.RESERVED, self.start, "reserved", "Reserved"),
+            (Booking.Status.RESERVED, self.start + timedelta(minutes=15), "overdue", "Overdue"),
+            (Booking.Status.RESERVED, self.start + timedelta(hours=1), "missed", "Missed check-in"),
+            (Booking.Status.CHECKED_IN, self.start + timedelta(minutes=15), "checked_in", "Checked In"),
+            (Booking.Status.CHECKED_IN, self.start + timedelta(hours=1), "completed", "Completed"),
+        ):
+            with self.subTest(status=status, instant=instant), patch("bookings.views.now", return_value=instant):
+                Booking.objects.filter(pk=self.booking.pk).update(status=status)
+                self.assertContains(self.client.get(self.detail), f'data-status="{presentation}">{label}</strong>')
+                self.assertContains(self.client.get(reverse("bookings:history")), f'data-status="{presentation}">{label}</span>')
+                self.booking.refresh_from_db()
+                self.assertEqual(self.booking.status, status)
 
     def test_repeat_preserves_first_timestamp_and_hides_actions(self):
         first = self.start + timedelta(minutes=1)

@@ -54,6 +54,7 @@ class Booking(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     party_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    confirmation_token = models.UUIDField(null=True, blank=True, editable=False)
     checked_in_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
 
@@ -61,6 +62,10 @@ class Booking(models.Model):
         ordering = ["-created_at"]
 
         constraints = [
+            models.UniqueConstraint(
+                fields=["student", "confirmation_token"],
+                name="unique_student_confirmation_token",
+            ),
             models.CheckConstraint(
                 condition=models.Q(party_size__isnull=True) | models.Q(party_size__gte=1, party_size__lte=6),
                 name="booking_party_size_between_1_and_6",

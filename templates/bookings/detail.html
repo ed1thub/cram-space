@@ -16,7 +16,7 @@
     {% if error %}
         <p role="alert">{{ error }}</p>
     {% endif %}
-    <p class="booking-status"><strong class="availability" data-status="{{ booking.status }}">{{ booking.get_status_display }}</strong></p>
+    <p class="booking-status"><strong class="availability" data-status="{{ booking.presentation_state }}">{{ booking.presentation_label }}</strong></p>
     {% if booking.checked_in_at %}
         <p>Check-in recorded at <time datetime="{{ booking.checked_in_at|date:'c' }}">{{ booking.checked_in_at|date:"D j M Y, g:i:s A T" }}</time>.
             Your booking ends at {{ booking.slot.ends_at|slot_time }}.</p>

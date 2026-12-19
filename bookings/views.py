@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 
 from django.contrib import messages
 from django.db import IntegrityError, OperationalError, transaction
@@ -19,6 +20,26 @@ from .forms import ReleaseBookingForm, RoomTypeBookingForm
 from .models import CHECK_IN_WINDOW, Booking, ReleaseEvent, release_eligibility
 
 
+def prepare_booking(booking, current_time):
+    reserved = booking.status == Booking.Status.RESERVED
+    deadline = booking.slot.starts_at + CHECK_IN_WINDOW
+    library_booking = is_library_slot(booking.slot)
+    booking.can_cancel = reserved and current_time < booking.slot.starts_at
+    booking.check_in_deadline = deadline if reserved and library_booking else None
+    booking.can_check_in = (
+        reserved and library_booking and booking.slot.starts_at <= current_time < deadline
+    )
+    booking.presentation_state = booking.status
+    booking.presentation_label = booking.get_status_display()
+    if reserved and library_booking and current_time >= deadline:
+        ended = current_time >= booking.slot.ends_at
+        booking.presentation_state = "missed" if ended else "overdue"
+        booking.presentation_label = "Missed check-in" if ended else "Overdue"
+    elif booking.status == Booking.Status.CHECKED_IN and current_time >= booking.slot.ends_at:
+        booking.presentation_state = "completed"
+        booking.presentation_label = "Completed"
+
+
 @never_cache
 @role_required(STUDENT)
 @require_safe
@@ -28,23 +49,7 @@ def booking_history(request):
     active_bookings = []
     past_bookings = []
     for booking in bookings:
-        reserved = booking.status == Booking.Status.RESERVED
-        booking.can_cancel = reserved and current_time < booking.slot.starts_at
-        deadline = booking.slot.starts_at + CHECK_IN_WINDOW
-        library_booking = is_library_slot(booking.slot)
-        booking.check_in_deadline = deadline if reserved and library_booking else None
-        booking.can_check_in = (
-            reserved and booking.slot.starts_at <= current_time < deadline and library_booking
-        )
-        booking.presentation_state = booking.status
-        booking.presentation_label = booking.get_status_display()
-        if reserved and library_booking and current_time >= deadline:
-            ended = current_time >= booking.slot.ends_at
-            booking.presentation_state = "missed" if ended else "overdue"
-            booking.presentation_label = "Missed check-in" if ended else "Overdue"
-        elif booking.status == Booking.Status.CHECKED_IN and current_time >= booking.slot.ends_at:
-            booking.presentation_state = "completed"
-            booking.presentation_label = "Completed"
+        prepare_booking(booking, current_time)
         active = booking.status in (Booking.Status.RESERVED, Booking.Status.CHECKED_IN)
         if active and current_time < booking.slot.ends_at:
             active_bookings.append(booking)
@@ -71,11 +76,13 @@ def booking_detail(request, booking_id):
 @require_http_methods(["GET", "HEAD", "POST"])
 def confirm_type_booking(request):
     form = RoomTypeBookingForm(request.POST if request.method == "POST" else request.GET)
+    form.fields["confirmation_token"].required = request.method == "POST"
     if not form.is_valid():
         return render_type_unavailable(request, form.cleaned_data, form=form, status=400)
     criteria = form.cleaned_data
+    confirmation_token = criteria.pop("confirmation_token")
     if request.method == "POST":
-        return assign_room(request, criteria)
+        return assign_room(request, criteria, confirmation_token=confirmation_token)
     claim_time = now() if criteria["action"] == "claim" else None
     if not eligible_type_slots(criteria, request.user, claim_time=claim_time).exists():
         return render_type_unavailable(request, criteria)
@@ -87,6 +94,7 @@ def confirm_type_booking(request):
         "starts_at": starts_at,
         "ends_at": starts_at + timedelta(hours=1),
         "claim_time": claim_time,
+        "confirmation_token": uuid4(),
     })
 
 
@@ -102,13 +110,19 @@ def eligible_type_slots(criteria, student, *, claim_time=None):
     ).order_by("room__library_code", "pk")
 
 
-def assign_room(request, criteria, *, include_hour=True):
+def assign_room(request, criteria, *, include_hour=True, confirmation_token=None):
     claim = criteria["action"] == "claim"
     assigned = None
     try:
         # SQLite uses IMMEDIATE transactions, so the writer lock is acquired
         # before reading the candidates or evaluating the seven-Pod fallback.
         with transaction.atomic():
+            if confirmation_token is not None:
+                existing = Booking.objects.for_student(request.user).filter(
+                    confirmation_token=confirmation_token,
+                ).first()
+                if existing is not None:
+                    return redirect("bookings:detail", booking_id=existing.pk)
             claim_time = now() if claim else None
             slot = eligible_type_slots(criteria, request.user, claim_time=claim_time).first()
             if slot is not None:
@@ -116,6 +130,7 @@ def assign_room(request, criteria, *, include_hour=True):
                     student=request.user, slot=slot, party_size=criteria["party_size"],
                     status=Booking.Status.CHECKED_IN if claim else Booking.Status.RESERVED,
                     checked_in_at=claim_time,
+                    confirmation_token=confirmation_token,
                 )
                 if booking.created_at < (slot.ends_at if claim else slot.starts_at):
                     assigned = booking
@@ -292,19 +307,16 @@ def render_booking(request, booking_id, *, error=None):
     bookings = Booking.objects.for_student(request.user).select_related("slot__room")
     booking = get_object_or_404(bookings, pk=booking_id)
     current_time = now()
-    starts_at = booking.slot.starts_at
-    reserved = booking.status == Booking.Status.RESERVED
-    check_in_deadline = starts_at + CHECK_IN_WINDOW
-    library_booking = is_library_slot(booking.slot)
+    prepare_booking(booking, current_time)
     return render(
         request,
         "bookings/detail.html",
         {
             "booking": booking,
-            "can_cancel": reserved and current_time < starts_at,
-            "can_check_in": reserved and starts_at <= current_time < check_in_deadline and library_booking,
+            "can_cancel": booking.can_cancel,
+            "can_check_in": booking.can_check_in,
             "server_now": current_time,
-            "check_in_deadline": check_in_deadline if reserved and library_booking else None,
+            "check_in_deadline": booking.check_in_deadline,
             "error": error,
         },
         status=409 if error else 200,

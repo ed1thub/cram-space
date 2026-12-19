@@ -5,6 +5,7 @@
     const timer = countdown.querySelector("[data-booking-time]");
     const status = countdown.querySelector("[data-booking-end-status]");
     const progress = countdown.querySelector("[data-booking-progress]");
+    const bookingStatus = countdown.closest(".booking-record, .panel")?.querySelector(".availability");
     const duration = Date.parse(countdown.dataset.bookingEnd) - Date.parse(countdown.dataset.serverNow);
     if (!Number.isFinite(duration) || status.textContent.trim()) return;
 
@@ -25,6 +26,10 @@
             window.clearInterval(interval);
             timer.hidden = true;
             if (progress) progress.hidden = true;
+            if (bookingStatus) {
+                bookingStatus.dataset.status = "completed";
+                bookingStatus.textContent = "Completed";
+            }
             status.textContent = "Booking ended";
             return;
         }
