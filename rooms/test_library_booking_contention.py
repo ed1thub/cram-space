@@ -75,9 +75,8 @@ def prove_pod_cancellation_wins():
         "date": day.isoformat(), "party_size": 2, "campus": "M",
     }, HTTP_HOST="127.0.0.1")
     check.assertEqual(feed.status_code, 200)
-    check.assertIn(squad.pk, [
-        entry["id"] for entry in feed.json()["slots"] if "reserve" in entry["eligible_actions"]
-    ])
+    check.assertEqual([(entry["room_type"], entry["reserve_count"]) for entry in feed.json()["slots"]
+                       if "reserve" in entry["eligible_actions"]], [("squad", 1)])
 
     writer_attempted = Event()
 

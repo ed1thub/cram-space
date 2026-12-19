@@ -1,0 +1,39 @@
+{% load static account_roles %}
+{% application_role request.user as role %}
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Book and manage campus library study rooms.">
+    <title>{% block title %}Cram Space{% endblock %} | Cram Space</title>
+    <link rel="stylesheet" href="{% static 'timefinder/timefinder.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="quick {% block body_class %}{% endblock %}" {% if role == 'Staff' %}data-view="staff"{% endif %}>
+    <a class="skip" href="#main-content">Skip to content</a>
+    <header class="site-bar">
+        <div class="site-inner">
+            <a class="brand" href="{% url 'home' %}"><span class="brand-dot" aria-hidden="true"></span>Cram Space</a>
+            {% if role %}
+                <nav class="site-nav" aria-label="Main navigation">
+                    {% if role == 'Student' %}
+                        <a href="{% url 'rooms:search' %}" {% if request.resolver_match.url_name == 'search' or request.resolver_match.url_name == 'confirm-type' %}aria-current="page"{% endif %}>Find rooms</a>
+                        <a href="{% url 'bookings:history' %}" {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'detail' %}aria-current="page"{% endif %}>My bookings</a>
+                    {% else %}
+                        <a href="{% url 'rooms:staff-schedule' %}" {% if request.resolver_match.url_name == 'staff-schedule' or request.resolver_match.url_name == 'staff_dashboard' %}aria-current="page"{% endif %}>Staff dashboard</a>
+                    {% endif %}
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit">Logout</button>
+                    </form>
+                </nav>
+            {% endif %}
+        </div>
+    </header>
+    <main class="page-frame" id="main-content">
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

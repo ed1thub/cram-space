@@ -87,25 +87,27 @@ class LibraryBookingPolicyTests(TestCase):
         ]
 
     def test_party_size_matrix_matches_html_and_json(self):
-        pod_ids = {slot.pk for slot in self.pods}
-        squad_ids = {self.squad.pk, self.next_squad.pk}
-        max_ids = {self.max_room.pk}
+        pod_rows = [(14, "pod", 7)]
+        squad_rows = [(14, "squad", 1), (14, "max", 1), (15, "squad", 1)]
+        max_rows = [(14, "max", 1)]
         for party_size, expected in (
-            (1, pod_ids), (2, pod_ids),
-            (3, squad_ids | max_ids), (4, squad_ids | max_ids),
-            (5, max_ids), (6, max_ids),
+            (1, pod_rows), (2, pod_rows),
+            (3, squad_rows), (4, squad_rows),
+            (5, max_rows), (6, max_rows),
         ):
             with self.subTest(party_size=party_size):
                 browser, api = self.search(party_size)
                 self.assertEqual(api.status_code, 200)
                 slots = api.json()["slots"]
-                reservable = [slot["id"] for slot in slots if "reserve" in slot["eligible_actions"]]
-                self.assertEqual(set(reservable), expected)
-                if party_size in (3, 4):
-                    self.assertLess(reservable.index(self.squad.pk), reservable.index(self.max_room.pk))
+                reservable = [(datetime.fromisoformat(slot["starts_at"]).hour, slot["room_type"], slot["reserve_count"])
+                              for slot in slots if "reserve" in slot["eligible_actions"]]
+                self.assertEqual(reservable, expected)
+                browser_rows = [(window["starts_at"].hour, row["room_type"], row["reserve_count"])
+                                for window in browser.context["windows"] for row in window["categories"]]
+                self.assertEqual(browser_rows, expected)
                 for slot in (*self.pods, self.squad, self.next_squad, self.max_room, self.sydney_squad):
-                    action = f'action="{reverse("bookings:reserve", args=[slot.pk])}"'
-                    self.assertEqual(action in browser.content.decode(), slot.pk in expected)
+                    self.assertNotContains(browser, slot.room.library_code)
+                    self.assertNotContains(api, slot.room.library_code)
                 self.assertNotContains(api, self.holder.username)
                 self.assertNotContains(api, '"party_size":')
 
@@ -132,11 +134,10 @@ class LibraryBookingPolicyTests(TestCase):
                     last_pod.bookings.all().delete()
                     last_pod.delete()
                 browser, api = self.search(2)
-                squad_action = f'action="{reverse("bookings:reserve", args=[self.squad.pk])}"'
-                self.assertNotContains(browser, squad_action)
+                self.assertNotContains(browser, 'name="room_type" value="squad"')
                 self.assertNotIn(
-                    self.squad.pk,
-                    {slot["id"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
+                    "squad",
+                    {slot["room_type"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
                 )
 
         restored = Slot.objects.create(
@@ -144,24 +145,22 @@ class LibraryBookingPolicyTests(TestCase):
             ends_at=self.starts_at + timedelta(hours=1),
         )
         self.book_pods([restored])
-        for campus, expected in (("M", {self.squad.pk}), ("S", {self.sydney_pod.pk})):
+        for campus, expected in (("M", {"squad"}), ("S", {"pod"})):
             with self.subTest(campus=campus):
                 browser, api = self.search(2, campus)
                 self.assertEqual(
-                    {slot["id"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
+                    {slot["room_type"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
                     expected,
                 )
-                for slot in (self.squad, self.next_squad, self.sydney_squad):
-                    action = f'action="{reverse("bookings:reserve", args=[slot.pk])}"'
-                    self.assertEqual(action in browser.content.decode(), slot.pk in expected)
+                self.assertEqual('name="room_type" value="squad"' in browser.content.decode(), campus == "M")
 
     def test_small_party_fallback_rechecks_before_write(self):
         pod_bookings = self.book_pods(self.pods)
         last_pod_booking = pod_bookings[-1]
         _, api = self.search(2)
         self.assertIn(
-            self.squad.pk,
-            {slot["id"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
+            "squad",
+            {slot["room_type"] for slot in api.json()["slots"] if "reserve" in slot["eligible_actions"]},
         )
 
         canceller = Client()

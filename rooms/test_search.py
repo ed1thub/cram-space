@@ -81,9 +81,10 @@ class RoomSearchTests(TestCase):
 
         response = self.client.get(self.url, self.filters)
 
-        self.assertContains(response, self.large_room.library_code)
-        self.assertContains(response, "Level 1")
-        self.assertContains(response, "Capacity 6")
+        self.assertContains(response, "Max")
+        self.assertContains(response, "3–6 people")
+        self.assertNotContains(response, self.large_room.library_code)
+        self.assertNotContains(response, "Level 1")
         self.assertNotContains(response, self.small_room.library_code)
         self.assertEqual(list(response.context["slots"]), [first, last])
 
@@ -112,7 +113,7 @@ class RoomSearchTests(TestCase):
         self.assertContains(detail, "2:00 AM AEST")
         self.assertContains(history, "2:00 AM AEDT")
 
-    def test_booking_buttons_identify_locations_for_same_named_rooms(self):
+    def test_booking_buttons_group_rooms_by_type_without_room_id(self):
         other_room = Room.objects.create(
             library_code="ML-17", name=self.large_room.name, location="Level 2", capacity=6,
         )
@@ -123,8 +124,12 @@ class RoomSearchTests(TestCase):
         with patch("rooms.availability.now", return_value=self.day_start):
             response = self.client.get(self.url, self.filters)
 
+        self.assertContains(response, 'aria-label="Book Max at 10:00 AM AEDT"', count=1)
+        self.assertContains(response, "2</strong> rooms available")
         for room in (self.large_room, other_room):
-            self.assertContains(response, f'aria-label="Book {room.library_code}, {room.location}, at 10:00 AM AEDT"')
+            self.assertNotContains(response, room.library_code)
+            self.assertNotContains(response, room.location)
+        self.assertContains(response, 'name="start_hour" value="10"')
 
     def test_availability_and_booking_holder_privacy(self):
         now = self.day_start.replace(hour=11)
@@ -157,8 +162,8 @@ class RoomSearchTests(TestCase):
             cancelled.pk: "Available",
             released.pk: "Unavailable",
         })
-        for status in set(statuses.values()):
-            self.assertContains(response, status)
+        self.assertEqual(sum(window["count"] for window in response.context["windows"]), 2)
+        self.assertNotContains(response, self.large_room.library_code)
         for identity in ("private_booking_holder", "PrivateGivenName", "PrivateFamilyName"):
             self.assertNotContains(response, identity)
 
@@ -173,7 +178,17 @@ class RoomSearchTests(TestCase):
     def test_valid_search_without_matches_shows_empty_state(self):
         response = self.client.get(self.url, self.filters)
 
-        self.assertContains(response, "No matching rooms with slots on this date.")
+        self.assertContains(response, "No available rooms for this search")
+
+    def test_optional_start_hour_filters_exact_local_hour(self):
+        self.create_slot(self.day_start.replace(hour=10))
+        self.create_slot(self.day_start.replace(hour=11))
+        with patch("rooms.availability.now", return_value=self.day_start):
+            response = self.client.get(self.url, {**self.filters, "start_hour": "11"})
+        self.assertEqual([window["starts_at"].hour for window in response.context["windows"]], [11])
+        self.assertContains(response, 'name="start_hour" value="11"')
+        for bad_hour in (8, 18, "10:30"):
+            self.assertIn("start_hour", self.client.get(self.url, {**self.filters, "start_hour": bad_hour}).context["form"].errors)
 
     def test_search_is_read_only(self):
         slot = self.create_slot(self.day_start.replace(hour=9))

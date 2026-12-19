@@ -1,9 +1,10 @@
 (() => {
-    const countdown = document.querySelector("[data-booking-end]");
-    if (!countdown) return;
+    document.querySelectorAll("[data-booking-end]").forEach(startCountdown);
 
+    function startCountdown(countdown) {
     const timer = countdown.querySelector("[data-booking-time]");
     const status = countdown.querySelector("[data-booking-end-status]");
+    const progress = countdown.querySelector("[data-booking-progress]");
     const duration = Date.parse(countdown.dataset.bookingEnd) - Date.parse(countdown.dataset.serverNow);
     if (!Number.isFinite(duration) || status.textContent.trim()) return;
 
@@ -23,6 +24,7 @@
         if (seconds <= 0) {
             window.clearInterval(interval);
             timer.hidden = true;
+            if (progress) progress.hidden = true;
             status.textContent = "Booking ended";
             return;
         }
@@ -31,5 +33,10 @@
         const secondsText = String(seconds % 60).padStart(2, "0");
         timer.textContent = `Time remaining: ${minutes}:${secondsText}`;
         timer.hidden = false;
+        if (progress) {
+            progress.value = Math.min(seconds, progress.max);
+            progress.hidden = false;
+        }
+    }
     }
 })();

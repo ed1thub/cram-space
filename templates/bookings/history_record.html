@@ -1,0 +1,38 @@
+{% load slot_times tz %}
+<article class="booking-record">
+    <div class="record-main">
+        <h3><a href="{% url 'bookings:detail' booking.id %}">{{ booking.slot.room.display_name }}{% if not booking.slot.room.library_code %} · {{ booking.slot.room.location }}{% endif %}</a></h3>
+        {% if booking.slot.room.library_code %}<p class="room-meta">{{ booking.slot.room.location }}{% if booking.slot.room.library_type %}, {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>{% endif %}
+        {% if booking.party_size %}<p class="helper">Party size: {{ booking.party_size }}</p>{% endif %}
+    </div>
+    {% timezone booking.slot.room.library_timezone_name %}
+    <div class="booking-meta">
+        <strong>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</strong>
+        <span class="availability" data-status="{{ booking.presentation_state }}">{{ booking.presentation_label }}</span>
+        {% if booking.status == "checked_in" %}
+            <div class="countdown" data-booking-end="{{ booking.slot.ends_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}">
+                <p data-booking-time hidden></p>
+                <div data-booking-end-status role="status">{% if booking.slot.ends_at <= server_now %}Booking ended{% endif %}</div>
+                <progress class="booking-progress" data-booking-progress hidden max="3600" aria-label="Remaining room time"></progress>
+            </div>
+        {% elif booking.status == "reserved" and booking.check_in_deadline %}
+            <p class="helper">
+                {% if booking.slot.ends_at <= server_now %}Booking ended
+                {% elif server_now >= booking.check_in_deadline %}Check-in window closed
+                {% else %}Check in before {{ booking.check_in_deadline|slot_time }}{% endif %}
+            </p>
+        {% endif %}
+    </div>
+    {% endtimezone %}
+    <div class="booking-actions">
+        {% if booking.can_check_in %}
+            <form method="post" action="{% url 'bookings:check-in' booking.id %}">
+                {% csrf_token %}<button class="btn" type="submit">Check in</button>
+            </form>
+        {% elif booking.can_cancel %}
+            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+                {% csrf_token %}<button class="btn secondary" type="submit">Cancel booking</button>
+            </form>
+        {% endif %}
+    </div>
+</article>

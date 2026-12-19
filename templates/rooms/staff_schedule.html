@@ -1,108 +1,169 @@
-{% load static slot_times tz %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="{% static 'staff/staff.css' %}">
-    <title>Staff Schedule | Cram Space</title>
-</head>
-<body class="staff-page">
-    <main class="compact-panel">
-        <p><a href="{% url 'staff_dashboard' %}">Staff Dashboard</a></p>
-        <h1>Staff Schedule</h1>
-        {% for message in messages %}
-            {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
-                <p role="alert">{{ message }}</p>
-            {% else %}
-                <p role="status">{{ message }}</p>
+{% extends "base.html" %}
+{% load slot_times tz %}
+{% block title %}Staff dashboard{% endblock %}
+{% block content %}
+<div class="staff-view">
+    <header class="staff-heading">
+        <div>
+            <h1 id="page-title">Staff dashboard</h1>
+            <p>Manage room schedules and review daily booking activity.{% if schedule_valid %} {% timezone timezone_name %}<time datetime="{{ server_now|date:'c' }}">{{ server_now|slot_time:"date" }}</time>{% endtimezone %}{% endif %}</p>
+        </div>
+        <form class="staff-filters" method="get" action="{% url 'rooms:staff-schedule' %}">
+            <div class="field">
+                <label for="{{ form.campus.id_for_label }}">Library</label>
+                {{ form.campus }}{{ form.campus.errors }}
+            </div>
+            <div class="field">
+                <label for="{{ form.date.id_for_label }}">Schedule date</label>
+                {{ form.date }}{{ form.date.errors }}
+            </div>
+            {% if schedule_valid %}
+                <input type="hidden" name="category" value="{{ category }}">
+                {% if selected_room %}<input type="hidden" name="room" value="{{ selected_room.library_code }}">{% endif %}
             {% endif %}
-        {% endfor %}
-
-        <section>
-            <h2>Rooms</h2>
-        <p>
-            <a class="button-link" href="{% url 'rooms:staff-room-add' %}">
-                 Add room
-            </a>
-        </p>
-            <ul>
-                {% for room in rooms %}
-                    <li>
-                        <a href="{% url 'rooms:staff-room-edit' room.pk %}"
-                           aria-label="Edit {{ room.display_name }}, {{ room.location }}">Edit {{ room.display_name }}</a>
-                        · {{ room.location }}{% if room.library_type %} · {{ room.library_type|capfirst }}{% endif %} · Capacity {{ room.capacity }}
-                    </li>
-                {% empty %}
-                    <li>No rooms yet.</li>
-                {% endfor %}
-            </ul>
-        </section>
-
-        <section>
-            <h2>Slots</h2>
-            {% if rooms %}
-<p>
-    <a class="button-link" href="{% url 'rooms:staff-slot-add' %}">
-        Add slot
-    </a>
-</p>
-            {% endif %}
-            <form method="get" action="{% url 'rooms:staff-schedule' %}">
-                {{ form.as_p }}
-                <button type="submit">Show slots</button>
-            </form>
-            {% if slots != None %}
-                {% regroup slots by room as room_groups %}
-                {% for group in room_groups %}
-                    <h3>{{ group.grouper.display_name }} · {{ group.grouper.location }}</h3>
-                    {% if group.grouper.library_type %}<p>{{ group.grouper.library_type|capfirst }} · Capacity {{ group.grouper.capacity }}</p>{% endif %}
-                    {% timezone group.grouper.library_timezone_name %}
-                    <ul>
-                        {% for slot in group.list %}
-                            {% with room=group.grouper start_time=slot.starts_at|slot_time %}
-                            <li>
-                                <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time>
-                                –
-                                <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
-                                 <span class="slot-status"
-                                       data-status="{{ slot.availability|lower|slugify }}">
-                                      {{ slot.availability}}
-                                    </span>
-                                {% for booking in slot.scheduled_bookings %}
+            <button class="btn" type="submit">Show slots</button>
+        </form>
+    </header>
+    {% for message in messages %}
+        {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+            <p class="notice" role="alert">{{ message }}</p>
+        {% else %}
+            <p class="notice" role="status">{{ message }}</p>
+        {% endif %}
+    {% endfor %}
+    {% if schedule_valid %}
+        <dl class="staff-overview" aria-label="Selected day overview">
+            <div><dt>Reserved slots</dt><dd>{{ reserved_count }}</dd></div>
+            <div><dt>Checked in now</dt><dd>{{ checked_in_count }}</dd></div>
+            <div><dt>Blocked slots</dt><dd>{{ blocked_count }}</dd></div>
+            <div{% if overdue_count %} class="review-total"{% endif %}><dt>Overdue check-ins</dt><dd>{{ overdue_count }}</dd></div>
+        </dl>
+        <div class="staff-workspace">
+            <section class="review-queue" aria-labelledby="review-title">
+                <div class="queue-heading">
+                    <h2 id="review-title">No-shows to review</h2>
+                    <span>{{ overdue_count }} pending</span>
+                </div>
+                {% timezone timezone_name %}
+                    {% if overdue %}
+                        <ul>
+                            {% for entry in overdue %}
+                                <li>
                                     <div>
-                                        {{ booking.get_status_display }}
-                                        {% if booking.can_release %}
-                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
-                                                 aria-label="Review overdue reservation for {{ room.display_name }}, {{ room.location }}, {{ start_time }}">Review overdue reservation</a>
-                                        {% elif booking.status == "released" %}
-                                            · <a href="{% url 'bookings:staff-release' booking.pk %}"
-                                                 aria-label="View release record for {{ room.display_name }}, {{ room.location }}, {{ start_time }}">View release record</a>
-                                        {% endif %}
+                                        <strong>{{ entry.slot.room.display_name }}</strong>
+                                        <span>{{ entry.slot.room.library_type|capfirst }}, {{ entry.slot.starts_at|slot_time }} – {{ entry.slot.ends_at|slot_time }}</span>
+                                        <small>Check-in closed at {{ entry.deadline|slot_time }}</small>
                                     </div>
+                                    <a class="btn compact secondary" href="{{ entry.url }}" aria-label="Open {{ entry.slot.room.display_name }} no-show">Open log</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="queue-empty">No overdue check-ins for this date and time.</p>
+                    {% endif %}
+                {% endtimezone %}
+            </section>
+            <aside class="room-selector" aria-label="Room selection">
+                <h2>Room categories</h2>
+                <div class="staff-categories" role="group" aria-label="Room categories">
+                    {% for item in categories %}
+                        <a href="{{ item.url }}" {% if category == item.name %}aria-current="page"{% endif %}>
+                            <strong>{{ item.name|capfirst }}</strong>
+                            <span>{{ item.count }} room{{ item.count|pluralize }}{% if item.overdue %}, {{ item.overdue }} no-show{{ item.overdue|pluralize }}{% endif %}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+                <h2>{{ category|capfirst }} rooms</h2>
+                <p>Choose a room to see its day.</p>
+                <div class="room-selector-list" role="group" aria-label="{{ category|capfirst }} room numbers">
+                    {% for item in room_choices %}
+                        <a href="{{ item.url }}" aria-describedby="activity-{{ item.room.library_code }}" {% if item.room == selected_room %}aria-current="page"{% endif %}>
+                            <span>{{ item.room.display_name }}</span>
+                            <small id="activity-{{ item.room.library_code }}" class="room-activity{% if item.overdue %} needs-review{% endif %}">
+                                {% if item.overdue %}{{ item.overdue }} no-show{{ item.overdue|pluralize }}{% else %}{{ item.reserved }} reserved{% endif %}
+                            </small>
+                        </a>
+                    {% empty %}
+                        <p>No rooms in this category yet.</p>
+                    {% endfor %}
+                </div>
+                <div class="utility-bar">
+                    <a class="btn compact secondary" href="{% url 'rooms:staff-room-add' %}?date={{ day|date:'Y-m-d' }}&amp;campus={{ campus }}">Add room</a>
+                    {% if selected_room %}
+                        <a class="btn compact secondary" href="{% url 'rooms:staff-room-edit' selected_room.pk %}?date={{ day|date:'Y-m-d' }}" aria-label="Edit {{ selected_room.display_name }}, {{ selected_room.location }}">Edit {{ selected_room.display_name }}</a>
+                    {% endif %}
+                </div>
+            </aside>
+            <section class="room-log" id="room-log" aria-labelledby="log-title">
+                {% if selected_room %}
+                    <div class="section-heading">
+                        <div>
+                            <h2 id="log-title">{{ selected_room.display_name }} booking log</h2>
+                            <p>{{ campus_name }}, {{ day|date:"D j M Y" }}. {{ selected_room.library_type|capfirst }} (up to {{ selected_room.capacity }} people) · {{ selected_room.location }}</p>
+                        </div>
+                        <a class="btn compact secondary" href="{% url 'rooms:staff-slot-add' %}?room={{ selected_room.library_code }}&amp;date={{ day|date:'Y-m-d' }}">Add slot</a>
+                    </div>
+                    {% timezone timezone_name %}
+                        <table class="log-table" role="table" aria-label="Daily schedule">
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th role="columnheader" scope="col">Local time</th>
+                                    <th role="columnheader" scope="col">Status</th>
+                                    <th role="columnheader" scope="col">Activity</th>
+                                    <th role="columnheader" scope="col">Controls</th>
+                                </tr>
+                            </thead>
+                            <tbody role="rowgroup">
+                                {% for slot in slots %}
+                                    {% with start_time=slot.starts_at|slot_time %}
+                                    <tr role="row" id="slot-{{ slot.pk }}"{% if slot.current %} class="current-slot"{% endif %}>
+                                        <th scope="row" role="rowheader">
+                                            <time datetime="{{ slot.starts_at|date:'c' }}">{{ start_time }}</time> –
+                                            <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
+                                            {% if slot.current %}<small class="current-label">Current slot</small>{% endif %}
+                                        </th>
+                                        <td role="cell"><span class="availability" data-status="{{ slot.schedule_status|slugify }}">{{ slot.schedule_status }}</span></td>
+                                        <td role="cell">
+                                            {% for booking in slot.scheduled_bookings %}
+                                                <div>{{ booking.get_status_display }} booking{% if booking.party_size %}, {{ booking.party_size }} person{{ booking.party_size|pluralize:"s" }}{% endif %}</div>
+                                            {% empty %}—
+                                            {% endfor %}
+                                        </td>
+                                        <td role="cell">
+                                            <div class="staff-actions">
+                                                {% for booking in slot.scheduled_bookings %}
+                                                    {% if booking.can_release %}
+                                                        <a class="btn compact" href="{% url 'bookings:staff-release' booking.pk %}" aria-label="Review overdue reservation for {{ selected_room.display_name }}, {{ selected_room.location }}, {{ start_time }}">Review overdue reservation</a>
+                                                    {% elif booking.status == "released" %}
+                                                        <a class="btn compact secondary" href="{% url 'bookings:staff-release' booking.pk %}" aria-label="View release record for {{ selected_room.display_name }}, {{ selected_room.location }}, {{ start_time }}">View release record</a>
+                                                    {% endif %}
+                                                {% endfor %}
+                                                {% if slot.can_manage %}
+                                                    <form method="post" action="{% url 'rooms:staff-slot-status' slot.pk %}">
+                                                        {% csrf_token %}
+                                                        {% if slot.is_blocked %}
+                                                            <button class="btn compact secondary" type="submit" name="action" value="reopen" aria-label="Reopen slot for {{ selected_room.display_name }}, {{ selected_room.location }}, {{ start_time }}">Reopen slot</button>
+                                                        {% else %}
+                                                            <button class="btn compact secondary" type="submit" name="action" value="block" aria-label="Block slot for {{ selected_room.display_name }}, {{ selected_room.location }}, {{ start_time }}">Block slot</button>
+                                                        {% endif %}
+                                                    </form>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr><td colspan="4">No slots on this date.</td></tr>
                                 {% endfor %}
-                                {% if slot.can_manage %}
-                                    <form method="post" action="{% url 'rooms:staff-slot-status' slot.pk %}">
-                                        {% csrf_token %}
-                                        {% if slot.is_blocked %}
-                                            <button type="submit" name="action" value="reopen"
-                                                    aria-label="Reopen slot for {{ room.display_name }}, {{ room.location }}, {{ start_time }}">Reopen slot</button>
-                                        {% else %}
-                                            <button type="submit" name="action" value="block"
-                                                    aria-label="Block slot for {{ room.display_name }}, {{ room.location }}, {{ start_time }}">Block slot</button>
-                                        {% endif %}
-                                    </form>
-                                {% endif %}
-                            </li>
-                            {% endwith %}
-                        {% endfor %}
-                    </ul>
+                            </tbody>
+                        </table>
                     {% endtimezone %}
-                {% empty %}
-                    <p>No slots on this date.</p>
-                {% endfor %}
-            {% endif %}
-        </section>
-    </main>
-</body>
-</html>
+                {% else %}
+                    <h2 id="log-title">Room booking log</h2>
+                    <p>Select a category with rooms to view its schedule.</p>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

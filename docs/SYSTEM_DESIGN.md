@@ -21,8 +21,8 @@ flowchart LR
 ```
 
 - `accounts` manages sign-in, sign-out and the Student and Staff dashboards. Django stores password hashes and checks application groups on protected routes.
-- `rooms` handles campus, date and party-size search, the read-only Student availability endpoint, and staff room and slot management. The browser and JSON use the same filter and eligibility rules. The room code determines campus and room type. The booking transaction reuses the party rules, including a count of booked Pods for the same campus and hour.
-- `bookings` handles ownership, reservations, cancellation, check-in, staff vacancy-confirmed release and remaining-time claims. SQLite enforces one active booking per slot. A release and its audit record are written in one transaction.
+- `rooms` handles campus, date, party-size and optional start-time search, the read-only grouped Student availability endpoint, and staff room and slot management. The browser and JSON use the same eligibility rules and return room-type counts without physical room identifiers. Staff retain individual room logs and review overdue reservations.
+- `bookings` handles confirmation, server-side room assignment, ownership, cancellation, check-in, staff vacancy-confirmed release and remaining-time claims. The allocation transaction rechecks availability and the count of booked Pods for the exact campus and hour. SQLite enforces one active booking per slot. A release and its audit record are written in one transaction.
 - The [ERD](ERD.md) shows the stored information, relationships and booking transitions. The [booking rules](BOOKING_RULES.md) and [verification record](VERIFICATION_STATUS.md) map the behavior to acceptance checks.
 
 ## User navigation
@@ -34,7 +34,8 @@ flowchart TD
     Role -->|Staff| Staff[Staff Dashboard]
     Student --> Search[Find a study room]
     Student --> History[My bookings]
-    Search -->|Book or claim| Detail[Booking detail]
+    Search -->|Choose time and type| Confirm[Confirm booking or claim]
+    Confirm -->|Assign eligible room| Detail[Booking details and assigned room]
     History --> Detail
     Detail -->|Cancel or check in when eligible| Detail
     Staff --> Schedule[Staff Schedule]

@@ -1,45 +1,38 @@
+{% extends "base.html" %}
 {% load slot_times static tz %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reservation release | Cram Space</title>
-    <link rel="stylesheet" href="{% static 'bookings/workflow.css' %}">
-</head>
-<body class="booking-page">
-    <main>
-        <p><a href="{{ schedule_url }}">Staff Schedule</a></p>
-        <h1>Reservation release</h1>
-        <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
-        {% timezone booking.slot.room.library_timezone_name %}
-        <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
-        <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
-        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% block title %}Reservation release{% endblock %}
+{% block content %}
+<section class="panel">
+    <a class="back-link" href="{{ schedule_url }}">Staff Schedule</a>
+    <h1>Reservation release</h1>
+    <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
+    {% timezone booking.slot.room.library_timezone_name %}
+    <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
+    <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
+    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 
-        {% if booking.status == "released" and booking.release_event %}
-            <dl>
-                <dt>Released by</dt>
-                <dd>{{ booking.release_event.released_by.username }}</dd>
-                <dt>Released at</dt>
-                <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
-                <dt>No-show reason</dt>
-                <dd>{{ booking.release_event.reason }}</dd>
-            </dl>
-        {% elif booking.can_release %}
-            <p>Check-in closed at {{ release_opens_at|slot_time }}. Confirm the room is vacant and record a reason.
-                Release closes at {{ booking.slot.ends_at|slot_time }}.</p>
-            <form method="post">
-                {% csrf_token %}
-                {{ form.as_p }}
-                <button type="submit">Release reservation</button>
-            </form>
-        {% elif not error and booking.status == "reserved" %}
-            <p>The release window for this reservation runs from {{ release_opens_at|slot_time }} until {{ booking.slot.ends_at|slot_time }}.</p>
-        {% elif not error %}
-            <p>Only a reserved booking can be released.</p>
-        {% endif %}
-        {% endtimezone %}
-    </main>
-</body>
-</html>
+    {% if booking.status == "released" and booking.release_event %}
+        <dl class="audit">
+            <dt>Released by</dt>
+            <dd>{{ booking.release_event.released_by.username }}</dd>
+            <dt>Released at</dt>
+            <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
+            <dt>No-show reason</dt>
+            <dd>{{ booking.release_event.reason }}</dd>
+        </dl>
+    {% elif booking.can_release %}
+        <p>Check-in closed at {{ release_opens_at|slot_time }}. Confirm the room is vacant and record a reason.
+            Release closes at {{ booking.slot.ends_at|slot_time }}.</p>
+        <form method="post" class="field-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button class="btn" type="submit">Release reservation</button>
+        </form>
+    {% elif not error and booking.status == "reserved" %}
+        <p>The release window for this reservation runs from {{ release_opens_at|slot_time }} until {{ booking.slot.ends_at|slot_time }}.</p>
+    {% elif not error %}
+        <p>Only a reserved booking can be released.</p>
+    {% endif %}
+    {% endtimezone %}
+</section>
+{% endblock %}

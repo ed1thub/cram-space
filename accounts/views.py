@@ -25,4 +25,6 @@ def student_dashboard(request):
 @never_cache
 @role_required(STAFF)
 def staff_dashboard(request):
-    return render(request, "accounts/staff_dashboard.html")
+    from rooms.views import staff_schedule
+
+    return staff_schedule(request)

@@ -53,7 +53,7 @@ class StaffScheduleTests(TestCase):
         response = self.client.get(self.schedule_url, {"date": self.slot_date})
         self.assertContains(response, f'action="{self.slot_status_url}"')
         self.assertNotContains(response, f'/slots/{next_day.pk}/status/')
-        self.assertContains(response, f'href="{self.room_edit_url}"')
+        self.assertContains(response, f'href="{self.room_edit_url}?date={self.slot_date}"')
 
     def test_staff_adds_room_and_edits_details_without_changing_existing_booking(self):
         booking = Booking.objects.create(slot=self.slot, student=self.student)
@@ -103,6 +103,20 @@ class StaffScheduleTests(TestCase):
                 self.assertTrue(response.context["form"].errors)
         self.assertEqual(Slot.objects.count(), 2)
 
+    def test_selected_room_context_survives_staff_form_navigation(self):
+        query = {"room": self.room.library_code, "date": self.slot_date}
+        expected = reverse("rooms:staff-schedule", query={
+            "date": self.slot_date, "campus": "M", "category": "squad", "room": self.room.library_code,
+        })
+        response = self.client.get(self.slot_add_url, query)
+        self.assertEqual(response.context["form"].initial["room"], self.room.pk)
+        self.assertEqual(response.context["back_url"], expected)
+        response = self.client.post(
+            self.room_edit_url + f"?date={self.slot_date}",
+            {"name": self.room.name, "location": "Updated library location"},
+        )
+        self.assertRedirects(response, expected)
+
     def test_slot_creation_rechecks_start_time_before_saving(self):
         start = timezone.localtime(self.slot.starts_at + timedelta(hours=1))
         data = {"room": self.room.pk, "starts_at": start.strftime("%Y-%m-%dT%H:%M")}
@@ -126,6 +140,9 @@ class StaffScheduleTests(TestCase):
 
         schedule = self.client.get(self.schedule_url, {"date": self.slot_date})
         for room in (self.room, other_room):
+            schedule = self.client.get(self.schedule_url, {
+                "date": self.slot_date, "category": room.library_type, "room": room.library_code,
+            })
             self.assertContains(schedule, f'aria-label="Edit {room.display_name}, {room.location}"')
 
         start = timezone.localtime(self.slot.starts_at)
@@ -156,17 +173,55 @@ class StaffScheduleTests(TestCase):
                     response, "Slot blocked." if action == "block" else "Slot reopened.",
                 )
                 browser = student.get(reverse("rooms:search"), filters)
-                self.assertContains(browser, availability)
-                results = student.get(reverse("availability-api"), filters).json()["slots"]
-                result = next(slot for slot in results if slot["id"] == self.slot.pk)
                 self.assertEqual(
-                    (result["availability"], result["eligible_actions"]),
-                    (availability, actions),
+                    next(slot.availability for slot in browser.context["slots"] if slot.pk == self.slot.pk),
+                    availability,
+                )
+                self.assertNotContains(browser, self.room.library_code)
+                results = student.get(reverse("availability-api"), filters).json()["slots"]
+                result = next(slot for slot in results if slot["starts_at"] == timezone.localtime(self.slot.starts_at).isoformat())
+                self.assertEqual(
+                    (result["counts"][availability], result["eligible_actions"]),
+                    (1, actions),
                 )
 
         historical.refresh_from_db()
         self.assertEqual(historical.status, Booking.Status.RELEASED)
         self.assertEqual(historical.release_event.pk, event.pk)
+
+    def test_overview_and_queue_use_selected_campus_and_room_log(self):
+        pod = Room.objects.create(library_code="ML-01", name="Pod room", location="L1", capacity=2)
+        sydney = Room.objects.create(library_code="SL-01", name="Sydney pod", location="L1", capacity=2)
+        pod_slot = Slot.objects.create(room=pod, starts_at=self.slot.starts_at, ends_at=self.slot.ends_at)
+        sydney_slot = Slot.objects.create(room=sydney, starts_at=self.slot.starts_at, ends_at=self.slot.ends_at)
+        Booking.objects.create(slot=pod_slot, student=self.student, status=Booking.Status.CHECKED_IN)
+        Booking.objects.create(slot=sydney_slot, student=self.student)
+        no_show = Booking.objects.create(slot=self.slot, student=self.student)
+        Booking.objects.create(slot=self.slot, student=self.student, status=Booking.Status.CANCELLED)
+        self.create_slot(self.slot.starts_at + timedelta(hours=1), blocked=True)
+        future = self.create_slot(self.slot.starts_at + timedelta(hours=2))
+        Booking.objects.create(slot=future, student=self.student)
+        clock = Value(self.slot.starts_at + timedelta(minutes=15), output_field=DateTimeField())
+        params = {"date": self.slot_date, "campus": "M", "category": "squad", "room": self.room.library_code}
+        with patch("rooms.views.Now", return_value=clock):
+            response = self.client.get(self.schedule_url, params)
+            sydney_response = self.client.get(self.schedule_url, {"date": self.slot_date, "campus": "S"})
+
+        self.assertEqual(response.context["selected_room"], self.room)
+        self.assertEqual(
+            [response.context[key] for key in ("reserved_count", "checked_in_count", "blocked_count", "overdue_count")],
+            [1, 1, 1, 1],
+        )
+        self.assertEqual([entry["slot"].pk for entry in response.context["overdue"]], [self.slot.pk])
+        self.assertContains(response, f'{self.room.library_code} booking log')
+        self.assertContains(response, "Cancelled booking")
+        self.assertContains(response, "Current slot")
+        self.assertContains(response, reverse("bookings:staff-release", args=[no_show.pk]))
+        self.assertNotContains(response, sydney.library_code)
+        self.assertNotContains(response, self.student.username)
+        self.assertEqual(sydney_response.context["selected_room"], sydney)
+        self.assertEqual(sydney_response.context["overdue_count"], 1)
+        self.assertEqual(sydney_response.context["checked_in_count"], 0)
 
     def test_active_bookings_prevent_both_slot_actions(self):
         booking = Booking.objects.create(slot=self.slot, student=self.student)

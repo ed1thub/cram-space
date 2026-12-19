@@ -14,6 +14,12 @@ Use one-hour slots from 9:00 am to 6:00 pm campus-local time. The final regular 
 
 The submitted proposal and historical evidence describe the original single-campus prototype. The new scenario models both fictional library catalogues, with Melbourne as the assessed demonstration default. See the [approved specification](docs/superpowers/specs/2026-12-17-library-study-rooms-design.md) and [implementation plan](docs/superpowers/plans/2026-12-17-library-study-rooms.md).
 
+### Approved Time Finder booking and staff interface
+
+Nur selected the Time Finder prototype as the production UI direction. Students search by library, date, party size and optional hourly start time. Time Finder groups availability by start time and eligible room category, counts matching open rooms or claimable slots, and allows the student to choose a room type. The chosen campus, hour, category and party size are confirmed before the server assigns an eligible available room. Reveal the assigned room number only after a successful booking. Re-evaluate all capacity, Pod fallback, timing, release and availability rules at confirmation within the database transaction. Retain owner-scoped booking history, cancellation, the 15-minute check-in window and the original slot end. Display current/upcoming bookings separately from history and show time remaining for a checked-in booking.
+
+Staff choose a library and date and see reserved, checked-in, blocked and overdue slot counts, with an actionable no-show review queue. The room category and room-number selectors lead to the individual room's daily booking log, current slot, slot controls and release audit. Preserve the existing staff room-edit and slot-creation routes and server-side role enforcement. The approved visual direction is image-free, with a compact crimson-accent interface, chronological student results, an accessible confirmation flow and a responsive staff workspace. The prototype's simulated clock and fictional fixture values are demonstration aids; calculate application data from persisted bookings and server time.
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
@@ -55,6 +61,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 ## Current state
 
+- The Time Finder implementation integrates grouped student availability, type/time confirmation and transactional room assignment, current/upcoming booking history, and the selected staff dashboard. Fresh Docker setup and all 128 Django tests passed, along with the timed Chrome walkthrough of booking, check-in, release, claim, staff slot controls, privacy and responsive layouts. See the [Time Finder verification](docs/VERIFICATION_STATUS.md#time-finder-implementation-verification).
+
 - The library pilot adds Melbourne and Sydney room catalogues, exact party-size search and booking checks, and a countdown to the original end. The implementation at `5bcd2ea` passed 119 tests and the local six-workflow Chrome replay. See the [library verification record](docs/VERIFICATION_STATUS.md#library-study-room-verification).
 
 - The repository records the reported team agreement on T-01, T-02 and T-06. See the [booking rules](docs/BOOKING_RULES.md), [comparative review](docs/T02_COMPARATIVE_REVIEW.md) and [ERD sign-off](docs/ERD.md#sign-off-status).
@@ -82,6 +90,7 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. See Current state for later status updates. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
 
+- Time Finder integrates the approved booking-by-category interface and staff dashboard above main `10eeccc`. The browser and authenticated JSON availability now group by time and category without physical room or slot identifiers. Existing slot reservation routes delegate to the same category allocator. The fresh Docker build, system check, migration-drift check, fresh SQLite migrations and seed of 40 rooms and 2,520 slots, all 128 Django tests and the local timed Chrome walkthrough passed. Teammate review and the independent team freeze decision remain pending.
 - The library scenario preserves existing booking and release history while applying the approved catalogue and Pod fallback to new reservations and claims. See the [verified behavior](docs/VERIFICATION_STATUS.md#library-study-room-verification).
 - The [17 December proposal audit](docs/VERIFICATION_STATUS.md#17-december-proposal-audit) cross-checked the six proposal requirements and assessment evidence on merged `02e041c`. Rejected reservations now return to the selected availability filters. All six Chrome workflows and 107 Django tests passed after the fix. Review of the independent T-19 evidence and the team freeze decision are pending.
 
