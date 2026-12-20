@@ -237,7 +237,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .login-intro h1 { font-size: clamp(3.2rem, 5.6vw, 5rem); line-height: .99; letter-spacing: -.06em; font-weight: 650; }
 .login-intro p { margin-top: 22px; max-width: 35ch; font-size: 18px; color: var(--wine-muted); }
 .login-campus { font-size: 14px; color: var(--wine-muted); }
-.study-art { position: relative; width: min(100%, 440px); height: 205px; color: var(--study-line); }
+.study-art { position: relative; width: min(100%, 440px); height: 205px; color: var(--study-line); animation: study-arrival 240ms var(--ease-out) backwards; }
+.login-error .study-art { animation: none; }
 .study-notebook { position: absolute; left: 20%; top: 23%; width: 46%; height: 59%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); transform: rotate(-7deg); }
 .study-notebook span { position: relative; background: var(--wine); border: 2px solid currentColor; border-radius: 6px; }
 .study-notebook span + span { margin-left: -2px; }
@@ -272,7 +273,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .gallery-caption { grid-column: 1 / -1; color: var(--muted); font-size: 13px; margin: 0 0 -12px; }
 .room-feature { display: grid; grid-template-rows: auto 1fr; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: clip; }
 .room-feature[data-room-type="pod"] { grid-column: 1 / -1; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-rows: minmax(0, 1fr); }
-.room-visual { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: var(--soft); align-self: start; }
+.room-visual { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: var(--soft); align-self: start; animation: study-arrival 220ms var(--ease-out) backwards; }
+.room-feature[data-room-type="squad"] .room-visual { animation-delay: 40ms; }
+.room-feature[data-room-type="max"] .room-visual { animation-delay: 80ms; }
+@keyframes study-arrival {
+  from { opacity: .85; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .room-feature-copy { padding: 23px 25px 25px; }
 .room-feature[data-room-type="pod"] .room-feature-copy { align-self: center; padding: clamp(22px, 3vw, 40px); }
 .room-feature-copy h2 { margin: 0; font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
@@ -406,6 +413,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .review-queue li { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .study-art, .room-visual { animation: none; }
   .btn, .site-nav a, .site-nav button, .staff-categories a, .room-selector-list a, .agenda-slot summary:not(:focus-visible) { transition: none; }
   .btn:active:not(:focus-visible) { transform: none; }
 }

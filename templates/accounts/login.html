@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
-{% block body_class %}login-shell{% endblock %}
+{% block body_class %}login-shell{% if form.errors %} login-error{% endif %}{% endblock %}
 {% block content %}
 <div class="login-layout">
     <section class="login-welcome" aria-labelledby="welcome-title">
