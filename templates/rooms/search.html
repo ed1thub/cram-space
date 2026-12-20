@@ -3,12 +3,18 @@
 {% block title %}Find a study room{% endblock %}
 {% block content %}
 <div class="search-view">
-    <aside class="quick-sidebar">
-        <section class="search-heading">
-            <h1>Find a time to study</h1>
-            <p>Choose a library, date and party size. Your room number appears after you confirm.</p>
-        </section>
-        <section class="search-panel" aria-label="Search study rooms">
+    <header class="search-hero">
+        <div>
+            <h1>Make time to focus.</h1>
+            <p>Find a space for your next study session, meeting or group project.</p>
+        </div>
+        <div class="library-hours">
+            <span>Library booking hours</span>
+            <strong>9 AM – 6 PM</strong>
+            <span>Melbourne &amp; Sydney · Local time</span>
+        </div>
+    </header>
+    <section class="search-panel" aria-label="Search study rooms">
             {% include 'components/reui/frame_start.html' %}
             <form class="filters" method="get" action="{% url 'rooms:search' %}">
                 {{ form.non_field_errors }}
@@ -17,26 +23,20 @@
                         {{ field.label_tag }}{{ field }}{{ field.errors }}
                     </div>
                 {% endfor %}
-                <button class="btn" type="submit">Search rooms</button>
+                <button class="btn" type="submit">Find study times</button>
             </form>
             {% include 'components/reui/frame_end.html' %}
-        </section>
-        <details class="guide">
-            <summary>Booking rules</summary>
-            <p>Each library has 7 Pods, 8 Squads and 5 Max rooms. One-hour slots run from 9:00 AM to 6:00 PM local. The final regular booking begins at 5:00 PM.</p>
-            <p>Parties of 1–2 can choose a Squad only when all seven Pods are booked for that same time at the library. A blocked Pod does not count. Parties of 3–4 can also book Max.</p>
-            <p>Check in during the first 15 minutes. If staff release a no-show, you can claim the remaining time and check in immediately.</p>
-        </details>
-    </aside>
+    </section>
+    <div class="search-workspace">
     <section class="student-results" aria-labelledby="results-title">
-        {% include 'components/reui/frame_start.html' %}
         <div class="section-heading">
             <div>
-                <h2 id="results-title">{% if slots != None and form.cleaned_data.start_hour != None %}Available room types{% else %}Available times{% endif %}</h2>
+                <h2 id="results-title">{% if slots != None and form.cleaned_data.start_hour != None %}Available room types{% else %}Pick a time{% endif %}</h2>
                 {% if slots != None %}<p>{{ campus_name }} Library, {{ form.cleaned_data.date|date:'D, j M Y' }}, {{ form.cleaned_data.party_size }} {{ form.cleaned_data.party_size|pluralize:'person,people' }}</p>{% endif %}
             </div>
             {% if slots != None %}<strong class="result-count">{{ windows|length }} time{{ windows|length|pluralize }}, {{ type_count }} type{{ type_count|pluralize }} with openings</strong>{% endif %}
         </div>
+        {% include 'components/reui/frame_start.html' %}
         {% if slots != None %}
             {% if windows %}
                 {% timezone campus_timezone %}
@@ -94,5 +94,28 @@
         {% endif %}
         {% include 'components/reui/frame_end.html' %}
     </section>
+    <aside class="study-guide" aria-labelledby="space-guide">
+        <h2 id="space-guide">Find your kind of space</h2>
+        <p class="muted">Room types for the way you study.</p>
+        <div class="room-type">
+            <span class="seats" aria-hidden="true"><i></i><i></i></span>
+            <div><h3>Pod <small>· up to 2</small></h3><p>Solo revision or an online meeting.</p></div>
+        </div>
+        <div class="room-type">
+            <span class="seats squad" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <div><h3>Squad <small>· up to 4</small></h3><p>Small group discussions and teamwork.</p></div>
+        </div>
+        <div class="room-type">
+            <span class="seats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <div><h3>Max <small>· up to 6</small></h3><p>Larger groups preparing together.</p></div>
+        </div>
+        <details class="guide">
+            <summary>Before you book</summary>
+            <p>Each library has 7 Pods, 8 Squads and 5 Max rooms. One-hour slots run from 9:00 AM to 6:00 PM local. The final regular booking begins at 5:00 PM.</p>
+            <p>Parties of 1–2 can choose a Squad only when all seven Pods are booked for that same time at the library. A blocked or missing Pod does not count. Max rooms require at least three people.</p>
+            <p>Your room number appears after you confirm. Check in during the first 15 minutes. If staff release a no-show, you can claim the remaining time and check in immediately.</p>
+        </details>
+    </aside>
+    </div>
 </div>
 {% endblock %}

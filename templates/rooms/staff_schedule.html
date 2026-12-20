@@ -5,7 +5,7 @@
 <div class="staff-view">
     <header class="staff-heading">
         <div>
-            <h1 id="page-title">Staff dashboard</h1>
+            <h1 id="page-title">Library workspace</h1>
             <p>Manage room schedules and review daily booking activity.{% if schedule_valid %} {% timezone timezone_name %}<time datetime="{{ server_now|date:'c' }}">{{ server_now|slot_time:"date" }}</time>{% endtimezone %}{% endif %}</p>
         </div>
         <form class="staff-filters" method="get" action="{% url 'rooms:staff-schedule' %}">

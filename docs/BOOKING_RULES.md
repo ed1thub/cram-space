@@ -8,11 +8,13 @@ Initial review: 3 December 2026
 
 ## Library study rooms
 
-Each fictional campus has seven Pods, eight Squads and five Max rooms under codes `ML-01`–`ML-20` or `SL-01`–`SL-20`. Pods admit parties of 1–2. Squads admit 3–4, or 1–2 when all seven Pods at the same campus and exact start time have a Reserved or Checked In booking. A blocked or missing Pod does not contribute to this count. Max admits 3–6, and Squad results appear first for parties of 3–4.
+The configured room catalogue for each campus has seven Pods, eight Squads and five Max rooms under codes `ML-01`–`ML-20` or `SL-01`–`SL-20`. Pods admit parties of 1–2. Squads admit 3–4, or 1–2 when all seven Pods at the same campus and exact start time have a Reserved or Checked In booking. A blocked or missing Pod does not contribute to this count. Max admits 3–6, and Squad results appear first for parties of 3–4.
 
 Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and last one hour. Booking actions use the declared party size. The server rechecks eligibility before each reservation or remaining-time claim. A subsequent cancellation does not invalidate a confirmed Squad booking. Each booking retains the original end even when a different student claims the remainder.
 
 The approved Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Student browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
+
+Focus Mode is available to the owner of an active, checked-in booking. Its remaining time is calculated from server time and the original slot end, including remaining-time claims. Opening or exiting Focus Mode does not change the reservation. A personal session goal can be entered on the page and is not submitted to the server.
 
 The T-01 record below describes the original agreement. The library specifics are in the [approved specification](superpowers/specs/2026-12-17-library-study-rooms-design.md).
 

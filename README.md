@@ -1,6 +1,8 @@
 # Cram Space
 
-Cram Space is the BN332 G1_Mel campus study room booking project. Students search the fictional Melbourne and Sydney library catalogues and reserve hourly study rooms. Staff manage slots and release vacant rooms after the check-in window closes.
+Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in, and use Focus Mode to stay aware of their remaining study time. Staff manage schedules and release vacant rooms after the check-in window closes. Developed for BN332 by G1_Mel.
+
+The supplied room catalogue and accounts support local development and verification. A live campus deployment requires an operator-verified room catalogue, real user provisioning and deployment configuration.
 
 [Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
@@ -21,7 +23,7 @@ docker compose exec web python manage.py seed_rooms
 docker compose exec web python manage.py seed_accounts
 ```
 
-`seed_accounts` prompts for passwords for the fictional roles listed under [Demo Accounts](#demo-accounts).
+`seed_accounts` prompts for passwords for the local test roles listed under [Local Test Accounts](#local-test-accounts).
 
 ```sh
 docker compose exec web python manage.py test -v 2
@@ -120,9 +122,9 @@ All listed migrations should be marked as applied, including the rooms migration
 
 Do not generate new migrations unless you have changed the database models as part of an assigned task.
 
-## Demo Accounts
+## Local Test Accounts
 
-Create three fictional Student accounts and one fictional Staff account:
+Create three local Student test accounts and one local Staff test account:
 
 ```sh
 python manage.py seed_accounts
@@ -130,7 +132,7 @@ python manage.py seed_accounts
 
 The command prompts for passwords when creating new accounts.
 
-Available demo usernames:
+Available local test usernames:
 
 | Username | Application Role |
 |---|---|
@@ -151,7 +153,7 @@ Populate the local database:
 python manage.py seed_rooms
 ```
 
-The command creates 20 fictional rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
+The command provisions the configured development catalogue of 20 rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
 
 | Room type | Numbers in each library | Party size |
 | --- | --- | --- |
@@ -159,7 +161,7 @@ The command creates 20 fictional rooms per library, using `ML-01`–`ML-20` in M
 | Squad | 08–15 | 3–4. Parties of 1–2 may book when all seven Pods are booked at that campus and hour. |
 | Max | 16–20 | 3–6. Squad results appear first for parties of 3–4. |
 
-On an empty database the sample command creates 2,520 fictional slots across seven days starting tomorrow at each campus. Slots run hourly from 9:00 am to 6:00 pm local time, with 5:00 pm as the final start. Same-day reruns match by room code and preserve existing names, locations and blocked slots. Use the demo schedule for local development and demonstrations.
+On an empty database the seed command creates 2,520 development slots across seven days starting tomorrow at each campus. Slots run hourly from 9:00 am to 6:00 pm local time, with 5:00 pm as the final start. Same-day reruns match by room code and preserve existing names, locations and blocked slots. Use this schedule for local verification.
 
 ## Run the Development Server
 
@@ -171,13 +173,15 @@ Open:
 
 http://127.0.0.1:8000/
 
-Log in using one of the fictional demo accounts.
+Log in using one of the local test accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
 From the Student Dashboard, select **Find a study room**. Choose a campus, date, party size and an optional hourly start time. Time Finder shows available times and counts by room type. Select **Book** for an eligible type and confirm the selection. The server assigns an available room and displays its room number in your **Reserved** booking. Repeating the same confirmation opens the original booking. You can also open it from **My bookings**. Select **Cancel booking** before the slot starts to free it. The cancelled booking stays in your history.
 
 For check-in, open your Reserved booking from **My bookings**. Select **Check in** from the slot start until 15 minutes after it starts, exclusive. The booking detail shows the recorded campus-local time and a countdown to the original end. Booking details and history display **Checked In** during the slot, **Completed** at the end, and **Overdue** or **Missed check-in** if the reservation's check-in deadline passes.
+
+While checked in, select **Focus Mode** from **My bookings** or **Enter Focus Mode** from the booking detail. See the assigned room, original local end time and remaining session time. An optional goal stays on the page and is never submitted. Exiting Focus Mode returns to the booking details.
 
 Open the Staff Dashboard and choose a library and date. The dashboard shows daily slot counts and no-shows awaiting review. Select a category and room number to open its booking log. **Add room** registers a missing library code and derives its capacity; **Edit** updates the selected room's display details. In **Add slot**, enter a future campus-local start on the hour. The system sets the end 60 minutes later. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. Student search and JSON show the updated availability.
 
@@ -217,7 +221,7 @@ The suite covers authentication, role and ownership checks, room and slot valida
 
 | Path | Responsibility |
 | --- | --- |
-| `accounts/` | Sign-in, roles, dashboards and fictional demo accounts |
+| `accounts/` | Sign-in, roles, dashboards and test-account provisioning |
 | `rooms/` | Rooms, slots, availability search, JSON and staff controls |
 | `bookings/` | Reservations, check-in, release, claims and audit history |
 | `config/` | Django settings and URL routing |
