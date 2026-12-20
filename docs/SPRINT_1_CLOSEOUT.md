@@ -61,27 +61,27 @@ Keep the fictional passwords local. Use the date printed by `status` throughout 
 
 **At 09:55**, use the demo date from `status`:
 
-- **FR-01** — As a student, search with minimum capacity 6. Check that the displayed rooms meet the filter and that their slot states agree with `/api/availability/?date=YYYY-MM-DD&min_capacity=6`. Also try a date or capacity with no results.
-- **FR-02** — As `student_demo`, book **Study Room C at 11:00**, open it in **My bookings**, and note its detail URL. As `student_demo_2`, check that the slot is Taken. Sign back in as the owner and cancel it. Confirm the cancelled entry is retained and the other student can book the same slot.
-- **FR-05** — As staff, add a room, edit its capacity and create a **12:00** slot for it. Block and reopen it, checking student availability after each change. Try to block an actively reserved future slot from the schedule and verify the block action is unavailable.
-- **FR-06** — Check both dashboards and sign-out. As `student_demo_2`, confirm that `/rooms/staff/` is denied. Open the URL saved for `student_demo` in FR-02 and confirm it returns HTTP 404. Sign out and check that the dashboard redirects to sign-in.
+- **FR-01**. As a student, search with minimum capacity 6. Check that the displayed rooms meet the filter and that their slot states agree with `/api/availability/?date=YYYY-MM-DD&min_capacity=6`. Also try a date or capacity with no results.
+- **FR-02**. As `student_demo`, book **Study Room C at 11:00**, open it in **My bookings**, and note its detail URL. As `student_demo_2`, check that the slot is Taken. Sign back in as the owner and cancel it. Confirm the cancelled entry is retained and the other student can book the same slot.
+- **FR-05**. As staff, add a room, edit its capacity and create a **12:00** slot for it. Block and reopen it, checking student availability after each change. Try to block an actively reserved future slot from the schedule and verify the block action is unavailable.
+- **FR-06**. Check both dashboards and sign-out. As `student_demo_2`, confirm that `/rooms/staff/` is denied. Open the URL saved for `student_demo` in FR-02 and confirm it returns HTTP 404. Sign out and check that the dashboard redirects to sign-in.
 - Prepare **FR-03 and FR-04**. Set minimum capacity to 4. As `student_demo`, book **Study Room A at 10:00** and **Study Room B at 10:00**. At 09:55, confirm Check in is unavailable for A and Staff Schedule offers no release for B.
 
 Wait for each browser action to finish before advancing the clock. Refresh the relevant page after each command.
 
-1. **FR-03 at 10:05** — Run the command below. In **My bookings**, check in to Room A as its owner. Verify the booking shows **Checked In** and the recorded time is 10:05. Leave Room B unchecked.
+1. **FR-03 at 10:05**. Run the command below. In **My bookings**, check in to Room A as its owner. Verify the booking shows **Checked In** and the recorded time is 10:05. Leave Room B unchecked.
 
    ```sh
    docker compose -f compose.t19.yaml exec web python -m config.t19_demo check-in
    ```
 
-2. **FR-04 at 10:15** — Run the command below. Confirm the Room B owner can no longer check in. As staff, open **Staff Schedule** for the demo date and choose **Review overdue reservation** for Room B. Confirm vacancy, enter a fictional reason, and release it. Verify the audit shows who released it, when and why. Room A should have no release action.
+2. **FR-04 at 10:15**. Run the command below. Confirm the Room B owner can no longer check in. As staff, open **Staff Schedule** for the demo date and choose **Review overdue reservation** for Room B. Confirm vacancy, enter a fictional reason, and release it. Verify the audit shows who released it, when and why. Room A should have no release action.
 
    ```sh
    docker compose -f compose.t19.yaml exec web python -m config.t19_demo release
    ```
 
-3. **FR-04 at 10:20** — Run the command below. Check that the original student sees **Released** in history and has no claim action. As `student_demo_2`, search again, choose **Book and check in** for Room B, and confirm **Checked In** through the original **11:00** end.
+3. **FR-04 at 10:20**. Run the command below. Check that the original student sees **Released** in history and has no claim action. As `student_demo_2`, search again, choose **Book and check in** for Room B, and confirm **Checked In** through the original **11:00** end.
 
    ```sh
    docker compose -f compose.t19.yaml exec web python -m config.t19_demo claim
@@ -91,11 +91,11 @@ Wait for each browser action to finish before advancing the clock. Refresh the r
 
 Copy this record into the team coursework space and fill in the observed results. Use **Pass**, **Fail**, or **Blocked**. Link a screenshot or test output for each row. Keep passwords and personal coursework evidence out of Git.
 
-- Reviewer and machine —
-- Run date and Docker version —
-- Git revision and demo date —
-- Open defects, owner and next check —
-- Team freeze decision and date (Nur completes after the independent review) —
+- Reviewer and machine:
+- Run date and Docker version:
+- Git revision and demo date:
+- Open defects, owner and next check:
+- Team freeze decision and date (Nur completes after the independent review):
 
 | Requirement | Expected result | Observed result | Outcome | Evidence |
 | --- | --- | --- | --- | --- |

@@ -5,7 +5,7 @@
 <div class="staff-view">
     <header class="staff-heading">
         <div>
-            <h1 id="page-title">Staff dashboard</h1>
+            <h1 id="page-title">Library workspace</h1>
             <p>Manage room schedules and review daily booking activity.{% if schedule_valid %} {% timezone timezone_name %}<time datetime="{{ server_now|date:'c' }}">{{ server_now|slot_time:"date" }}</time>{% endtimezone %}{% endif %}</p>
         </div>
         <form class="staff-filters" method="get" action="{% url 'rooms:staff-schedule' %}">
@@ -26,20 +26,25 @@
     </header>
     {% for message in messages %}
         {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
-            <p class="notice" role="alert">{{ message }}</p>
+            {% include 'components/reui/alert.html' with tone='destructive' message=message %}
         {% else %}
-            <p class="notice" role="status">{{ message }}</p>
+            {% include 'components/reui/alert.html' with tone='success' message=message %}
         {% endif %}
     {% endfor %}
     {% if schedule_valid %}
+        <section class="staff-metrics" aria-label="Selected day status">
+        {% include 'components/reui/frame_start.html' %}
         <dl class="staff-overview" aria-label="Selected day overview">
             <div><dt>Reserved slots</dt><dd>{{ reserved_count }}</dd></div>
             <div><dt>Checked in now</dt><dd>{{ checked_in_count }}</dd></div>
             <div><dt>Blocked slots</dt><dd>{{ blocked_count }}</dd></div>
             <div{% if overdue_count %} class="review-total"{% endif %}><dt>Overdue check-ins</dt><dd>{{ overdue_count }}</dd></div>
         </dl>
+        {% include 'components/reui/frame_end.html' %}
+        </section>
         <div class="staff-workspace">
             <section class="review-queue" aria-labelledby="review-title">
+                {% include 'components/reui/frame_start.html' %}
                 <div class="queue-heading">
                     <h2 id="review-title">No-shows to review</h2>
                     <span>{{ overdue_count }} pending</span>
@@ -62,8 +67,10 @@
                         <p class="queue-empty">No overdue check-ins for this date and time.</p>
                     {% endif %}
                 {% endtimezone %}
+                {% include 'components/reui/frame_end.html' %}
             </section>
             <aside class="room-selector" aria-label="Room selection">
+                {% include 'components/reui/frame_start.html' %}
                 <h2>Room categories</h2>
                 <div class="staff-categories" role="group" aria-label="Room categories">
                     {% for item in categories %}
@@ -93,8 +100,10 @@
                         <a class="btn compact secondary" href="{% url 'rooms:staff-room-edit' selected_room.pk %}?date={{ day|date:'Y-m-d' }}" aria-label="Edit {{ selected_room.display_name }}, {{ selected_room.location }}">Edit {{ selected_room.display_name }}</a>
                     {% endif %}
                 </div>
+                {% include 'components/reui/frame_end.html' %}
             </aside>
             <section class="room-log" id="room-log" aria-labelledby="log-title">
+                {% include 'components/reui/frame_start.html' %}
                 {% if selected_room %}
                     <div class="section-heading">
                         <div>
@@ -122,11 +131,11 @@
                                             <time datetime="{{ slot.ends_at|date:'c' }}">{{ slot.ends_at|slot_time }}</time>
                                             {% if slot.current %}<small class="current-label">Current slot</small>{% endif %}
                                         </th>
-                                        <td role="cell"><span class="availability" data-status="{{ slot.schedule_status|slugify }}">{{ slot.schedule_status }}</span></td>
+                                        <td role="cell">{% include 'components/reui/badge.html' with state=slot.schedule_status|slugify label=slot.schedule_status %}</td>
                                         <td role="cell">
                                             {% for booking in slot.scheduled_bookings %}
                                                 <div>{{ booking.get_status_display }} booking{% if booking.party_size %}, {{ booking.party_size }} person{{ booking.party_size|pluralize:"s" }}{% endif %}</div>
-                                            {% empty %}—
+                                            {% empty %}No booking
                                             {% endfor %}
                                         </td>
                                         <td role="cell">
@@ -162,8 +171,11 @@
                     <h2 id="log-title">Room booking log</h2>
                     <p>Select a category with rooms to view its schedule.</p>
                 {% endif %}
+                {% include 'components/reui/frame_end.html' %}
             </section>
         </div>
+    {% else %}
+        {% include 'components/reui/alert.html' with tone='destructive' message='Check the library and schedule date before showing slots.' %}
     {% endif %}
 </div>
 {% endblock %}

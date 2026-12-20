@@ -8,7 +8,7 @@ Initial review: 3 December 2026
 
 ## Library study rooms
 
-Each fictional campus has seven Pods, eight Squads and five Max rooms under codes `ML-01`–`ML-20` or `SL-01`–`SL-20`. Pods admit parties of 1–2. Squads admit 3–4, or 1–2 when all seven Pods at the same campus and exact start time have a Reserved or Checked In booking. A blocked or missing Pod does not contribute to this count. Max admits 3–6, and Squad results appear first for parties of 3–4.
+The configured room catalogue for each campus has seven Pods, eight Squads and five Max rooms under codes `ML-01`–`ML-20` or `SL-01`–`SL-20`. Pods admit parties of 1–2. Squads admit 3–4, or 1–2 when all seven Pods at the same campus and exact start time have a Reserved or Checked In booking. A blocked or missing Pod does not contribute to this count. Max admits 3–6, and Squad results appear first for parties of 3–4.
 
 Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and last one hour. Booking actions use the declared party size. The server rechecks eligibility before each reservation or remaining-time claim. A subsequent cancellation does not invalidate a confirmed Squad booking. Each booking retains the original end even when a different student claims the remainder.
 

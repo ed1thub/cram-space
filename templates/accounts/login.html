@@ -1,15 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Sign in{% endblock %}
-{% block body_class %}login-shell{% endblock %}
+{% block body_class %}login-shell{% if form.errors %} login-error{% endif %}{% endblock %}
 {% block content %}
-<section class="panel">
-    <h1>Sign in</h1>
-    <p class="muted">Sign in to access your Cram Space account.</p>
-    <form method="post" class="field-form">
-        {% csrf_token %}
-        {{ form.as_p }}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button type="submit" class="btn">Sign in</button>
-    </form>
-</section>
+<div class="login-layout">
+    <section class="login-welcome" aria-labelledby="welcome-title">
+        <div class="login-intro">
+            <h1 id="welcome-title">Your space<br>to study.</h1>
+            <p>Book a library room for solo revision, online meetings and group projects.</p>
+        </div>
+        <div class="study-art" aria-hidden="true">
+            <div class="study-books"><span></span><span></span><span></span></div>
+            <div class="study-clock"><span></span></div>
+            <div class="study-notebook"><span></span><span></span></div>
+            <div class="study-pencil"></div>
+            <div class="study-laptop"></div>
+        </div>
+        <p class="login-campus">Melbourne &amp; Sydney libraries</p>
+    </section>
+    <section class="login-form-panel" aria-labelledby="signin-title">
+        <div class="flow-content">
+            <h2 id="signin-title">Sign in to Cram Space</h2>
+            <p class="muted">Access study bookings and library schedules.</p>
+            <form method="post" class="field-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                <button type="submit" class="btn">Sign in</button>
+            </form>
+        </div>
+    </section>
+</div>
 {% endblock %}

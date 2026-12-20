@@ -1,6 +1,8 @@
 # Cram Space
 
-Cram Space is the BN332 G1_Mel campus study room booking project. Students search the fictional Melbourne and Sydney library catalogues and reserve hourly study rooms. Staff manage slots and release vacant rooms after the check-in window closes.
+Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in and see their remaining booking time. Staff manage schedules and release vacant rooms after the check-in window closes. Developed for BN332 by G1_Mel.
+
+The supplied room catalogue and accounts support local development and verification. A live campus deployment requires an operator-verified room catalogue, real user provisioning and deployment configuration.
 
 [Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
@@ -21,7 +23,7 @@ docker compose exec web python manage.py seed_rooms
 docker compose exec web python manage.py seed_accounts
 ```
 
-`seed_accounts` prompts for passwords for the fictional roles listed under [Demo Accounts](#demo-accounts).
+`seed_accounts` prompts for passwords for the local test roles listed under [Local Test Accounts](#local-test-accounts).
 
 ```sh
 docker compose exec web python manage.py test -v 2
@@ -31,6 +33,31 @@ docker compose down
 The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
 
 The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Confirm two Pod reservations at 10:00 am with parties of one, note their assigned room numbers, then advance through `check-in`, `release` and `claim` with the same clock command.
+
+## Production settings
+
+Local Compose uses the development settings for HTTP on localhost. A public deployment must use `config.settings_production` with a production WSGI/ASGI server, HTTPS and an operator-verified room catalogue.
+
+Provide the following values through your deployment environment or secret manager:
+
+| Environment variable | Configuration |
+| --- | --- |
+| `DJANGO_SETTINGS_MODULE` | `config.settings_production` |
+| `CRAM_SPACE_SECRET_KEY` | A unique randomly generated secret of at least 50 characters; keep outside source control. |
+| `CRAM_SPACE_ALLOWED_HOSTS` | Comma-separated exact deployment hostnames, without schemes, paths or wildcards. |
+| `CRAM_SPACE_HSTS_SECONDS` | Positive duration in seconds; begins at 3600 for HTTPS verification. |
+| `CRAM_SPACE_HSTS_INCLUDE_SUBDOMAINS` | Set to `1` after verifying HTTPS for all subdomains. |
+| `CRAM_SPACE_HSTS_PRELOAD` | Set to `1` only if the domain meets preload requirements and the operator intends to enable preload. Requires at least 31536000 seconds and subdomain HTTPS. |
+| `CRAM_SPACE_TRUST_PROXY_SSL_HEADER` | Set to `1` only behind a controlled reverse proxy that strips incoming and sets its own `X-Forwarded-Proto` header. |
+
+With the intended production values loaded, run:
+
+```sh
+python manage.py check --deploy --settings=config.settings_production
+python manage.py collectstatic --settings=config.settings_production --noinput
+```
+
+This profile disables debug, requires an explicitly configured host and secret, redirects HTTP to HTTPS, sets secure session and CSRF cookies, and enables HSTS. Django reports the optional subdomain and preload checks until those policies are enabled for a verified HTTPS domain. Serve the collected static files through the deployment web server and configure backups, logging and user provisioning before launch.
 
 ## Native Python setup
 
@@ -74,6 +101,18 @@ python -m pip install -r requirements.txt
 
 The project dependencies are pinned in requirements.txt.
 
+### Rebuild the frontend components
+
+Time Finder uses free ReUI Frame, Badge and Alert markup generated at build time. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
+
+```sh
+npm ci --prefix frontend
+npm run typecheck --prefix frontend
+npm run build:reui --prefix frontend
+```
+
+Commit regenerated `templates/components/reui/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The ReUI source and MIT license are included in `frontend/`.
+
 ### Verify Installation
 
 ```sh
@@ -108,9 +147,9 @@ All listed migrations should be marked as applied, including the rooms migration
 
 Do not generate new migrations unless you have changed the database models as part of an assigned task.
 
-## Demo Accounts
+## Local Test Accounts
 
-Create three fictional Student accounts and one fictional Staff account:
+Create three local Student test accounts and one local Staff test account:
 
 ```sh
 python manage.py seed_accounts
@@ -118,7 +157,7 @@ python manage.py seed_accounts
 
 The command prompts for passwords when creating new accounts.
 
-Available demo usernames:
+Available local test usernames:
 
 | Username | Application Role |
 |---|---|
@@ -139,7 +178,7 @@ Populate the local database:
 python manage.py seed_rooms
 ```
 
-The command creates 20 fictional rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
+The command provisions the configured development catalogue of 20 rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
 
 | Room type | Numbers in each library | Party size |
 | --- | --- | --- |
@@ -147,7 +186,7 @@ The command creates 20 fictional rooms per library, using `ML-01`–`ML-20` in M
 | Squad | 08–15 | 3–4. Parties of 1–2 may book when all seven Pods are booked at that campus and hour. |
 | Max | 16–20 | 3–6. Squad results appear first for parties of 3–4. |
 
-On an empty database the sample command creates 2,520 fictional slots across seven days starting tomorrow at each campus. Slots run hourly from 9:00 am to 6:00 pm local time, with 5:00 pm as the final start. Same-day reruns match by room code and preserve existing names, locations and blocked slots. Use the demo schedule for local development and demonstrations.
+On an empty database the seed command creates 2,520 development slots across seven days starting tomorrow at each campus. Slots run hourly from 9:00 am to 6:00 pm local time, with 5:00 pm as the final start. Same-day reruns match by room code and preserve existing names, locations and blocked slots. Use this schedule for local verification.
 
 ## Run the Development Server
 
@@ -159,7 +198,7 @@ Open:
 
 http://127.0.0.1:8000/
 
-Log in using one of the fictional demo accounts.
+Log in using one of the local test accounts.
 
 Students and Staff are redirected to their respective dashboards. Server-side role checks prevent unauthorised dashboard access.
 
@@ -205,7 +244,7 @@ The suite covers authentication, role and ownership checks, room and slot valida
 
 | Path | Responsibility |
 | --- | --- |
-| `accounts/` | Sign-in, roles, dashboards and fictional demo accounts |
+| `accounts/` | Sign-in, roles, dashboards and test-account provisioning |
 | `rooms/` | Rooms, slots, availability search, JSON and staff controls |
 | `bookings/` | Reservations, check-in, release, claims and audit history |
 | `config/` | Django settings and URL routing |

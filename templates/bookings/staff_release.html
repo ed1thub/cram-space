@@ -3,36 +3,40 @@
 {% block title %}Reservation release{% endblock %}
 {% block content %}
 <section class="panel">
-    <a class="back-link" href="{{ schedule_url }}">Staff Schedule</a>
-    <h1>Reservation release</h1>
-    <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
-    {% timezone booking.slot.room.library_timezone_name %}
-    <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
-    <p class="booking-status"><strong>{{ booking.get_status_display }}</strong></p>
-    {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+    {% include 'components/reui/frame_start.html' %}
+    <div class="flow-content">
+        <a class="back-link" href="{{ schedule_url }}">Staff Schedule</a>
+        <h1>Reservation release</h1>
+        <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
+        {% timezone booking.slot.room.library_timezone_name %}
+        <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
+        <div class="booking-status">{% include 'components/reui/badge.html' with state=booking.status label=booking.get_status_display %}</div>
+        {% if error %}{% include 'components/reui/alert.html' with tone='destructive' message=error %}{% endif %}
 
-    {% if booking.status == "released" and booking.release_event %}
-        <dl class="audit">
-            <dt>Released by</dt>
-            <dd>{{ booking.release_event.released_by.username }}</dd>
-            <dt>Released at</dt>
-            <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
-            <dt>No-show reason</dt>
-            <dd>{{ booking.release_event.reason }}</dd>
-        </dl>
-    {% elif booking.can_release %}
-        <p>Check-in closed at {{ release_opens_at|slot_time }}. Confirm the room is vacant and record a reason.
-            Release closes at {{ booking.slot.ends_at|slot_time }}.</p>
-        <form method="post" class="field-form">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button class="btn" type="submit">Release reservation</button>
-        </form>
-    {% elif not error and booking.status == "reserved" %}
-        <p>The release window for this reservation runs from {{ release_opens_at|slot_time }} until {{ booking.slot.ends_at|slot_time }}.</p>
-    {% elif not error %}
-        <p>Only a reserved booking can be released.</p>
-    {% endif %}
-    {% endtimezone %}
+        {% if booking.status == "released" and booking.release_event %}
+            <dl class="audit">
+                <dt>Released by</dt>
+                <dd>{{ booking.release_event.released_by.username }}</dd>
+                <dt>Released at</dt>
+                <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
+                <dt>No-show reason</dt>
+                <dd>{{ booking.release_event.reason }}</dd>
+            </dl>
+        {% elif booking.can_release %}
+            <p>Check-in closed at {{ release_opens_at|slot_time }}. Confirm the room is vacant and record a reason.
+                Release closes at {{ booking.slot.ends_at|slot_time }}.</p>
+            <form method="post" class="field-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn" type="submit">Release reservation</button>
+            </form>
+        {% elif not error and booking.status == "reserved" %}
+            <p>The release window for this reservation runs from {{ release_opens_at|slot_time }} until {{ booking.slot.ends_at|slot_time }}.</p>
+        {% elif not error %}
+            <p>Only a reserved booking can be released.</p>
+        {% endif %}
+        {% endtimezone %}
+    </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endblock %}

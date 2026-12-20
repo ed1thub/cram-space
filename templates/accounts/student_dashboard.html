@@ -1,16 +1,53 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Student Dashboard{% endblock %}
+{% block body_class %}student-shell{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'timefinder/student-showcase.css' %}">{% endblock %}
 {% block content %}
-<section class="subhead">
-    <h1>Student Dashboard</h1>
-    <p>Welcome, {{ request.user.username }}. You are signed in as a Student.</p>
-</section>
-<section class="empty" aria-labelledby="student-room-heading">
-    <h2 id="student-room-heading">Find a study room</h2>
-    <p>Choose a library, time and party size. Your room number appears after you confirm.</p>
-    <div class="form-actions">
-        <a class="btn" href="{% url 'rooms:search' %}">Find a study room</a>
-        <a class="btn secondary" href="{% url 'bookings:history' %}">My bookings</a>
-    </div>
-</section>
+<div class="student-showcase">
+    <section class="showcase-intro" aria-labelledby="showcase-title">
+        <h1 id="showcase-title">Find your study space.</h1>
+        <p>Book time for solo revision, meetings or group projects.</p>
+        <div class="showcase-actions">
+            <a class="btn" href="{% url 'rooms:search' %}">Find study times</a>
+            <a class="showcase-history" href="{% url 'bookings:history' %}">My bookings</a>
+        </div>
+        <div class="showcase-library">
+            <span>Library booking hours</span>
+            <strong>9 AM to 6 PM</strong>
+            <span>Melbourne &amp; Sydney (local time)</span>
+        </div>
+    </section>
+    <section class="room-gallery" aria-label="Study room types">
+        <article class="room-feature" data-room-type="pod">
+            <img class="room-visual" src="{% static 'timefinder/room-types/pod.webp' %}"
+                 width="1200" height="800" alt="Illustrated study table with two seats">
+            <div class="room-feature-copy">
+                <h2>Pod</h2>
+                <p class="room-capacity">1–2 people</p>
+                <p>Solo study, online meetings and one-to-one sessions.</p>
+            </div>
+        </article>
+        <article class="room-feature" data-room-type="squad">
+            <img class="room-visual" src="{% static 'timefinder/room-types/squad.webp' %}"
+                 width="1200" height="800" alt="Illustrated shared study table with four seats">
+            <div class="room-feature-copy">
+                <h2>Squad</h2>
+                <p class="room-capacity">3–4 people</p>
+                <p>Group assignments and small-team discussions.</p>
+                <p class="room-policy">Parties of 1–2 may book only when all seven Pods are booked for the selected library and time.</p>
+            </div>
+        </article>
+        <article class="room-feature" data-room-type="max">
+            <img class="room-visual" src="{% static 'timefinder/room-types/max.webp' %}"
+                 width="1200" height="800" alt="Illustrated collaborative study table with six seats">
+            <div class="room-feature-copy">
+                <h2>Max</h2>
+                <p class="room-capacity">3–6 people</p>
+                <p>Larger group projects and exam preparation.</p>
+                <p class="room-policy">Squad is shown first in search for groups of 3–4.</p>
+            </div>
+        </article>
+    </section>
+</div>
 {% endblock %}

@@ -8,7 +8,7 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | 4 | All | FR-01 to FR-06 | Confirm owners, booking rules and acceptance checks | — |
+| T-01 | 4 | All | FR-01 to FR-06 | Confirm owners, booking rules and acceptance checks | None |
 | T-02 | 4 | Nur | FR-01 to FR-06 | Review comparative research and shared context | T-01 |
 | T-03 | 4 | Daksh | FR-01, FR-02 | Review student booking use cases | T-01 |
 | T-04 | 4 | Nur | FR-03, FR-04 | Review check-in and release use cases | T-01 |
@@ -40,5 +40,5 @@ The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms
 | T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
 | T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |
 | T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21, T-22 |
-| T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | — |
+| T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | None |
 | T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |
