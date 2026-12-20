@@ -258,8 +258,28 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .login-form-panel h2 { font-size: clamp(1.65rem, 2.6vw, 2.2rem); letter-spacing: -.035em; }
 .login-form-panel .field-form { margin-top: 6px; gap: 18px; }
 .login-shell .field-form .btn { width: 100%; min-height: 46px; margin-top: 4px; }
-.dashboard-start { max-width: 620px; margin-top: 24px; }
-.dashboard-start p { color: var(--muted); margin: 8px 0 18px; }
+.student-showcase { display: grid; grid-template-columns: minmax(0, 28fr) minmax(0, 72fr); gap: 36px; align-items: start; }
+.showcase-intro { min-width: 0; padding: 22px 0; }
+.showcase-intro h1 { max-width: 12ch; color: var(--wine); font-size: clamp(2.5rem, 3.8vw, 3.4rem); font-weight: 650; line-height: 1.04; letter-spacing: -.045em; }
+.showcase-intro > p { max-width: 32ch; margin-top: 18px; color: var(--muted); font-size: 17px; line-height: 1.55; }
+.showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; margin-top: 24px; }
+.showcase-actions .btn { min-height: 44px; padding-inline: 20px; }
+.showcase-history { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--wine); text-underline-offset: 4px; }
+.showcase-library { display: grid; gap: 5px; margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line); }
+.showcase-library span { color: var(--muted); font-size: 14px; }
+.showcase-library strong { color: var(--wine); font-size: 24px; font-weight: 650; letter-spacing: -.025em; }
+.room-gallery { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.gallery-caption { grid-column: 1 / -1; color: var(--muted); font-size: 13px; margin: 0 0 -12px; }
+.room-feature { display: grid; grid-template-rows: auto 1fr; min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; overflow: clip; }
+.room-feature[data-room-type="pod"] { grid-column: 1 / -1; grid-template-columns: minmax(0, 55fr) minmax(0, 45fr); grid-template-rows: minmax(0, 1fr); }
+.room-visual { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: var(--soft); align-self: start; }
+.room-feature-copy { padding: 23px 25px 25px; }
+.room-feature[data-room-type="pod"] .room-feature-copy { align-self: center; padding: clamp(22px, 3vw, 40px); }
+.room-feature-copy h2 { margin: 0; font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 650; letter-spacing: -.035em; line-height: 1.1; }
+.room-feature[data-room-type="pod"] h2 { font-size: clamp(2rem, 3.3vw, 2.65rem); }
+.room-feature-copy p { margin-top: 10px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.room-feature-copy .room-capacity { color: var(--wine); font-weight: 650; margin-top: 5px; }
+.room-feature-copy .room-policy { margin-top: 12px; font-size: 14px; }
 .booking-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-block: 8px 0; }
 .assigned-room { font-size: 2.6rem; line-height: 1.1; font-weight: 700; letter-spacing: -.045em; color: var(--accent); }
 .booking-summary .room-meta { margin-top: 6px; }
@@ -294,6 +314,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filters .btn { grid-column: 1 / -1; margin-top: 0; }
   .search-workspace { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .student-showcase { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .showcase-intro { padding: 4px 0 0; }
+  .showcase-intro h1 { max-width: none; }
+  .showcase-intro > p { max-width: 55ch; margin-top: 12px; }
+  .showcase-actions { margin-top: 16px; }
+  .showcase-library { margin-top: 20px; padding-top: 14px; }
   .staff-heading { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .staff-workspace { grid-template-columns: 218px minmax(0, 1fr); gap: 18px; }
   .agenda-slot summary { grid-template-columns: 12px minmax(100px, 1fr) auto; gap: 8px; }
@@ -314,6 +340,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .login-intro h1 { font-size: clamp(2.5rem, 7vw, 3.6rem); }
   .study-art { height: 155px; max-width: 330px; }
   .login-form-panel { border-left: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
+}
+@media (max-width: 650px) {
+  .room-gallery { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .room-feature[data-room-type="pod"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .gallery-caption { margin-bottom: -6px; }
+  .room-feature-copy, .room-feature[data-room-type="pod"] .room-feature-copy { padding: 20px; }
+  .showcase-intro h1 { font-size: 2.55rem; }
 }
 @media (max-width: 540px) {
   html { scrollbar-gutter: auto; }

@@ -32,6 +32,23 @@ class AuthenticationTests(TestCase):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
 
+    def test_student_dashboard_showcases_room_types(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("student_dashboard"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        for room_type, capacity in (("pod", "1–2 people"), ("squad", "3–4 people"), ("max", "3–6 people")):
+            with self.subTest(room_type=room_type):
+                self.assertContains(response, f'data-room-type="{room_type}"', count=1)
+                self.assertContains(response, capacity)
+                self.assertContains(response, f"/static/timefinder/room-types/{room_type}.webp")
+        self.assertContains(response, "all seven Pods are booked for the selected library and time.")
+        self.assertContains(response, f'href="{reverse("rooms:search")}"')
+        self.assertContains(response, f'href="{reverse("bookings:history")}"')
+        self.assertNotContains(response, "ML-01")
+        self.assertNotContains(response, "SL-01")
+
     def test_student_login(self):
         response = self.client.post(
             reverse("login"),
