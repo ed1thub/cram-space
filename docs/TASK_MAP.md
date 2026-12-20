@@ -4,7 +4,7 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Evidence review and the [team freeze decision](SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) are pending.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. Gagan's independent T-19 Windows walkthrough on `ad8d804` was reviewed and accepted with documented limitations. Nur approved the [historical freeze](SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) as team lead on 21 December 2026.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -29,6 +29,8 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 | T-19 | 6 | All | FR-01 to FR-06 | Integrate and freeze core workflows | T-13, T-14, T-15, T-17 |
 
 ## Sprint 2 and beyond · Verification and delivery
+
+PR #35 merged the completed UI and production settings into `d710131`. The [21 December integrated regression](VERIFICATION_STATUS.md#21-december-sprint-2-closeout-verification) passed the six requirements and 143 tests. The T-19 historical freeze and T-21 technical regression are recorded. T-26 individual evidence acknowledgement and the scheduled 4 January team review remain coordination tasks. The revised sprint plan places final ZIP extraction and assessed class demonstration rehearsal in Sprint 3.
 
 The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms-design.md) extends FR-01, FR-02 and FR-05 with campus and party-size rules, and applies the same rules to FR-04 claims. FR-03 displays the original end and remaining time. FR-06 retains the established role checks. Use the library catalogue for new verification. The T-19 baseline remains a separate historical handoff.
 

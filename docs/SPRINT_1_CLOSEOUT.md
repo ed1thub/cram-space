@@ -37,7 +37,11 @@ Weeks 7–8 JSON lab evidence belongs to individual coursework. The shared proje
 
 ## T-19 independent walkthrough and freeze
 
-The revised Sprint 2 plan sets merged revision [`ad8d804`](https://github.com/ed1thub/cram-space/commit/ad8d804fc898016b8d40ca86d04c33341949f2ec) as the Docker handoff baseline. Gagan reported completing the independent Windows Docker walkthrough on `ad8d804` on 17 December 2026 (Melbourne time). The verification record and supporting evidence await Nur's review. The team freeze decision is pending.
+The revised Sprint 2 plan sets merged revision [`ad8d804`](https://github.com/ed1thub/cram-space/commit/ad8d804fc898016b8d40ca86d04c33341949f2ec) as the Docker handoff baseline. Gagan conducted the independent Windows Docker walkthrough on the staged 17 December 2026 Melbourne date. On 21 December, Nur inspected all 22 supplied screenshots and the original terminal log, accepted the technical walkthrough with evidence limitations and approved the historical freeze of `ad8d804` as team lead. Other team members' acknowledgement remains to be recorded at the review.
+
+The terminal log identifies the isolated Windows Docker project, staged clock and clean `ad8d804` checkout. It records passing Django system and migration drift checks, five rooms and 280 slots, and both 106-test runs (12.577 and 10.986 seconds). Screenshots substantiate matching browser/JSON availability, empty results, cancellation and rebooking, check-in at 10:05, closure at 10:15, the staff release audit, original-student claim denial, other-student claim eligibility, staff room creation and editing, blocking, and role and ownership denials.
+
+The actual claim completion at 10:20, retained 11:00 end and post-recreation persistence counts are transcribed observations in Gagan's archive README. Original claim confirmation, reopened student availability, post-logout redirection and active-booking block-rejection screenshots or raw persistence outputs were not supplied separately. The automated suite corroborates these workflows, and the separate verification record referenced by the archive may be supplied for completeness. No independent concurrent-request stress or row-by-row persistence replay is claimed for this historical return. Evidence files and the accepted freeze decision are retained in the coursework space. The subsequent [merged-main regression](VERIFICATION_STATUS.md#21-december-sprint-2-closeout-verification) provides fresh evidence for the current library workflow.
 
 ### Start the Docker walkthrough
 
