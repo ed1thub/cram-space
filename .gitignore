@@ -15,6 +15,7 @@ htmlcov/
 *.log
 /media/
 /staticfiles/
+frontend/node_modules/
 
 # Local settings and secrets
 .env
