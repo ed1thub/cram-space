@@ -5,12 +5,14 @@
     <h1>Student Dashboard</h1>
     <p>Welcome, {{ request.user.username }}. You are signed in as a Student.</p>
 </section>
-<section class="empty" aria-labelledby="student-room-heading">
+<section class="dashboard-start" aria-labelledby="student-room-heading">
+    {% include 'components/reui/frame_start.html' %}
     <h2 id="student-room-heading">Find a study room</h2>
     <p>Choose a library, time and party size. Your room number appears after you confirm.</p>
     <div class="form-actions">
         <a class="btn" href="{% url 'rooms:search' %}">Find a study room</a>
         <a class="btn secondary" href="{% url 'bookings:history' %}">My bookings</a>
     </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endblock %}

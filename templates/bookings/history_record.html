@@ -8,7 +8,7 @@
     {% timezone booking.slot.room.library_timezone_name %}
     <div class="booking-meta">
         <strong>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</strong>
-        <span class="availability" data-status="{{ booking.presentation_state }}">{{ booking.presentation_label }}</span>
+        {% include 'components/reui/badge.html' with state=booking.presentation_state label=booking.presentation_label %}
         {% if booking.status == "checked_in" %}
             <div class="countdown" data-booking-end="{{ booking.slot.ends_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}">
                 <p data-booking-time hidden></p>

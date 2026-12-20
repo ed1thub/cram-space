@@ -2,12 +2,15 @@
 {% load static slot_times tz %}
 {% block title %}My bookings{% endblock %}
 {% block content %}
-<div class="subhead">
-    <h1>My bookings</h1>
-    <p>Review your reservations and check in when your slot opens.</p>
+<div class="page-heading">
+    <div class="subhead">
+        <h1>My bookings</h1>
+        <p>Review your reservations and check in when your slot opens.</p>
+    </div>
+    <a class="btn secondary" href="{% url 'rooms:search' %}">Find a study room</a>
 </div>
-<div class="utility-bar"><a class="btn secondary" href="{% url 'rooms:search' %}">Find a study room</a></div>
 <section class="booking-section" aria-labelledby="active-heading">
+    {% include 'components/reui/frame_start.html' %}
     <h2 id="active-heading">Current and upcoming</h2>
     <div class="booking-list">
         {% for booking in active_bookings %}
@@ -16,15 +19,18 @@
             <p class="booking-empty">No current or upcoming bookings.</p>
         {% endfor %}
     </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% if past_bookings %}
 <section class="booking-section" aria-labelledby="history-heading">
+    {% include 'components/reui/frame_start.html' %}
     <h2 id="history-heading">Booking history</h2>
     <div class="booking-list">
         {% for booking in past_bookings %}
             {% include "bookings/history_record.html" %}
         {% endfor %}
     </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endif %}
 {% endblock %}

@@ -3,13 +3,17 @@
 {% block body_class %}login-shell{% endblock %}
 {% block content %}
 <section class="panel">
-    <h1>Sign in</h1>
-    <p class="muted">Sign in to access your Cram Space account.</p>
-    <form method="post" class="field-form">
-        {% csrf_token %}
-        {{ form.as_p }}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-        <button type="submit" class="btn">Sign in</button>
-    </form>
+    {% include 'components/reui/frame_start.html' %}
+    <div class="flow-content">
+        <h1>Sign in</h1>
+        <p class="muted">Sign in to access your Cram Space account.</p>
+        <form method="post" class="field-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button type="submit" class="btn">Sign in</button>
+        </form>
+    </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endblock %}

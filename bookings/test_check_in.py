@@ -95,7 +95,7 @@ class CheckInTests(TestCase):
         ):
             with self.subTest(status=status, instant=instant), patch("bookings.views.now", return_value=instant):
                 Booking.objects.filter(pk=self.booking.pk).update(status=status)
-                self.assertContains(self.client.get(self.detail), f'data-status="{presentation}">{label}</strong>')
+                self.assertContains(self.client.get(self.detail), f'data-status="{presentation}">{label}</span>')
                 self.assertContains(self.client.get(reverse("bookings:history")), f'data-status="{presentation}">{label}</span>')
                 self.booking.refresh_from_db()
                 self.assertEqual(self.booking.status, status)

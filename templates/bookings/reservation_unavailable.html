@@ -2,17 +2,21 @@
 {% block title %}Slot unavailable{% endblock %}
 {% block content %}
 <section class="panel">
-    {% if input_error %}
-        <h1>Check your booking details</h1>
-        <p role="alert">Choose a valid library, date, time, room type and party size from 1 to 6 before booking a room.</p>
-        {% if form.errors %}{{ form.errors }}{% endif %}
-    {% else %}
-        <h1>This slot is no longer available</h1>
-        <p role="alert">The room-type availability may have changed since your search.</p>
-    {% endif %}
-    {% if claim %}
-        <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
-    {% endif %}
-    <div class="form-actions"><a class="btn" href="{{ search_url }}">Check room availability</a></div>
+    {% include 'components/reui/frame_start.html' %}
+    <div class="flow-content">
+        {% if input_error %}
+            <h1>Check your booking details</h1>
+            {% include 'components/reui/alert.html' with tone='destructive' message='Choose a valid library, date, time, room type and party size from 1 to 6 before booking a room.' %}
+            {% if form.errors %}{{ form.errors }}{% endif %}
+        {% else %}
+            <h1>This slot is no longer available</h1>
+            {% include 'components/reui/alert.html' with tone='warning' message='The room-type availability may have changed since your search.' %}
+        {% endif %}
+        {% if claim %}
+            <p>This claim did not go through. If you already claimed the room, check <a href="{% url 'bookings:history' %}">My bookings</a>.</p>
+        {% endif %}
+        <div class="form-actions"><a class="btn" href="{{ search_url }}">Check room availability</a></div>
+    </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endblock %}

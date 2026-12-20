@@ -9,6 +9,7 @@
             <p>Choose a library, date and party size. Your room number appears after you confirm.</p>
         </section>
         <section class="search-panel" aria-label="Search study rooms">
+            {% include 'components/reui/frame_start.html' %}
             <form class="filters" method="get" action="{% url 'rooms:search' %}">
                 {{ form.non_field_errors }}
                 {% for field in form %}
@@ -18,6 +19,7 @@
                 {% endfor %}
                 <button class="btn" type="submit">Search rooms</button>
             </form>
+            {% include 'components/reui/frame_end.html' %}
         </section>
         <details class="guide">
             <summary>Booking rules</summary>
@@ -27,9 +29,10 @@
         </details>
     </aside>
     <section class="student-results" aria-labelledby="results-title">
+        {% include 'components/reui/frame_start.html' %}
         <div class="section-heading">
             <div>
-                <h2 id="results-title">{% if form.cleaned_data.start_hour != None %}Available room types{% else %}Available times{% endif %}</h2>
+                <h2 id="results-title">{% if slots != None and form.cleaned_data.start_hour != None %}Available room types{% else %}Available times{% endif %}</h2>
                 {% if slots != None %}<p>{{ campus_name }} Library, {{ form.cleaned_data.date|date:'D, j M Y' }}, {{ form.cleaned_data.party_size }} {{ form.cleaned_data.party_size|pluralize:'person,people' }}</p>{% endif %}
             </div>
             {% if slots != None %}<strong class="result-count">{{ windows|length }} time{{ windows|length|pluralize }}, {{ type_count }} type{{ type_count|pluralize }} with openings</strong>{% endif %}
@@ -60,6 +63,7 @@
                                                 <p class="offer-note">All seven Pods at this library are booked for this time. Your group can book a Squad.</p>
                                             {% endif %}
                                         </div>
+                                        <div class="offer-actions">
                                         {% if category.reserve_count %}
                                             <div class="offer-action">
                                                 <span class="offer-count"><strong>{{ category.reserve_count }}</strong> room{{ category.reserve_count|pluralize }} available</span>
@@ -72,6 +76,7 @@
                                                 {% include 'rooms/offer_action.html' with action='claim' text='Claim' %}
                                             </div>
                                         {% endif %}
+                                        </div>
                                     </article>
                                 {% endfor %}
                             </div>
@@ -84,7 +89,10 @@
             {% endif %}
         {% elif not form.is_bound %}
             <div class="empty"><p>Choose a campus, date and party size to see room slots.</p></div>
+        {% else %}
+            {% include 'components/reui/alert.html' with tone='destructive' message='Check the highlighted filters and search again.' %}
         {% endif %}
+        {% include 'components/reui/frame_end.html' %}
     </section>
 </div>
 {% endblock %}

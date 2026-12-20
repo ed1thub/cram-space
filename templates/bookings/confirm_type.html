@@ -3,35 +3,39 @@
 {% block title %}{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}{% endblock %}
 {% block content %}
 <section class="panel">
-    <h1>{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}</h1>
-    <p>Confirm the room type and time for your group.</p>
-    {% timezone starts_at.tzinfo %}
-    <dl class="confirmation-info">
-        <dt>Room type</dt><dd>{{ booking_request.room_type|capfirst }}</dd>
-        <dt>Library</dt><dd>{{ booking_request.campus_name }}</dd>
-        <dt>Date</dt><dd>{{ booking_request.date|date:"D j M Y" }}</dd>
-        <dt>Time</dt><dd>{% if claim_time %}{{ claim_time|date:"g:i A T" }}{% else %}{{ starts_at|date:"g:i A T" }}{% endif %} to {{ ends_at|date:"g:i A T" }}</dd>
-        <dt>Party size</dt><dd>{{ booking_request.party_size }}</dd>
-    </dl>
-    {% if booking_request.action == "claim" %}
-        <p class="assignment-next">You’ll be checked in for the remaining time until {{ ends_at|date:"g:i A T" }}. Your room number appears once confirmed.</p>
-    {% else %}
-        <p class="assignment-next">A room number is assigned when you confirm.</p>
-    {% endif %}
-    {% endtimezone %}
-    <form method="post" action="{% url 'bookings:confirm-type' %}">
-        {% csrf_token %}
-        <input type="hidden" name="confirmation_token" value="{{ confirmation_token }}">
-        <input type="hidden" name="campus" value="{{ booking_request.campus }}">
-        <input type="hidden" name="date" value="{{ booking_request.date|date:'Y-m-d' }}">
-        <input type="hidden" name="start_hour" value="{{ booking_request.start_hour }}">
-        <input type="hidden" name="room_type" value="{{ booking_request.room_type }}">
-        <input type="hidden" name="party_size" value="{{ booking_request.party_size }}">
-        <input type="hidden" name="action" value="{{ booking_request.action }}">
-        <div class="dialog-actions">
-            <a class="btn secondary" href="{% url 'rooms:search' %}?campus={{ booking_request.campus }}&amp;date={{ booking_request.date|date:'Y-m-d' }}&amp;party_size={{ booking_request.party_size }}&amp;start_hour={{ booking_request.start_hour }}">Back</a>
-            <button class="btn" type="submit">{% if booking_request.action == "claim" %}Confirm and check in{% else %}Confirm booking{% endif %}</button>
-        </div>
-    </form>
+    {% include 'components/reui/frame_start.html' %}
+    <div class="flow-content">
+        <h1>{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}</h1>
+        <p>Confirm the room type and time for your group.</p>
+        {% timezone starts_at.tzinfo %}
+        <dl class="confirmation-info">
+            <dt>Room type</dt><dd>{{ booking_request.room_type|capfirst }}</dd>
+            <dt>Library</dt><dd>{{ booking_request.campus_name }}</dd>
+            <dt>Date</dt><dd>{{ booking_request.date|date:"D j M Y" }}</dd>
+            <dt>Time</dt><dd>{% if claim_time %}{{ claim_time|date:"g:i A T" }}{% else %}{{ starts_at|date:"g:i A T" }}{% endif %} to {{ ends_at|date:"g:i A T" }}</dd>
+            <dt>Party size</dt><dd>{{ booking_request.party_size }}</dd>
+        </dl>
+        {% if booking_request.action == "claim" %}
+            <p class="assignment-next">You’ll be checked in for the remaining time until {{ ends_at|date:"g:i A T" }}. Your room number appears once confirmed.</p>
+        {% else %}
+            <p class="assignment-next">A room number is assigned when you confirm.</p>
+        {% endif %}
+        {% endtimezone %}
+        <form method="post" action="{% url 'bookings:confirm-type' %}">
+            {% csrf_token %}
+            <input type="hidden" name="confirmation_token" value="{{ confirmation_token }}">
+            <input type="hidden" name="campus" value="{{ booking_request.campus }}">
+            <input type="hidden" name="date" value="{{ booking_request.date|date:'Y-m-d' }}">
+            <input type="hidden" name="start_hour" value="{{ booking_request.start_hour }}">
+            <input type="hidden" name="room_type" value="{{ booking_request.room_type }}">
+            <input type="hidden" name="party_size" value="{{ booking_request.party_size }}">
+            <input type="hidden" name="action" value="{{ booking_request.action }}">
+            <div class="dialog-actions">
+                <a class="btn secondary" href="{% url 'rooms:search' %}?campus={{ booking_request.campus }}&amp;date={{ booking_request.date|date:'Y-m-d' }}&amp;party_size={{ booking_request.party_size }}&amp;start_hour={{ booking_request.start_hour }}">Back</a>
+                <button class="btn" type="submit">{% if booking_request.action == "claim" %}Confirm and check in{% else %}Confirm booking{% endif %}</button>
+            </div>
+        </form>
+    </div>
+    {% include 'components/reui/frame_end.html' %}
 </section>
 {% endblock %}
