@@ -1,0 +1,91 @@
+/* Hallmark · v2.0.0 · redesign: full · shape: app screen · genre: editorial · theme: brand · signature: study-room editorial gallery · nav: existing student navigation */
+/* Critique: replace oversized framed tiles with a compact welcome and a lead image beside two smaller room entries. */
+/* Hallmark finish-review: in-thread. Resolved oversized panels, detached capacity labels and heavy heading weight. */
+:root { --showcase-paper: #fcfafb; }
+
+html, body { overflow-x: clip; }
+.student-shell { background: var(--showcase-paper); }
+.student-shell .site-bar { background: var(--showcase-paper); }
+.student-shell .site-inner, .student-shell .page-frame { width: min(100% - 64px, 1184px); }
+.student-shell .page-frame { padding-block: 32px 48px; }
+
+.showcase-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title hours" "description hours" "actions hours";
+  column-gap: 32px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.showcase-intro h1 {
+  grid-area: title;
+  color: var(--text);
+  font-size: 2.5rem;
+  font-weight: 500;
+  letter-spacing: -.03em;
+  line-height: 1.12;
+  min-width: 0;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.showcase-intro > p { grid-area: description; margin-top: 8px; color: var(--muted); font-size: 17px; }
+.showcase-actions { grid-area: actions; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+.showcase-actions .btn { min-height: 44px; padding-inline: 20px; }
+.showcase-history { display: inline-flex; align-items: center; min-height: 44px; font-weight: 550; color: var(--wine); text-underline-offset: 4px; }
+.showcase-actions a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.showcase-actions .btn:active { background: var(--accent-hover); }
+.showcase-history:active { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .showcase-history:hover { color: var(--accent); }
+}
+.showcase-library { grid-area: hours; align-self: end; display: grid; gap: 4px; padding-bottom: 4px; text-align: right; }
+.showcase-library span { color: var(--muted); font-size: 14px; }
+.showcase-library strong { color: var(--text); font-size: 20px; font-weight: 550; }
+
+.room-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  grid-template-rows: repeat(2, 1fr) auto;
+  column-gap: 40px;
+  row-gap: 24px;
+  padding-top: 28px;
+}
+.room-feature { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr); align-items: start; gap: 20px; min-width: 0; }
+.room-feature[data-room-type="pod"] { grid-column: 1; grid-row: 1 / 3; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.room-feature[data-room-type="squad"] { grid-column: 2; grid-row: 1; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.room-feature[data-room-type="max"] { grid-column: 2; grid-row: 2; }
+.room-visual { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: var(--soft); animation: study-arrival 220ms var(--ease-out) backwards; }
+.room-feature[data-room-type="squad"] .room-visual { animation-delay: 40ms; }
+.room-feature[data-room-type="max"] .room-visual { animation-delay: 80ms; }
+.room-feature-copy { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px 12px; min-width: 0; }
+.room-feature-copy h2 { font-size: 1.625rem; font-weight: 550; line-height: 1.2; letter-spacing: -.025em; min-width: 0; overflow-wrap: break-word; }
+.room-feature-copy p { grid-column: 1 / -1; color: var(--muted); line-height: 1.5; }
+.room-feature-copy .room-capacity { grid-column: 2; color: var(--wine); font-size: 14px; font-weight: 550; }
+.room-feature-copy .room-policy { font-size: 14px; }
+.gallery-caption { grid-column: 1 / -1; color: var(--muted); font-size: 13px; text-align: right; }
+
+@media (max-width: 1000px) {
+  .student-shell .site-inner, .student-shell .page-frame { width: calc(100% - 40px); }
+  .room-gallery { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  .room-feature, .room-feature[data-room-type="pod"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr);
+    gap: 24px;
+    align-items: center;
+  }
+  .room-feature[data-room-type] { grid-column: auto; grid-row: auto; }
+  .room-feature[data-room-type="pod"], .room-feature[data-room-type="squad"] { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 650px) {
+  .student-shell .site-inner, .student-shell .page-frame { width: calc(100% - 32px); }
+  .student-shell .page-frame { padding-block: 24px 40px; }
+  .showcase-intro { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "description" "actions" "hours"; padding-bottom: 24px; }
+  .showcase-intro h1 { font-size: 2.25rem; }
+  .showcase-intro > p { font-size: 16px; }
+  .showcase-library { margin-top: 16px; text-align: left; }
+  .room-gallery { grid-template-columns: minmax(0, 1fr); row-gap: 24px; padding-top: 24px; }
+  .room-feature, .room-feature[data-room-type="pod"] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .gallery-caption { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-visual { animation: none; }
+}

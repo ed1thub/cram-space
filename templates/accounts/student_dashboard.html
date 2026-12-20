@@ -1,23 +1,24 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Student Dashboard{% endblock %}
+{% block body_class %}student-shell{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'timefinder/student-showcase.css' %}">{% endblock %}
 {% block content %}
 <div class="student-showcase">
     <section class="showcase-intro" aria-labelledby="showcase-title">
         <h1 id="showcase-title">Find your study space.</h1>
-        <p>Solo revision, a quick meeting or a group project — choose a time that works for you.</p>
+        <p>Book time for solo revision, meetings or group projects.</p>
         <div class="showcase-actions">
             <a class="btn" href="{% url 'rooms:search' %}">Find study times</a>
             <a class="showcase-history" href="{% url 'bookings:history' %}">My bookings</a>
         </div>
         <div class="showcase-library">
             <span>Library booking hours</span>
-            <strong>9 AM – 6 PM</strong>
-            <span>Melbourne &amp; Sydney · Local time</span>
+            <strong>9 AM to 6 PM</strong>
+            <span>Melbourne &amp; Sydney (local time)</span>
         </div>
     </section>
     <section class="room-gallery" aria-label="Study room types">
-        <p class="gallery-caption">Room type illustrations</p>
         <article class="room-feature" data-room-type="pod">
             <img class="room-visual" src="{% static 'timefinder/room-types/pod.webp' %}"
                  width="1200" height="800" alt="Illustrated study table with two seats">
@@ -47,6 +48,7 @@
                 <p class="room-policy">Squad is shown first in search for groups of 3–4.</p>
             </div>
         </article>
+        <p class="gallery-caption">Room type illustrations</p>
     </section>
 </div>
 {% endblock %}
