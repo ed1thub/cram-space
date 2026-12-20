@@ -36,6 +36,14 @@ The previous local review identified seven deployment configuration warnings. Th
 
 Local verification passed 142 Django tests, Django system and migration checks, ReUI type checking and reproducible component generation. The production check with a disposable test hostname and complete HTTPS/HSTS policy reported zero issues; tests verified required configuration, HTTPS redirects, HSTS, allowed hosts and secure session and CSRF cookies. The login page was inspected at desktop and phone widths. Browser sign-in, booking details/history and the existing countdown passed. The application awaits Nur's local review before opening a pull request.
 
+### Student room showcase and motion
+
+Nur approved an editorial student dashboard with a featured Pod and supporting Squad and Max tiles, direct links to Time Finder and My bookings, and library opening hours. The original room-type illustrations show two, four and six seats respectively. Each WebP is 1200 × 800 pixels and approximately 80–97 KB. The room images are explanatory illustrations. Booking eligibility, room assignment and all reservation controls continue through Time Finder. The image-free search results and staff operational workspace remain the approved direction.
+
+The sign-in artwork enters over 240 ms and the room illustrations over 220 ms with 40 ms stagger, using opacity and transform. Failed sign-in and reduced-motion settings suppress the decorative entrance. The [approved showcase plan](docs/superpowers/plans/2026-12-20-student-room-showcase-motion.md) records the design and verification.
+
+Local Docker verification passed all 143 Django tests in 26.344 seconds, the Django system check, migration drift check, production deployment check (zero warnings), ReUI type checking and reproducible component generation. Chrome verified the gallery at 1440, 1024, 768, 390 and 320 px, including image failure, keyboard navigation, both sign-in roles, reduced motion, booking history and a four-person search returning Squad and Max. A headless frame sample confirmed the configured animation durations but showed irregular frame intervals, so sustained 60 fps needs real-device measurement. The sign-in design detector reported zero anti-patterns, with one advisory on the existing notebook-style stripe artwork. The isolated local preview remains available for Nur's acceptance.
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
