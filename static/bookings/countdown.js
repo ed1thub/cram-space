@@ -5,9 +5,7 @@
     const timer = countdown.querySelector("[data-booking-time]");
     const status = countdown.querySelector("[data-booking-end-status]");
     const progress = countdown.querySelector("[data-booking-progress]");
-    const bookingContainer = countdown.closest(".booking-record, .panel");
-    const bookingStatus = bookingContainer?.querySelector(".availability");
-    const focusLink = bookingContainer?.querySelector("[data-focus-link]");
+    const bookingStatus = countdown.closest(".booking-record, .panel")?.querySelector(".availability");
     const duration = Date.parse(countdown.dataset.bookingEnd) - Date.parse(countdown.dataset.serverNow);
     if (!Number.isFinite(duration) || status.textContent.trim()) return;
 
@@ -28,7 +26,6 @@
             window.clearInterval(interval);
             timer.hidden = true;
             if (progress) progress.hidden = true;
-            if (focusLink) focusLink.hidden = true;
             if (bookingStatus) {
                 bookingStatus.dataset.status = "completed";
                 bookingStatus.textContent = "Completed";
@@ -39,8 +36,7 @@
 
         const minutes = Math.floor(seconds / 60);
         const secondsText = String(seconds % 60).padStart(2, "0");
-        const timeText = `${minutes}:${secondsText}`;
-        timer.textContent = timer.hasAttribute("data-compact-time") ? timeText : `Time remaining: ${timeText}`;
+        timer.textContent = `Time remaining: ${minutes}:${secondsText}`;
         timer.hidden = false;
         if (progress) {
             progress.value = Math.min(seconds, progress.max);

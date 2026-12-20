@@ -20,7 +20,7 @@
                 <nav class="site-nav" aria-label="Main navigation">
                     {% if role == 'Student' %}
                         <a href="{% url 'rooms:search' %}" {% if request.resolver_match.url_name == 'search' or request.resolver_match.url_name == 'confirm-type' %}aria-current="page"{% endif %}>Find rooms</a>
-                        <a href="{% url 'bookings:history' %}" {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'detail' or request.resolver_match.url_name == 'focus' %}aria-current="page"{% endif %}>My bookings</a>
+                        <a href="{% url 'bookings:history' %}" {% if request.resolver_match.url_name == 'history' or request.resolver_match.url_name == 'detail' %}aria-current="page"{% endif %}>My bookings</a>
                     {% else %}
                         <a href="{% url 'rooms:staff-schedule' %}" {% if request.resolver_match.url_name == 'staff-schedule' or request.resolver_match.url_name == 'staff_dashboard' %}aria-current="page"{% endif %}>Staff dashboard</a>
                     {% endif %}

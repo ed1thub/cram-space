@@ -231,11 +231,33 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .flow-content > p { margin: 0; }
 .back-link { display: inline-block; width: fit-content; color: var(--muted); font-size: 14px; }
 .flow-content h1 { margin-bottom: 0; }
-.login-shell .panel { max-width: 480px; margin-top: 42px; }
-.login-heading { background: var(--wine); color: var(--on-wine); border-radius: 12px 12px 0 0; padding: 27px 24px; }
-.login-heading h1 { font-size: clamp(2rem, 4.2vw, 2.75rem); font-weight: 650; }
-.login-heading p { color: var(--wine-muted); margin-top: 8px; }
-.login-shell .field-form .btn { width: 100%; }
+.login-shell .page-frame { display: grid; align-items: center; min-height: calc(100svh - 66px); }
+.login-layout { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); max-width: 1120px; width: 100%; margin-inline: auto; }
+.login-welcome { --study-line: #e6bec9; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 570px; background: var(--wine); color: var(--on-wine); border-radius: 14px 0 0 14px; padding: clamp(30px, 5vw, 60px); overflow: clip; }
+.login-intro h1 { font-size: clamp(3.2rem, 5.6vw, 5rem); line-height: .99; letter-spacing: -.06em; font-weight: 650; }
+.login-intro p { margin-top: 22px; max-width: 35ch; font-size: 18px; color: var(--wine-muted); }
+.login-campus { font-size: 14px; color: var(--wine-muted); }
+.study-art { position: relative; width: min(100%, 440px); height: 205px; color: var(--study-line); }
+.study-notebook { position: absolute; left: 20%; top: 23%; width: 46%; height: 59%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); transform: rotate(-7deg); }
+.study-notebook span { position: relative; background: var(--wine); border: 2px solid currentColor; border-radius: 6px; }
+.study-notebook span + span { margin-left: -2px; }
+.study-notebook span::after { content: ""; position: absolute; inset: 15px 11px; background: repeating-linear-gradient(0deg, transparent 0 13px, currentColor 13px 14px); opacity: .65; }
+.study-books { position: absolute; left: 2%; top: 64%; width: 27%; display: grid; gap: 4px; transform: rotate(-7deg); }
+.study-books span { position: relative; height: 17px; border: 2px solid currentColor; border-radius: 2px; background: var(--wine); }
+.study-books span:nth-child(2) { width: 85%; margin-left: 8%; }
+.study-books span:nth-child(3) { width: 92%; margin-left: 3%; }
+.study-books span::after { content: ""; position: absolute; inset: 0 auto 0 12px; border-left: 3px solid currentColor; }
+.study-clock { position: absolute; width: 54px; aspect-ratio: 1; border: 2px solid currentColor; border-radius: 50%; top: 0; left: 76%; }
+.study-clock span { position: absolute; left: 50%; top: 24%; width: 14px; height: 16px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; }
+.study-pencil { position: absolute; top: 5%; left: 62%; width: 9px; height: 77px; border: 2px solid currentColor; border-radius: 3px 3px 0 0; background: var(--wine); transform: rotate(28deg); }
+.study-pencil::after { content: ""; position: absolute; left: -2px; bottom: -10px; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; border-top: 9px solid currentColor; }
+.study-laptop { position: absolute; top: 56%; left: 68%; width: 28%; height: 34%; border: 2px solid currentColor; border-radius: 5px 5px 2px 2px; background: var(--wine); }
+.study-laptop::before { content: ""; position: absolute; inset: 8px; border: 1px solid currentColor; opacity: .7; }
+.study-laptop::after { content: ""; position: absolute; left: -10%; right: -10%; bottom: -8px; height: 7px; border: 2px solid currentColor; border-radius: 0 0 6px 6px; background: var(--wine); }
+.login-form-panel { display: grid; align-content: center; min-width: 0; padding: clamp(28px, 4.5vw, 56px); border: 1px solid var(--line); border-left: 0; border-radius: 0 14px 14px 0; background: var(--paper); }
+.login-form-panel h2 { font-size: clamp(1.65rem, 2.6vw, 2.2rem); letter-spacing: -.035em; }
+.login-form-panel .field-form { margin-top: 6px; gap: 18px; }
+.login-shell .field-form .btn { width: 100%; min-height: 46px; margin-top: 4px; }
 .dashboard-start { max-width: 620px; margin-top: 24px; }
 .dashboard-start p { color: var(--muted); margin: 8px 0 18px; }
 .booking-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-block: 8px 0; }
@@ -250,7 +272,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .booking-section { margin-bottom: 18px; }
 .booking-section > [data-slot=frame] h2 { margin-bottom: 12px; }
 .booking-list { border-top: 1px solid var(--line); }
-.booking-record { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) auto; align-items: start; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
+.booking-record { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr) minmax(140px, auto); align-items: start; gap: 16px; padding-block: 18px; border-bottom: 1px solid var(--line); }
 .booking-record:last-child { border-bottom: 0; }
 .record-main, .booking-meta { display: grid; gap: 5px; min-width: 0; }
 .record-main a { font-size: 18px; text-decoration: none; font-weight: 650; }
@@ -263,24 +285,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .booking-progress::-webkit-progress-bar { background: var(--line); }
 .booking-progress::-webkit-progress-value { background: var(--good); }
 .booking-progress::-moz-progress-bar { background: var(--good); }
-
-.focus-session { max-width: 820px; margin: 0 auto; }
-.focus-session > .back-link { margin-bottom: 18px; }
-.focus-session-heading { text-align: center; padding: 24px 16px; }
-.focus-session-heading h1 { font-size: clamp(2.5rem, 6vw, 3.8rem); font-weight: 650; color: var(--wine); }
-.focus-session-heading p { color: var(--muted); margin-top: 6px; }
-.focus-clock { display: grid; justify-items: center; gap: 10px; background: var(--wine); color: var(--on-wine); border-radius: 12px; padding: clamp(32px, 8vw, 72px) 20px; text-align: center; }
-.focus-time-label { color: var(--wine-muted); font-size: 16px; }
-.focus-clock .focus-time { color: var(--on-wine); font-size: clamp(3.6rem, 12vw, 7rem); font-weight: 650; line-height: 1.12; letter-spacing: -.045em; }
-.focus-clock .booking-progress { width: min(100%, 380px); background: var(--wine-rule); }
-.focus-clock .booking-progress::-webkit-progress-bar { background: var(--wine-rule); }
-.focus-clock .booking-progress::-webkit-progress-value { background: var(--wine-muted); }
-.focus-clock .booking-progress::-moz-progress-bar { background: var(--wine-muted); }
-.focus-ended { font-size: 21px; font-weight: 650; }
-.focus-goal { display: grid; gap: 8px; margin: 28px auto 0; max-width: 580px; }
-.focus-goal label { font-size: 16px; font-weight: 600; }
-.focus-goal label span, .focus-goal p { color: var(--muted); font-size: 14px; font-weight: 400; }
-.focus-goal textarea { width: 100%; border: 1px solid var(--input-line); border-radius: 7px; background: var(--paper); padding: 12px; resize: vertical; }
 
 /* Responsive layouts keep native controls and reading order. */
 @media (max-width: 1000px) {
@@ -305,6 +309,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .staff-categories a { display: grid; gap: 3px; }
   .room-selector-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field input, .field select, .btn, .btn.compact { min-height: 44px; }
+  .login-layout { grid-template-columns: minmax(0, 1fr); max-width: 540px; }
+  .login-welcome { min-height: auto; padding: 30px; border-radius: 12px 12px 0 0; gap: 18px; }
+  .login-intro h1 { font-size: clamp(2.5rem, 7vw, 3.6rem); }
+  .study-art { height: 155px; max-width: 330px; }
+  .login-form-panel { border-left: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; }
 }
 @media (max-width: 540px) {
   html { scrollbar-gutter: auto; }
@@ -348,7 +357,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .booking-summary { gap: 8px; }
   .assigned-room { font-size: 2.2rem; }
   .confirmation-info, .audit { grid-template-columns: minmax(76px, auto) minmax(0, 1fr); gap: 8px 12px; }
-  .login-shell .panel { margin-top: 16px; }
+  .login-welcome { padding: 24px; gap: 12px; }
+  .login-intro p { margin-top: 12px; font-size: 15px; }
+  .study-art { height: 117px; max-width: 260px; }
+  .study-clock { width: 34px; }
+  .study-clock span { height: 10px; width: 9px; }
+  .study-books span { height: 11px; }
+  .study-pencil { height: 45px; }
+  .study-notebook span::after { inset: 8px; }
+  .login-form-panel { padding: 24px; }
 }
 @media (max-width: 360px) {
   .filters, .staff-filters { grid-template-columns: minmax(0, 1fr); }

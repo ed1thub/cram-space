@@ -25,9 +25,7 @@
     </div>
     {% endtimezone %}
     <div class="booking-actions">
-        {% if booking.can_focus %}
-            <a class="btn" data-focus-link href="{% url 'bookings:focus' booking.id %}">Focus Mode</a>
-        {% elif booking.can_check_in %}
+        {% if booking.can_check_in %}
             <form method="post" action="{% url 'bookings:check-in' booking.id %}">
                 {% csrf_token %}<button class="btn" type="submit">Check in</button>
             </form>

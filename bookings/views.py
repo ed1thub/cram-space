@@ -29,10 +29,6 @@ def prepare_booking(booking, current_time):
     booking.can_check_in = (
         reserved and library_booking and booking.slot.starts_at <= current_time < deadline
     )
-    booking.can_focus = (
-        booking.status == Booking.Status.CHECKED_IN
-        and booking.slot.starts_at <= current_time < booking.slot.ends_at
-    )
     booking.presentation_state = booking.status
     booking.presentation_label = booking.get_status_display()
     if reserved and library_booking and current_time >= deadline:
@@ -73,19 +69,6 @@ def booking_history(request):
 @require_safe
 def booking_detail(request, booking_id):
     return render_booking(request, booking_id)
-
-
-@never_cache
-@role_required(STUDENT)
-@require_safe
-def focus_booking(request, booking_id):
-    bookings = Booking.objects.for_student(request.user).select_related("slot__room")
-    booking = get_object_or_404(bookings, pk=booking_id)
-    current_time = now()
-    prepare_booking(booking, current_time)
-    if not booking.can_focus:
-        return redirect("bookings:detail", booking_id=booking.pk)
-    return render(request, "bookings/focus.html", {"booking": booking, "server_now": current_time})
 
 
 @never_cache

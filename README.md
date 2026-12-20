@@ -1,6 +1,6 @@
 # Cram Space
 
-Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in, and use Focus Mode to stay aware of their remaining study time. Staff manage schedules and release vacant rooms after the check-in window closes. Developed for BN332 by G1_Mel.
+Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in and see their remaining booking time. Staff manage schedules and release vacant rooms after the check-in window closes. Developed for BN332 by G1_Mel.
 
 The supplied room catalogue and accounts support local development and verification. A live campus deployment requires an operator-verified room catalogue, real user provisioning and deployment configuration.
 
@@ -33,6 +33,31 @@ docker compose down
 The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
 
 The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Confirm two Pod reservations at 10:00 am with parties of one, note their assigned room numbers, then advance through `check-in`, `release` and `claim` with the same clock command.
+
+## Production settings
+
+Local Compose uses the development settings for HTTP on localhost. A public deployment must use `config.settings_production` with a production WSGI/ASGI server, HTTPS and an operator-verified room catalogue.
+
+Provide the following values through your deployment environment or secret manager:
+
+| Environment variable | Configuration |
+| --- | --- |
+| `DJANGO_SETTINGS_MODULE` | `config.settings_production` |
+| `CRAM_SPACE_SECRET_KEY` | A unique randomly generated secret of at least 50 characters; keep outside source control. |
+| `CRAM_SPACE_ALLOWED_HOSTS` | Comma-separated exact deployment hostnames, without schemes, paths or wildcards. |
+| `CRAM_SPACE_HSTS_SECONDS` | Positive duration in seconds; begins at 3600 for HTTPS verification. |
+| `CRAM_SPACE_HSTS_INCLUDE_SUBDOMAINS` | Set to `1` after verifying HTTPS for all subdomains. |
+| `CRAM_SPACE_HSTS_PRELOAD` | Set to `1` only if the domain meets preload requirements and the operator intends to enable preload. Requires at least 31536000 seconds and subdomain HTTPS. |
+| `CRAM_SPACE_TRUST_PROXY_SSL_HEADER` | Set to `1` only behind a controlled reverse proxy that strips incoming and sets its own `X-Forwarded-Proto` header. |
+
+With the intended production values loaded, run:
+
+```sh
+python manage.py check --deploy --settings=config.settings_production
+python manage.py collectstatic --settings=config.settings_production --noinput
+```
+
+This profile disables debug, requires an explicitly configured host and secret, redirects HTTP to HTTPS, sets secure session and CSRF cookies, and enables HSTS. Django reports the optional subdomain and preload checks until those policies are enabled for a verified HTTPS domain. Serve the collected static files through the deployment web server and configure backups, logging and user provisioning before launch.
 
 ## Native Python setup
 
@@ -180,8 +205,6 @@ Students and Staff are redirected to their respective dashboards. Server-side ro
 From the Student Dashboard, select **Find a study room**. Choose a campus, date, party size and an optional hourly start time. Time Finder shows available times and counts by room type. Select **Book** for an eligible type and confirm the selection. The server assigns an available room and displays its room number in your **Reserved** booking. Repeating the same confirmation opens the original booking. You can also open it from **My bookings**. Select **Cancel booking** before the slot starts to free it. The cancelled booking stays in your history.
 
 For check-in, open your Reserved booking from **My bookings**. Select **Check in** from the slot start until 15 minutes after it starts, exclusive. The booking detail shows the recorded campus-local time and a countdown to the original end. Booking details and history display **Checked In** during the slot, **Completed** at the end, and **Overdue** or **Missed check-in** if the reservation's check-in deadline passes.
-
-While checked in, select **Focus Mode** from **My bookings** or **Enter Focus Mode** from the booking detail. See the assigned room, original local end time and remaining session time. An optional goal stays on the page and is never submitted. Exiting Focus Mode returns to the booking details.
 
 Open the Staff Dashboard and choose a library and date. The dashboard shows daily slot counts and no-shows awaiting review. Select a category and room number to open its booking log. **Add room** registers a missing library code and derives its capacity; **Edit** updates the selected room's display details. In **Add slot**, enter a future campus-local start on the hour. The system sets the end 60 minutes later. For seeded slots, use tomorrow's date. Eligible slots show **Block slot** or **Reopen slot**. Student search and JSON show the updated availability.
 

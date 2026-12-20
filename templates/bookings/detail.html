@@ -37,9 +37,6 @@
             </div>
             <script src="{% static 'bookings/countdown.js' %}" defer></script>
         {% endif %}
-        {% if booking.can_focus %}
-            <a class="btn" data-focus-link href="{% url 'bookings:focus' booking.id %}">Enter Focus Mode</a>
-        {% endif %}
         {% if check_in_deadline %}
             {% if can_cancel %}
                 <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
