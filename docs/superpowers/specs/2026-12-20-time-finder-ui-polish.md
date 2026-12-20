@@ -8,10 +8,10 @@ The user selected actual free ReUI components rendered at build time with Django
 
 ## Screens
 
-- Student search — compact form with visually coherent library, date, party size and time controls. The chronological results show room-type offers and available counts. Expanded time rows have clear summary, booking/claim actions and eligibility copy. Empty and invalid states provide the relevant next action.
-- Staff dashboard — selected library/date, four real status totals, overdue queue and category/room navigation. One operational Frame family for the room log and associated panels. Make slot state and the appropriate control quick to scan. On phones the queue, categories, rooms and daily log remain usable without horizontal page scrolling.
-- Confirmation and booking detail — readable reservation summary, assigned room as focal point only after successful confirmation, deadline, countdown and next action. Consistent ReUI status Badge and feedback Alert. Preserve the original slot end and token-protected POST.
-- My bookings — clearly separate current/upcoming and past bookings; improve typography, state and action hierarchy. Keep a useful empty state. Sign-in, Student dashboard, staff forms and release review use the same visual system.
+- Student search. Compact form with visually coherent library, date, party size and time controls. The chronological results show room-type offers and available counts. Expanded time rows have clear summary, booking/claim actions and eligibility copy. Empty and invalid states provide the relevant next action.
+- Staff dashboard. Selected library/date, four real status totals, overdue queue and category/room navigation. One operational Frame family for the room log and associated panels. Make slot state and the appropriate control quick to scan. On phones the queue, categories, rooms and daily log remain usable without horizontal page scrolling.
+- Confirmation and booking detail. Readable reservation summary, assigned room as focal point only after successful confirmation, deadline, countdown and next action. Consistent ReUI status Badge and feedback Alert. Preserve the original slot end and token-protected POST.
+- My bookings. Clearly separate current/upcoming and past bookings; improve typography, state and action hierarchy. Keep a useful empty state. Sign-in, Student dashboard, staff forms and release review use the same visual system.
 
 ## Constraints
 

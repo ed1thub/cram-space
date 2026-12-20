@@ -138,7 +138,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .room-type p { margin-top: 4px; color: var(--muted); font-size: 14px; }
 .guide { margin-top: 16px; background: var(--soft); color: var(--wine); border-radius: 7px; padding: 2px 16px; font-size: 14px; }
 .guide summary { min-height: 44px; padding-block: 12px; font-weight: 650; cursor: pointer; }
-.guide p { margin-bottom: 10px; }
+.guide .booking-rules { display: grid; gap: 8px; list-style: disc; padding-inline-start: 18px; margin: 0 0 12px; }
 .empty { padding: 24px 8px; border-top: 1px solid var(--line); }
 .empty p { color: var(--muted); margin-top: 6px; }
 .time-agenda { border-top: 1px solid var(--line); }

@@ -135,7 +135,7 @@
                                         <td role="cell">
                                             {% for booking in slot.scheduled_bookings %}
                                                 <div>{{ booking.get_status_display }} booking{% if booking.party_size %}, {{ booking.party_size }} person{{ booking.party_size|pluralize:"s" }}{% endif %}</div>
-                                            {% empty %}—
+                                            {% empty %}No booking
                                             {% endfor %}
                                         </td>
                                         <td role="cell">

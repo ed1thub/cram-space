@@ -48,6 +48,8 @@ Following Nur's request for a less bulky student dashboard, the revised editoria
 
 The revised dashboard passed all 143 Django tests in 20.669 seconds and the system and migration checks. The live preview was inspected across phone, tablet and desktop widths, with the room images loading and both Time Finder and My bookings links verified. Hallmark's scoped stylesheet check reported zero failures, reflex findings or warnings. The full-page comparison still flags the shared generated ReUI styles, existing shared styling, numeric capacity ranges and changing CSRF hidden-field values. These results are recorded separately from the scoped check. Local acceptance of the redesign is pending.
 
+Nur requested concise booking guidance, removal of the student gallery caption and avoidance of em dashes throughout the project. The Before you book disclosure now lists six essential booking rules without inventory counts. The dashboard retains the three room visuals with descriptive alternative text. The staff schedule uses a readable No booking label for an empty booking cell. The tracked-text scan found no remaining em dashes. All 143 Django tests passed in 20.262 seconds, the system and migration checks passed, and the two revised screens were inspected in the local preview.
+
 ## Sprint 1 · 30 November–18 December 2026
 
 The 18 December target is to integrate FR-01 to FR-06 locally and demonstrate the full workflow on two machines. See the [verification status](docs/VERIFICATION_STATUS.md) for observed results and evidence still needed.
@@ -66,11 +68,11 @@ The team agreed on requirement ownership, the booking rules below and the SRS ac
 
 On 5 December 2026 (Melbourne time), the team confirmed the [benchmark comparison and SRS Figures 1–2](docs/T02_COMPARATIVE_REVIEW.md). The review records the 15-minute rule and the roles for vacancy-confirmed release and remaining-time claims.
 
-**Week 4** — Confirm the ERD and booking rules together. Gagan opens the Django baseline PR. Everyone runs the project locally and captures their individual setup evidence.
+**Week 4**. Confirm the ERD and booking rules together. Gagan opens the Django baseline PR. Everyone runs the project locally and captures their individual setup evidence.
 
-**Week 5** — Complete access and room controls early. Get Daksh's reservation flow working so Nur can integrate check-in and release.
+**Week 5**. Complete access and room controls early. Get Daksh's reservation flow working so Nur can integrate check-in and release.
 
-**Week 6** — Connect remaining-time claims to search and history. Test all six flows on two machines and capture the results.
+**Week 6**. Connect remaining-time claims to search and history. Test all six flows on two machines and capture the results.
 
 ## Shared rules
 

@@ -45,7 +45,7 @@ html, body { overflow-x: clip; }
 .room-gallery {
   display: grid;
   grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
-  grid-template-rows: repeat(2, 1fr) auto;
+  grid-template-rows: repeat(2, 1fr);
   column-gap: 40px;
   row-gap: 24px;
   padding-top: 28px;
@@ -62,7 +62,6 @@ html, body { overflow-x: clip; }
 .room-feature-copy p { grid-column: 1 / -1; color: var(--muted); line-height: 1.5; }
 .room-feature-copy .room-capacity { grid-column: 2; color: var(--wine); font-size: 14px; font-weight: 550; }
 .room-feature-copy .room-policy { font-size: 14px; }
-.gallery-caption { grid-column: 1 / -1; color: var(--muted); font-size: 13px; text-align: right; }
 
 @media (max-width: 1000px) {
   .student-shell .site-inner, .student-shell .page-frame { width: calc(100% - 40px); }
@@ -84,7 +83,6 @@ html, body { overflow-x: clip; }
   .showcase-library { margin-top: 16px; text-align: left; }
   .room-gallery { grid-template-columns: minmax(0, 1fr); row-gap: 24px; padding-top: 24px; }
   .room-feature, .room-feature[data-room-type="pod"] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .gallery-caption { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .room-visual { animation: none; }

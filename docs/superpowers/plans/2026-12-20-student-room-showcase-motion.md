@@ -31,7 +31,7 @@ The current dashboard has a large burgundy welcome banner followed by a small ac
 
 Use the existing `1248px` page frame. Set up an approximate 28/72 split with a generous 30–36px gutter and a rose page surface.
 
-- Left column: large heading **Find your study space.**, followed by **Solo revision, a quick meeting or a group project — choose a time that works for you.** Primary crimson **Find study times** button and secondary **My bookings** link. Below, the useful campus and booking-hours information.
+- Left column: large heading **Find your study space.**, followed by **Solo revision, a quick meeting or a group project. Choose a time that works for you.** Primary crimson **Find study times** button and secondary **My bookings** link. Below, the useful campus and booking-hours information.
 - Right gallery: lead with Pod as a horizontal featured article, with a large illustration on the left and text on the right. Two balanced vertical articles for Squad and Max sit below. Use white surfaces, editorial cropping, understated borders and real text hierarchy. Aim to reveal all three categories in the opening viewport at 1440 × 900.
 - On each article show the name, capacity, use case and the applicable policy where necessary. The articles are informational. The single search action takes the student to the existing requirements-based room finder.
 
