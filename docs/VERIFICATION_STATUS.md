@@ -23,6 +23,14 @@ The final image passed Django system and migration checks, fresh migrations, see
 
 No new shared booking requirements were introduced. The independent T-19 handoff and formal team review remain outstanding.
 
+### Final approved UI and deployment verification
+
+Nur reviewed and accepted the final design in the local Django preview. The reviewed branch extends the Time Finder frontend work from PR #35. The latest options and copy include original room-type artwork, the editorial student dashboard, academic sign-in, and shorter booking guidance. Checked-in bookings retain their original-end countdown.
+
+A clean Docker database passed system and migration drift checks, fresh migrations and a two-run seed check. The first seed added 40 rooms and 2,520 slots. The second added zero rooms or slots and skipped 2,520 existing slots. All 143 Django tests passed in 20.520 seconds. A clean npm install, TypeScript check, reproducible ReUI component generation and npm audit passed with zero vulnerabilities. A disposable production settings check with full HTTPS and HSTS configuration reported zero issues. Static collection included all three WebP illustrations and the student stylesheet.
+
+The final local Chromium smoke verified login, the student dashboard, Melbourne and Sydney room searches, room-type confirmation, booking history and details, the staff workspace, room management form, cross-role denials and sign-out. These screens fit 320, 390, 768 and 1,440 CSS px. It also checked reduced motion, room artwork, short bullet guidance, and absence of a displayed room code before confirmation. This final replay did not change bookings or staff room data. The full Django suite covers the reservation, cancellation, check-in, release, claim, availability and contention behavior. Sustained animation frame rate still needs physical-device measurement.
+
 ## 19 December Sprint 2 audit fixes
 
 The review of merged `217de39` reproduced three issues: identical confirmation submissions created separate bookings; the same overdue or completed booking was labelled differently in history and detail; and simultaneous registration of a missing room returned HTTP 500 for one staff member. The new regression tests reproduced those failures before the corrections. A new nullable, student-scoped confirmation token in `bookings.0003` prevents a repeated submission from consuming another room. Time-derived presentation labels are shared, including the live countdown completion state. Concurrent duplicate room registration preserves the original room and reports validation on the losing form.
