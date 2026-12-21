@@ -44,3 +44,15 @@ The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms
 | T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21, T-22 |
 | T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | None |
 | T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |
+
+## Sprint 3 · Library circulation extension
+
+The revised backlog adds 56 estimated development hours. Original room requirements remain in scope. See [circulation requirements](LIBRARY_CIRCULATION.md).
+
+| Task | Owner (planned) | Requirements | Work | Depends on |
+| --- | --- | --- | --- | --- |
+| T-28 | Gagan, Nur | FR-07–11 | Scope, models, migration, clock and seed (10 h) | Design, verified baseline |
+| T-29 | Daksh, Gagan | FR-07, FR-11 | Catalogue, staff inventory and navigation (9 h) | T-28 |
+| T-30 | Gagan, Daksh | FR-08–09, FR-11 | Holds, checkout, returns, renewal, role/privacy (17 h) | T-28, T-29 |
+| T-31 | Nur, Daksh | FR-10, FR-11 | Linked pickup and transactional room recovery (13 h) | T-30, T-17 |
+| T-32 | All | FR-01–11 | Integrated verification and comparative innovation evidence (7 h) | T-29–31 |

@@ -2,6 +2,12 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## Sprint 3 · Library circulation development
+
+Development starts from merged Sprint 2 revision `5bb9467`. The selected scope adds FR-07–11 and protects FR-01–06. See [circulation requirements](docs/LIBRARY_CIRCULATION.md).
+
+T-28 adds the circulation models, initial migration, campus-local policy, guarded demo clock and repeatable fictional inventory seed. Docker passed the 143-test baseline, then passed all 152 tests, including nine new model/policy tests. Fresh and upgraded baseline databases migrated successfully; seeding created four titles and 16 copies, then zero additional rows. T-29–32 remain to be implemented.
+
 ## Sprint 2 · 14 December 2026–3 January 2027
 
 The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. On 21 December, Nur reviewed Gagan's independent Windows walkthrough evidence, including 22 screenshots and two passing runs of 106 tests. Nur approved the historical freeze of `ad8d804` as team lead with the [documented evidence limitations](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). Team acknowledgement can be recorded at the sprint review. The team develops the shared project from the proposal and team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.
