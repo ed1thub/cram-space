@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}My library{% endblock %}
+{% block content %}
+<div class="flow-content">
+    <header class="page-heading">
+        <h1>My library</h1>
+        <a class="btn" href="{% url 'circulation:catalogue' %}">Find books</a>
+    </header>
+    {% include 'components/reui/frame_start.html' %}
+    <p>No current book requests or loans.</p>
+    {% include 'components/reui/frame_end.html' %}
+</div>
+{% endblock %}
+

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Staff circulation{% endblock %}
+{% block content %}
+<div class="flow-content">
+    <header class="page-heading">
+        <div><h1>Staff circulation</h1><p class="muted">Manage catalogue and physical copy availability.</p></div>
+        <div class="form-actions">
+            <a class="btn" href="{% url 'circulation:staff-title-add' %}">Add title</a>
+            <a class="btn secondary" href="{% url 'circulation:staff-copy-add' %}">Add copy</a>
+        </div>
+    </header>
+    {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    {% include 'components/reui/frame_start.html' %}
+    <form method="get" class="field-form">
+        <p><label for="inventory-query">Search inventory by title or code</label>
+        <input id="inventory-query" name="q" value="{{ query }}" maxlength="200"></p>
+        <div><button class="btn" type="submit">Search</button></div>
+    </form>
+    {% include 'components/reui/frame_end.html' %}
+    <h2>Titles</h2>
+    {% for title in titles %}
+        {% include 'components/reui/frame_start.html' %}
+        <div class="section-heading">
+            <div><h3>{{ title.title }}</h3><p>{{ title.catalogue_code }} · {{ title.author }} · {{ title.subject }}</p></div>
+            <a class="btn secondary" href="{% url 'circulation:staff-title-edit' title.pk %}">Edit title</a>
+        </div>
+        {% include 'components/reui/frame_end.html' %}
+    {% empty %}<p>No matching titles.</p>{% endfor %}
+    {% if titles.has_other_pages %}
+        <nav class="form-actions" aria-label="Title pages">
+            {% if titles.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.previous_page_number }}&copies_page={{ copies.number }}">Previous</a>{% endif %}
+            <span>{{ titles.number }} of {{ titles.paginator.num_pages }}</span>
+            {% if titles.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.next_page_number }}&copies_page={{ copies.number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+    <h2>Physical copies</h2>
+    {% for copy in copies %}
+        {% include 'components/reui/frame_start.html' %}
+        <div class="section-heading">
+            <div><h3>{{ copy.code }} · {{ copy.title.title }}</h3><p>{{ copy.get_campus_display }} · {{ copy.location }} · {{ copy.get_status_display }}</p></div>
+            <div class="form-actions">
+                <a class="btn secondary" href="{% url 'circulation:staff-copy-edit' copy.pk %}">Edit copy</a>
+                {% if copy.status == 'available' or copy.status == 'unavailable' %}
+                    <form method="post" action="{% url 'circulation:staff-copy-status' copy.pk %}">
+                        {% csrf_token %}
+                        {% if copy.status == 'available' %}
+                            <button class="btn secondary" name="status" value="unavailable">Make unavailable</button>
+                        {% else %}
+                            <button class="btn secondary" name="status" value="available">Restore availability</button>
+                        {% endif %}
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        {% include 'components/reui/frame_end.html' %}
+    {% empty %}<p>No matching copies.</p>{% endfor %}
+    {% if copies.has_other_pages %}
+        <nav class="form-actions" aria-label="Copy pages">
+            {% if copies.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.number }}&copies_page={{ copies.previous_page_number }}">Previous</a>{% endif %}
+            <span>{{ copies.number }} of {{ copies.paginator.num_pages }}</span>
+            {% if copies.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.number }}&copies_page={{ copies.next_page_number }}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}
+

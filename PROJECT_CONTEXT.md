@@ -6,7 +6,7 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 Development starts from merged Sprint 2 revision `5bb9467`. The selected scope adds FR-07–11 and protects FR-01–06. See [circulation requirements](docs/LIBRARY_CIRCULATION.md).
 
-T-28 adds the circulation models, initial migration, campus-local policy, guarded demo clock and repeatable fictional inventory seed. Docker passed the 143-test baseline, then passed all 152 tests, including nine new model/policy tests. Fresh and upgraded baseline databases migrated successfully; seeding created four titles and 16 copies, then zero additional rows. T-29–32 remain to be implemented.
+T-28 adds the circulation models, initial migration, campus-local policy, guarded demo clock and repeatable fictional inventory seed. Docker passed the 143-test baseline, then passed all 152 tests, including nine new model/policy tests. Fresh and upgraded baseline databases migrated successfully; seeding created four titles and 16 copies, then zero additional rows. T-29 added campus catalogue search and count summaries, Staff title/copy moderation and role-aware navigation. All 161 tests passed, including nine catalogue/inventory/access tests. Headless Chrome exercised Sydney search, keyboard submission, Staff copy availability, access denial, logout and 390/1440 px layouts. T-30–32 remain to be implemented.
 
 ## Sprint 2 · 14 December 2026–3 January 2027
 

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Find books{% endblock %}
+{% block content %}
+<div class="flow-content">
+    <header class="page-heading">
+        <div><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
+        <a class="btn secondary" href="{% url 'circulation:my-library' %}">My library</a>
+    </header>
+    {% include 'components/reui/frame_start.html' %}
+    <form class="field-form" method="get">
+        {{ form.as_p }}
+        <div><button class="btn" type="submit">Search catalogue</button></div>
+    </form>
+    {% include 'components/reui/frame_end.html' %}
+    {% if campus %}
+        <h2>{{ campus_name }} catalogue</h2>
+        {% for book in page %}
+            {% include 'components/reui/frame_start.html' %}
+            <article class="flow-content">
+                <div><h3>{{ book.title }}</h3><p>{{ book.author }} · {{ book.subject }}</p>
+                    {% if book.isbn %}<p class="muted">ISBN {{ book.isbn }}</p>{% endif %}
+                    <p class="muted">{{ book.catalogue_code }}</p>
+                </div>
+                <p>{{ book.available_count }} available for allocation · {{ book.ready_count }} held · {{ book.loan_count }} on loan · {{ book.unavailable_count }} unavailable</p>
+                <p class="muted">{{ book.waiting_count }} waiting requests. Staff confirm physical copy availability.</p>
+            </article>
+            {% include 'components/reui/frame_end.html' %}
+        {% empty %}
+            <p>No matching titles.</p>
+        {% endfor %}
+        {% if page.has_other_pages %}
+            <nav class="form-actions" aria-label="Catalogue pages">
+                {% if page.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&campus={{ campus }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+                <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&campus={{ campus }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
