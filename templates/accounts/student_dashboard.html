@@ -2,54 +2,65 @@
 {% load static %}
 {% block title %}Student Dashboard{% endblock %}
 {% block body_class %}student-shell{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'timefinder/student-showcase.css' %}">{% endblock %}
 {% block content %}
-<div class="student-showcase">
-    <section class="showcase-intro" aria-labelledby="showcase-title">
-        <h1 id="showcase-title">Find your study space.</h1>
-        <p>Book time for solo revision, meetings or group projects.</p>
-        <div class="showcase-actions">
-            <a class="btn" href="{% url 'rooms:search' %}">Find study times</a>
-            <a class="showcase-history" href="{% url 'bookings:history' %}">My bookings</a>
-            <a class="btn secondary" href="{% url 'circulation:catalogue' %}">Find books</a>
-            <a class="showcase-history" href="{% url 'circulation:my-library' %}">My library</a>
+<div class="overview-page">
+    <header class="sketch-hero">
+        <div class="hero-copy">
+            <p class="sketch-kicker">Student overview</p>
+            <h1>Make space<br>for your ideas<span class="heading-mark">.</span></h1>
+            <p>Reserve a study room, find a book or pick up where you left off.</p>
         </div>
-        <div class="showcase-library">
-            <span>Library booking hours</span>
-            <strong>9 AM to 6 PM</strong>
-            <span>Melbourne &amp; Sydney (local time)</span>
-        </div>
+        <figure class="hero-sketch">
+            <img src="{% static 'timefinder/sketch/study-desk.png' %}" width="1536" height="1024" alt="">
+            <figcaption>Room to think.</figcaption>
+        </figure>
+    </header>
+    <div class="overview-section-heading"><h2>What are you working on?</h2></div>
+    <section class="overview-actions" aria-label="Study and library services">
+        {% include 'components/shadcn/card_start.html' %}
+        <article class="service-card">
+            <span class="service-icon">{% include 'components/shadcn/icon.html' with name='rooms' %}</span>
+            <div>
+                <h3>Study rooms</h3>
+                <p>Find a space that fits your group, at the time you need it.</p>
+            </div>
+            <div class="service-meta"><strong>9 AM – 6 PM</strong><span>Campus-local booking hours</span></div>
+            {% url 'rooms:search' as action_url %}
+            {% include 'components/shadcn/action_link.html' with action_url=action_url action_label='Find study times' %}
+        </article>
+        {% include 'components/shadcn/card_end.html' %}
+        {% include 'components/shadcn/card_start.html' %}
+        <article class="service-card">
+            <span class="service-icon">{% include 'components/shadcn/icon.html' with name='books' %}</span>
+            <div>
+                <h3>Library books</h3>
+                <p>Search the catalogue and request a physical copy to collect.</p>
+            </div>
+            <div class="service-meta"><strong>14 days</strong><span>Standard loan period</span></div>
+            {% url 'circulation:catalogue' as action_url %}
+            {% include 'components/shadcn/action_link.html' with action_url=action_url action_label='Find books' %}
+        </article>
+        {% include 'components/shadcn/card_end.html' %}
     </section>
-    <section class="room-gallery" aria-label="Study room types">
-        <article class="room-feature" data-room-type="pod">
-            <img class="room-visual" src="{% static 'timefinder/room-types/pod.webp' %}"
-                 width="1200" height="800" alt="Illustrated study table with two seats">
-            <div class="room-feature-copy">
-                <h2>Pod</h2>
-                <p class="room-capacity">1–2 people</p>
-                <p>Solo study, online meetings and one-to-one sessions.</p>
-            </div>
-        </article>
-        <article class="room-feature" data-room-type="squad">
-            <img class="room-visual" src="{% static 'timefinder/room-types/squad.webp' %}"
-                 width="1200" height="800" alt="Illustrated shared study table with four seats">
-            <div class="room-feature-copy">
-                <h2>Squad</h2>
-                <p class="room-capacity">3–4 people</p>
-                <p>Group assignments and small-team discussions.</p>
-                <p class="room-policy">Parties of 1–2 may book only when all seven Pods are booked for the selected library and time.</p>
-            </div>
-        </article>
-        <article class="room-feature" data-room-type="max">
-            <img class="room-visual" src="{% static 'timefinder/room-types/max.webp' %}"
-                 width="1200" height="800" alt="Illustrated collaborative study table with six seats">
-            <div class="room-feature-copy">
-                <h2>Max</h2>
-                <p class="room-capacity">3–6 people</p>
-                <p>Larger group projects and exam preparation.</p>
-                <p class="room-policy">Squad is shown first in search for groups of 3–4.</p>
-            </div>
-        </article>
+    <section class="room-notes" aria-labelledby="room-types-title">
+        <div class="overview-section-heading"><h2 id="room-types-title">Choose your room</h2><span class="handwritten">A space for every group.</span></div>
+        <div class="room-note-grid">
+            <article class="room-note" data-room-type="pod">
+                <div class="room-note-seats" aria-hidden="true"><span></span><span></span></div>
+                <h3>Pod <span>1–2 people</span></h3>
+                <p>Solo study, online calls or one-to-one sessions.</p>
+            </article>
+            <article class="room-note" data-room-type="squad">
+                <div class="room-note-seats" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                <h3>Squad <span>3–4 people</span></h3>
+                <p>Groups of 1–2 may book when all seven Pods are booked for the selected library and time.</p>
+            </article>
+            <article class="room-note" data-room-type="max">
+                <div class="room-note-seats" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <h3>Max <span>3–6 people</span></h3>
+                <p>Larger group projects. Squad appears first for parties of 3–4.</p>
+            </article>
+        </div>
     </section>
 </div>
 {% endblock %}

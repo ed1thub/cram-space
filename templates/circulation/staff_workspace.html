@@ -10,24 +10,27 @@
         </div>
     </header>
     {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
-    {% include 'components/reui/frame_start.html' %}
-    <form method="get" class="field-form">
+    {% include 'components/shadcn/card_start.html' %}
+    <form method="get" class="field-form staff-circulation-filter">
         <p><label for="inventory-query">Search by title, inventory code or student</label>
         <input id="inventory-query" name="q" value="{{ query }}" maxlength="200"></p>
         <div><button class="btn" type="submit">Search</button></div>
     </form>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
+    <nav class="workspace-tabs staff-section-nav" aria-label="Circulation sections">
+        <a href="#holds">Hold queue</a><a href="#loans">Active loans</a><a href="#titles">Titles</a><a href="#copies">Copies</a><a href="#audit-heading">Audit</a>
+    </nav>
     <section class="flow-content" aria-label="Circulation activity">
         <div class="section-heading">
-            <h2>Hold queue</h2>
+            <h2 id="holds">Hold queue</h2>
             <div class="form-actions">
                 <a class="btn" href="{% url 'circulation:staff-checkout' %}">Confirm checkout</a>
                 <form method="post" action="{% url 'circulation:staff-expire' %}">{% csrf_token %}<button class="btn secondary">Process expired pickups</button></form>
             </div>
         </div>
+            {% include 'components/shadcn/card_start.html' %}
         {% for hold in holds %}
-            {% include 'components/reui/frame_start.html' %}
-            <div class="section-heading">
+            <div class="section-heading ledger-row">
                 <div><h3>{{ hold.title.title }}</h3>
                     <p>{{ hold.student.username }} · {{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
                     <p>Requested {{ hold.requested_at|date:"d M Y, H:i T" }}</p>
@@ -43,8 +46,9 @@
                 {% endif %}
                 {% endif %}
             </div>
-            {% include 'components/reui/frame_end.html' %}
-        {% empty %}<p>No matching uncollected requests.</p>{% endfor %}
+        {% empty %}<p class="ledger-empty">No matching uncollected requests.</p>{% endfor %}
+            {% include 'components/shadcn/card_end.html' %}
+
         {% if holds.has_other_pages %}
             <nav class="form-actions" aria-label="Hold pages">
                 {% if holds.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&holds_page={{ holds.previous_page_number }}">Previous</a>{% endif %}
@@ -52,10 +56,10 @@
                 {% if holds.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&holds_page={{ holds.next_page_number }}">Next</a>{% endif %}
             </nav>
         {% endif %}
-        <h2>Active loans (including overdue)</h2>
+        <h2 id="loans">Active loans (including overdue)</h2>
+            {% include 'components/shadcn/card_start.html' %}
         {% for loan in loans %}
-            {% include 'components/reui/frame_start.html' %}
-            <div class="section-heading">
+            <div class="section-heading ledger-row">
                 <div><h3>{{ loan.copy.title.title }} · {{ loan.copy.code }}</h3>
                     <p>{{ loan.student.username }} · {{ loan.copy.get_campus_display }}</p>
                     <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} · Overdue{% endif %}</p>
@@ -67,8 +71,9 @@
                     <form method="post" action="{% url 'circulation:staff-return' loan.pk %}">{% csrf_token %}<button class="btn">Confirm physical return</button></form>
                 </div>
             </div>
-            {% include 'components/reui/frame_end.html' %}
-        {% empty %}<p>No matching active loans.</p>{% endfor %}
+        {% empty %}<p class="ledger-empty">No matching active loans.</p>{% endfor %}
+            {% include 'components/shadcn/card_end.html' %}
+
         {% if loans.has_other_pages %}
             <nav class="form-actions" aria-label="Loan pages">
                 {% if loans.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&loans_page={{ loans.previous_page_number }}">Previous</a>{% endif %}
@@ -78,15 +83,16 @@
         {% endif %}
     </section>
 
-    <h2>Titles</h2>
+    <h2 id="titles">Titles</h2>
+        {% include 'components/shadcn/card_start.html' %}
     {% for title in titles %}
-        {% include 'components/reui/frame_start.html' %}
-        <div class="section-heading">
+        <div class="section-heading ledger-row">
             <div><h3>{{ title.title }}</h3><p>{{ title.catalogue_code }} · {{ title.author }} · {{ title.subject }}</p></div>
             <a class="btn secondary" href="{% url 'circulation:staff-title-edit' title.pk %}">Edit title</a>
         </div>
-        {% include 'components/reui/frame_end.html' %}
-    {% empty %}<p>No matching titles.</p>{% endfor %}
+    {% empty %}<p class="ledger-empty">No matching titles.</p>{% endfor %}
+        {% include 'components/shadcn/card_end.html' %}
+
     {% if titles.has_other_pages %}
         <nav class="form-actions" aria-label="Title pages">
             {% if titles.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.previous_page_number }}&copies_page={{ copies.number }}">Previous</a>{% endif %}
@@ -94,10 +100,10 @@
             {% if titles.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.next_page_number }}&copies_page={{ copies.number }}">Next</a>{% endif %}
         </nav>
     {% endif %}
-    <h2>Physical copies</h2>
+    <h2 id="copies">Physical copies</h2>
+        {% include 'components/shadcn/card_start.html' %}
     {% for copy in copies %}
-        {% include 'components/reui/frame_start.html' %}
-        <div class="section-heading">
+        <div class="section-heading ledger-row">
             <div><h3>{{ copy.code }} · {{ copy.title.title }}</h3><p>{{ copy.get_campus_display }} · {{ copy.location }} · {{ copy.get_status_display }}</p></div>
             <div class="form-actions">
                 <a class="btn secondary" href="{% url 'circulation:staff-copy-edit' copy.pk %}">Edit copy</a>
@@ -113,8 +119,9 @@
                 {% endif %}
             </div>
         </div>
-        {% include 'components/reui/frame_end.html' %}
-    {% empty %}<p>No matching copies.</p>{% endfor %}
+    {% empty %}<p class="ledger-empty">No matching copies.</p>{% endfor %}
+        {% include 'components/shadcn/card_end.html' %}
+
     {% if copies.has_other_pages %}
         <nav class="form-actions" aria-label="Copy pages">
             {% if copies.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.number }}&copies_page={{ copies.previous_page_number }}">Previous</a>{% endif %}
@@ -124,9 +131,9 @@
     {% endif %}
     <section class="flow-content" aria-labelledby="audit-heading">
         <h2 id="audit-heading">Circulation audit</h2>
+            {% include 'components/shadcn/card_start.html' %}
         {% for event in events %}
-            {% include 'components/reui/frame_start.html' %}
-            <div class="section-heading">
+            <div class="section-heading ledger-row">
                 <div>
                     <h3>{{ event.get_kind_display }}{% if event.copy %} · {{ event.copy.code }}{% endif %}</h3>
                     <p>{{ event.at|date:"d M Y, H:i T" }} · {% if event.actor %}{{ event.actor.username }}{% else %}System{% endif %}</p>
@@ -135,8 +142,9 @@
                     {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
                 </div>
             </div>
-            {% include 'components/reui/frame_end.html' %}
-        {% empty %}<p>No matching circulation events.</p>{% endfor %}
+        {% empty %}<p class="ledger-empty">No matching circulation events.</p>{% endfor %}
+            {% include 'components/shadcn/card_end.html' %}
+
         {% if events.has_other_pages %}
             <nav class="form-actions" aria-label="Circulation audit pages">
                 {% if events.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&events_page={{ events.previous_page_number }}">Previous</a>{% endif %}

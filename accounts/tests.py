@@ -42,12 +42,31 @@ class AuthenticationTests(TestCase):
             with self.subTest(room_type=room_type):
                 self.assertContains(response, f'data-room-type="{room_type}"', count=1)
                 self.assertContains(response, capacity)
-                self.assertContains(response, f"/static/timefinder/room-types/{room_type}.webp")
+        self.assertContains(response, "/static/timefinder/sketch/study-desk.png")
         self.assertContains(response, "all seven Pods are booked for the selected library and time.")
         self.assertContains(response, f'href="{reverse("rooms:search")}"')
         self.assertContains(response, f'href="{reverse("bookings:history")}"')
         self.assertNotContains(response, "ML-01")
         self.assertNotContains(response, "SL-01")
+
+    def test_student_workspace_uses_one_sidebar_destination_and_two_record_tabs(self):
+        self.client.force_login(self.student)
+        overview = self.client.get(reverse("student_dashboard"))
+        self.assertContains(overview, "My workspace", count=1)
+        self.assertNotContains(overview, f'href="{reverse("circulation:my-library")}"')
+        self.assertContains(overview, 'data-slot="sidebar-menu-button"')
+        for page, other_url in (
+            ("bookings:history", "circulation:my-library"),
+            ("circulation:my-library", "bookings:history"),
+        ):
+            with self.subTest(page=page):
+                response = self.client.get(reverse(page))
+                self.assertContains(response, '<h1>My workspace</h1>', html=True)
+                self.assertContains(response, 'data-slot="tabs-trigger"', count=2)
+                self.assertContains(response, f'href="{reverse(page)}" aria-current="page"')
+                self.assertContains(response, f'href="{reverse(other_url)}"')
+                self.assertContains(response, 'aria-label="My workspace sections"')
+                self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_student_login(self):
         response = self.client.post(

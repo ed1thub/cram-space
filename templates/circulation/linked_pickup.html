@@ -3,7 +3,7 @@
 {% block title %}Link a book pickup{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <a class="back-link" href="{% url 'bookings:detail' booking.pk %}">Booking details</a>
         <h1>Link a book pickup</h1>
@@ -21,6 +21,6 @@
             </div>
         </form>
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}

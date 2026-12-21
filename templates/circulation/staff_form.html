@@ -2,7 +2,7 @@
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <nav class="back-link" aria-label="Page navigation"><a href="{% url back_name %}">Back</a></nav>
         <h1>{{ title }}</h1>
@@ -16,6 +16,6 @@
             </div>
         </form>
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}

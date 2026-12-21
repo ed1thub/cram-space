@@ -334,3 +334,11 @@ Both pickups were confirmed READY at 09:55. At 10:15 a Staff member confirmed th
 Container recreation preserved the staged clock at 10:20 and the exact 5 booking rows, 1 room release, 4 holds, 2 loans, 11 circulation events, 4 titles, 16 copies, 40 rooms and 2,458 slots. SQLite integrity returned `ok` with zero foreign-key violations. Login returned HTTP 200 after startup. The final team review and second-member test of the assessed source ZIP remain part of the later sprint delivery work.
 
 A local clean-source ZIP export and extraction rebuilt in a fresh Docker project and volume. Fresh migrations, repeatable room and book seeds (40 rooms, 2,520 slots, 4 titles and 16 copies, then zero duplicate rows), expiry command and all 195 tests passed. Chrome from the extracted source confirmed the ordinary request, exact-copy readiness, checkout, owner privacy, renewal and physical return at 390/1440 px. The local source replay evidence accompanies the development handoff.
+
+## Conceptual sketch frontend regression
+
+The shadcn/ui Card, Button, Separator and Sidebar menu component sources are integrated through the existing build-time markup generation. The Student navigation groups My bookings and My library under the common My workspace page shell; both routes retain their existing views and ownership checks. The Staff interface retains the original schedule and circulation routes and uses compact ledger rows.
+
+- Node build and TypeScript checks passed. Django system and migration drift checks passed; all 196 tests passed, including a new shared-workspace navigation test.
+- Chrome inspected sign-in, Student overview, booking and library tabs, catalogue, room finder, staff schedule and staff circulation at 1440, 1024, 390 and 320 px, with no horizontal overflow. Mobile navigation opened by keyboard, Escape closed it and focus returned to the trigger.
+- In a separate staged Docker project, 29 browser/JSON comparisons matched. Staff registration/edit, slot controls, cancellation/history/rebooking, early and cutoff denial, check-in, release, claim, linked pickup recovery, ordinary hold and collected loan preservation, FIFO checkout, renewal, return and privacy passed through the redesigned interface.

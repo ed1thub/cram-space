@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Sign in{% endblock %}
 {% block body_class %}login-shell{% if form.errors %} login-error{% endif %}{% endblock %}
 {% block content %}
@@ -8,19 +9,13 @@
             <h1 id="welcome-title">Your space<br>to study.</h1>
             <p>Book a library room for solo revision, online meetings and group projects.</p>
         </div>
-        <div class="study-art" aria-hidden="true">
-            <div class="study-books"><span></span><span></span><span></span></div>
-            <div class="study-clock"><span></span></div>
-            <div class="study-notebook"><span></span><span></span></div>
-            <div class="study-pencil"></div>
-            <div class="study-laptop"></div>
-        </div>
+        <figure class="login-sketch"><img src="{% static 'timefinder/sketch/study-desk.png' %}" width="1536" height="1024" alt=""></figure>
         <p class="login-campus">Melbourne &amp; Sydney libraries</p>
     </section>
     <section class="login-form-panel" aria-labelledby="signin-title">
         <div class="flow-content">
             <h2 id="signin-title">Sign in to Cram Space</h2>
-            <p class="muted">Access study bookings and library schedules.</p>
+            <p class="muted">Manage study rooms and library books.</p>
             <form method="post" class="field-form">
                 {% csrf_token %}
                 {{ form.as_p }}

@@ -2,12 +2,12 @@
 {% block title %}Circulation action unavailable{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <h1>Circulation action unavailable</h1>
         {% include 'components/reui/alert.html' with tone='destructive' message=error %}
         <a class="btn secondary" href="{% url back_name %}">Go back</a>
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}

@@ -118,7 +118,7 @@ The project dependencies are pinned in requirements.txt.
 
 ### Rebuild the frontend components
 
-Time Finder uses free ReUI Frame, Badge and Alert markup generated at build time. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
+The sketch workspace uses shadcn/ui base-nova Card, Button, Separator and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking and library records with two linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
 
 ```sh
 npm ci --prefix frontend
@@ -126,7 +126,7 @@ npm run typecheck --prefix frontend
 npm run build:reui --prefix frontend
 ```
 
-Commit regenerated `templates/components/reui/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The ReUI source and MIT license are included in `frontend/`.
+Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The original graphite study illustration and the OFL-licensed Caveat font are served locally from `static/timefinder/sketch/`.
 
 ### Verify Installation
 

@@ -1,38 +1,53 @@
 {% extends "base.html" %}
 {% block title %}Find books{% endblock %}
 {% block content %}
-<div class="flow-content">
+<div class="catalogue-page">
     <header class="page-heading">
-        <div><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
-        <a class="btn secondary" href="{% url 'circulation:my-library' %}">My library</a>
+        <div><p class="sketch-kicker">Library catalogue</p><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
     </header>
-    {% include 'components/reui/frame_start.html' %}
-    <form class="field-form" method="get">
+    {% include 'components/shadcn/card_start.html' %}
+    <form class="field-form catalogue-filter" method="get">
         {{ form.as_p }}
         <div><button class="btn" type="submit">Search catalogue</button></div>
     </form>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
     {% if campus %}
-        <h2>{{ campus_name }} catalogue</h2>
+        <div class="catalogue-heading">
+            <div><h2>{{ campus_name }} catalogue</h2><p class="muted">{{ page.paginator.count }} matching title{{ page.paginator.count|pluralize }}</p></div>
+            <span class="handwritten">Find your next read.</span>
+        </div>
+        {% include 'components/shadcn/card_start.html' %}
+        <div class="catalogue-list">
         {% for book in page %}
-            {% include 'components/reui/frame_start.html' %}
-            <article class="flow-content">
-                <div><h3>{{ book.title }}</h3><p>{{ book.author }} · {{ book.subject }}</p>
-                    {% if book.isbn %}<p class="muted">ISBN {{ book.isbn }}</p>{% endif %}
-                    <p class="muted">{{ book.catalogue_code }}</p>
+            <article class="catalogue-row">
+                <div class="catalogue-book">
+                    <span class="book-mark" aria-hidden="true">{% include 'components/shadcn/icon.html' with name='books' %}</span>
+                    <div><h3>{{ book.title }}</h3>
+                        <p>{{ book.author }} · {{ book.subject }}</p>
+                        {% if book.isbn %}<p class="muted">ISBN {{ book.isbn }}</p>{% endif %}
+                        <p class="muted book-code">{{ book.catalogue_code }}</p>
+                    </div>
                 </div>
-                <p>{{ book.available_count }} available for allocation · {{ book.ready_count }} held · {{ book.loan_count }} on loan · {{ book.unavailable_count }} unavailable</p>
-                <p class="muted">{{ book.waiting_count }} waiting requests. Staff confirm physical copy availability.</p>
+                <div>
+                    <dl class="catalogue-counts" aria-label="Copy availability">
+                        <div><dt>Available</dt><dd>{{ book.available_count }}</dd></div>
+                        <div><dt>Held</dt><dd>{{ book.ready_count }}</dd></div>
+                        <div><dt>On loan</dt><dd>{{ book.loan_count }}</dd></div>
+                        <div><dt>Unavailable</dt><dd>{{ book.unavailable_count }}</dd></div>
+                    </dl>
+                    <p class="muted queue-note">{{ book.waiting_count }} waiting request{{ book.waiting_count|pluralize }} · Staff confirm physical availability.</p>
+                </div>
                 <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
                     {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
                     <input type="hidden" name="request_token" value="{{ book.request_token }}">
                     <button class="btn" type="submit">Request book</button>
                 </form>
             </article>
-            {% include 'components/reui/frame_end.html' %}
         {% empty %}
-            <p>No matching titles.</p>
+            <p class="ledger-empty">No matching titles.</p>
         {% endfor %}
+        </div>
+        {% include 'components/shadcn/card_end.html' %}
         {% if page.has_other_pages %}
             <nav class="form-actions" aria-label="Catalogue pages">
                 {% if page.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&campus={{ campus }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}

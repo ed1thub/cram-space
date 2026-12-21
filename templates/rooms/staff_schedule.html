@@ -33,18 +33,18 @@
     {% endfor %}
     {% if schedule_valid %}
         <section class="staff-metrics" aria-label="Selected day status">
-        {% include 'components/reui/frame_start.html' %}
+        {% include 'components/shadcn/card_start.html' %}
         <dl class="staff-overview" aria-label="Selected day overview">
             <div><dt>Reserved slots</dt><dd>{{ reserved_count }}</dd></div>
             <div><dt>Checked in now</dt><dd>{{ checked_in_count }}</dd></div>
             <div><dt>Blocked slots</dt><dd>{{ blocked_count }}</dd></div>
             <div{% if overdue_count %} class="review-total"{% endif %}><dt>Overdue check-ins</dt><dd>{{ overdue_count }}</dd></div>
         </dl>
-        {% include 'components/reui/frame_end.html' %}
+        {% include 'components/shadcn/card_end.html' %}
         </section>
         <div class="staff-workspace">
             <section class="review-queue" aria-labelledby="review-title">
-                {% include 'components/reui/frame_start.html' %}
+                {% include 'components/shadcn/card_start.html' %}
                 <div class="queue-heading">
                     <h2 id="review-title">No-shows to review</h2>
                     <span>{{ overdue_count }} pending</span>
@@ -67,10 +67,10 @@
                         <p class="queue-empty">No overdue check-ins for this date and time.</p>
                     {% endif %}
                 {% endtimezone %}
-                {% include 'components/reui/frame_end.html' %}
+                {% include 'components/shadcn/card_end.html' %}
             </section>
             <aside class="room-selector" aria-label="Room selection">
-                {% include 'components/reui/frame_start.html' %}
+                {% include 'components/shadcn/card_start.html' %}
                 <h2>Room categories</h2>
                 <div class="staff-categories" role="group" aria-label="Room categories">
                     {% for item in categories %}
@@ -100,10 +100,10 @@
                         <a class="btn compact secondary" href="{% url 'rooms:staff-room-edit' selected_room.pk %}?date={{ day|date:'Y-m-d' }}" aria-label="Edit {{ selected_room.display_name }}, {{ selected_room.location }}">Edit {{ selected_room.display_name }}</a>
                     {% endif %}
                 </div>
-                {% include 'components/reui/frame_end.html' %}
+                {% include 'components/shadcn/card_end.html' %}
             </aside>
             <section class="room-log" id="room-log" aria-labelledby="log-title">
-                {% include 'components/reui/frame_start.html' %}
+                {% include 'components/shadcn/card_start.html' %}
                 {% if selected_room %}
                     <div class="section-heading">
                         <div>
@@ -171,7 +171,7 @@
                     <h2 id="log-title">Room booking log</h2>
                     <p>Select a category with rooms to view its schedule.</p>
                 {% endif %}
-                {% include 'components/reui/frame_end.html' %}
+                {% include 'components/shadcn/card_end.html' %}
             </section>
         </div>
     {% else %}
