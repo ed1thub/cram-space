@@ -298,3 +298,28 @@ def close_session_holds(booking_id, *, actor, at, reason):
         close_hold_locked(hold, actor, CirculationEvent.Kind.ROOM_CLOSED, at, reason)
         count += 1
     return count
+
+
+
+@transaction.atomic
+def register_copies(staff, title, campus, location, quantity):
+    require_role(staff, STAFF)
+    if campus not in CAMPUS_NAMES or not location.strip() or not 1 <= quantity <= 1000:
+        raise CirculationError("Choose a library, shelf location and a positive copy quantity.")
+    at = clock.now()
+    prefix = f"{campus}-T{title.pk}-"
+    existing = set(BookCopy.objects.filter(code__startswith=prefix).values_list("code", flat=True))
+    copies = []
+    sequence = 1
+    while len(copies) < quantity:
+        code = f"{prefix}{sequence:04d}"
+        sequence += 1
+        if code not in existing:
+            copies.append(BookCopy(title=title, campus=campus, location=location, code=code))
+    BookCopy.objects.bulk_create(copies)
+    CirculationEvent.objects.bulk_create([
+        CirculationEvent(kind=CirculationEvent.Kind.COPY_STATUS, at=at, actor=staff, copy=copy,
+                         reason="Physical copy registered as available.")
+        for copy in copies
+    ])
+    return copies

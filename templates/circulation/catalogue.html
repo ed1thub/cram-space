@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Find books{% endblock %}
 {% block content %}
 <div class="catalogue-page">
@@ -6,15 +7,22 @@
         <div><p class="sketch-kicker">Library catalogue</p><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
     </header>
     {% include 'components/shadcn/card_start.html' %}
-    <form class="field-form catalogue-filter" method="get">
-        {{ form.as_p }}
+    <form class="field-form catalogue-filter" method="get" data-catalogue-suggestions="{% url 'circulation:catalogue-suggestions' %}">
+        <div class="field catalogue-autocomplete">
+            {{ form.q.label_tag }}
+            {{ form.q }}
+            {{ form.q.errors }}
+            <ul id="catalogue-options" class="catalogue-options" role="listbox" aria-label="Matching book titles" hidden></ul>
+            <span id="catalogue-suggestion-status" class="visually-hidden" role="status"></span>
+        </div>
+        <div class="field">{{ form.campus.label_tag }}{{ form.campus }}{{ form.campus.errors }}</div>
         <div><button class="btn" type="submit">Search catalogue</button></div>
     </form>
     {% include 'components/shadcn/card_end.html' %}
     {% if campus %}
         <div class="catalogue-heading">
             <div><h2>{{ campus_name }} catalogue</h2><p class="muted">{{ page.paginator.count }} matching title{{ page.paginator.count|pluralize }}</p></div>
-            <span class="handwritten">Find your next read.</span>
+
         </div>
         {% include 'components/shadcn/card_start.html' %}
         <div class="catalogue-list">
@@ -37,11 +45,15 @@
                     </dl>
                     <p class="muted queue-note">{{ book.waiting_count }} waiting request{{ book.waiting_count|pluralize }} · Staff confirm physical availability.</p>
                 </div>
+                {% if book.has_active_request %}
+                    <div class="catalogue-request"><span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a></div>
+                {% else %}
                 <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
                     {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
                     <input type="hidden" name="request_token" value="{{ book.request_token }}">
-                    <button class="btn" type="submit">Request book</button>
+                    <button class="btn" type="submit">{% if book.available_count %}Request book{% else %}Join waitlist{% endif %}</button>
                 </form>
+                {% endif %}
             </article>
         {% empty %}
             <p class="ledger-empty">No matching titles.</p>
@@ -58,3 +70,4 @@
     {% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'timefinder/catalogue-search.js' %}" defer></script>{% endblock %}

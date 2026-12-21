@@ -34,7 +34,7 @@
     {% for loan in loans %}
         <div class="section-heading ledger-row">
             <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
-                <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} · Overdue{% endif %}</p>
+                <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                 <p>Renewals used: {{ loan.renewal_count }} of 1</p>
             </div>
             {% if loan.renewal_count == 0 and loan.due_at > at %}

@@ -4,7 +4,11 @@ from .models import BookCopy, BookTitle, CAMPUS_CHOICES
 
 
 class CatalogueForm(forms.Form):
-    q = forms.CharField(label="Title, author or subject", required=False, max_length=200)
+    q = forms.CharField(
+        label="Title, author or subject", required=False, max_length=200,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "role": "combobox", "aria-autocomplete": "list",
+                                      "aria-expanded": "false", "aria-controls": "catalogue-options"}),
+    )
     campus = forms.ChoiceField(label="Library", choices=CAMPUS_CHOICES)
 
 
@@ -64,3 +68,31 @@ class LinkedPickupForm(forms.Form):
     def __init__(self, *args, campus, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["title"].queryset = BookTitle.objects.filter(copies__campus=campus).distinct().order_by("title", "catalogue_code")
+
+
+
+class CopyBatchForm(forms.Form):
+    quantity = forms.IntegerField(
+        label="Number of physical copies", min_value=0, max_value=1000, required=False, initial=0,
+        help_text="Each copy receives its own inventory code.",
+    )
+    campus = forms.ChoiceField(label="Library", choices=(("", "Choose a library"), *CAMPUS_CHOICES), required=False)
+    location = forms.CharField(label="Shelf location", max_length=150, required=False)
+
+    def __init__(self, *args, optional=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not optional:
+            self.fields["quantity"].required = True
+            self.fields["quantity"].initial = 1
+        self.optional = optional
+
+    def clean(self):
+        data = super().clean()
+        quantity = data.get("quantity") or 0
+        if quantity:
+            for field in ("campus", "location"):
+                if not data.get(field):
+                    self.add_error(field, "Required when adding copies.")
+        elif "quantity" not in self.errors and (not self.optional or data.get("campus") or data.get("location")):
+            self.add_error("quantity", "Enter the number of copies to add.")
+        return data

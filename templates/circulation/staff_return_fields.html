@@ -1,0 +1,4 @@
+{% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+{% if page %}<input type="hidden" name="page" value="{{ page.number }}">{% endif %}
+{% if loan_filter %}<input type="hidden" name="filter" value="{{ loan_filter }}">{% endif %}
+{% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}

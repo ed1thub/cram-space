@@ -6,9 +6,11 @@ from django.core.exceptions import PermissionDenied
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Q
-from django.http import HttpResponseBadRequest
+from django.db.models import Exists, OuterRef, Q
+from django.db.models.functions import Lower
+from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -16,8 +18,8 @@ from accounts.roles import STAFF, STUDENT, application_role, role_required
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
-from .catalogue import search_titles
-from .forms import CatalogueForm, CheckoutForm, CopyForm, HoldRequestForm, LinkedPickupForm, ReadyForm, TitleForm
+from .catalogue import inventory_titles, search_titles, title_match
+from .forms import CatalogueForm, CheckoutForm, CopyBatchForm, CopyForm, HoldRequestForm, LinkedPickupForm, ReadyForm, TitleForm
 from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
 from .services import CirculationError, set_copy_unavailable
 from . import clock, policy, services
@@ -34,12 +36,33 @@ def catalogue(request):
         campus = form.cleaned_data["campus"]
         page = Paginator(search_titles(form.cleaned_data["q"], campus), 20).get_page(request.GET.get("page"))
     if page is not None:
+        requested_titles = set(BookHold.objects.filter(
+            student=request.user, campus=campus, status__in=services.ACTIVE_HOLDS,
+        ).values_list("title_id", flat=True))
         for book in page:
+            book.has_active_request = book.pk in requested_titles
             book.request_token = uuid4()
     return render(request, "circulation/catalogue.html", {
         "form": form, "page": page, "campus": campus, "campus_name": CAMPUS_NAMES.get(campus),
         "query": request.GET.get("q", ""),
     }, status=200 if form.is_valid() else 400)
+
+
+@never_cache
+@role_required(STUDENT)
+@require_safe
+def catalogue_suggestions(request):
+    form = CatalogueForm({"q": request.GET.get("q", ""), "campus": request.GET.get("campus", "M")})
+    if not form.is_valid():
+        return JsonResponse({"suggestions": []}, status=400)
+    query, campus = form.cleaned_data["q"], form.cleaned_data["campus"]
+    suggestions = []
+    if query:
+        suggestions = list(BookTitle.objects.filter(title_match(query), copies__campus=campus)
+                           .distinct().order_by("title", "catalogue_code")
+                           .values("title", "author", "subject")[:8])
+    return JsonResponse({"suggestions": suggestions})
+
 
 
 @never_cache
@@ -55,34 +78,137 @@ def my_library(request):
     })
 
 
+STAFF_TABS = (
+    ("holds", "Hold queue"),
+    ("loans", "Active loans"),
+    ("titles", "Titles"),
+    ("copies", "Copies"),
+    ("audit", "Audit"),
+)
+LOAN_FILTERS = (("all", "All active loans"), ("overdue", "Overdue"), ("current", "Not overdue"))
+LOAN_SORTS = (("earliest", "Earliest due first"), ("latest", "Latest due first"), ("alphabetical", "Title A–Z"))
+
+
+def staff_tab_url(tab, request=None, **params):
+    if request is not None:
+        source = request.POST if request.method == "POST" else request.GET
+        for name in ("q", "page", "filter", "sort"):
+            if source.get(name) and (name not in ("filter", "sort") or tab == "loans"):
+                params.setdefault(name, source[name])
+    return reverse("circulation:staff-workspace", query={"tab": tab, **params})
+
+
 @never_cache
 @role_required(STAFF)
 @require_safe
 def staff_workspace(request):
-    query = request.GET.get("q", "").strip()
-    titles = BookTitle.objects.filter(Q(title__icontains=query) | Q(catalogue_code__icontains=query))
-    copies = BookCopy.objects.select_related("title").filter(
-        Q(code__icontains=query) | Q(title__title__icontains=query)
-    )
-    holds = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS).select_related("title", "student", "copy", "booking__slot__room")
-    holds = holds.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
-    loans = BookLoan.objects.filter(returned_at__isnull=True).select_related("student", "copy__title")
-    loans = loans.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
-    events = CirculationEvent.objects.select_related("actor", "hold__student", "hold__title", "copy", "loan__student")
-    events = events.filter(
-        Q(copy__code__icontains=query) | Q(hold__title__title__icontains=query)
-        | Q(hold__student__username__icontains=query) | Q(loan__student__username__icontains=query)
-        | Q(actor__username__icontains=query)
-    ) if query else events
-    return render(request, "circulation/staff_workspace.html", {
-        "events": Paginator(events, 15).get_page(request.GET.get("events_page")),
-        "holds": Paginator(holds, 25).get_page(request.GET.get("holds_page")),
-        "loans": Paginator(loans, 25).get_page(request.GET.get("loans_page")),
-        "at": clock.now(),
-        "query": query,
-        "titles": Paginator(titles, 25).get_page(request.GET.get("titles_page")),
-        "copies": Paginator(copies, 25).get_page(request.GET.get("copies_page")),
-    })
+    tab = request.GET.get("tab", "holds")
+    if tab not in dict(STAFF_TABS):
+        tab = "holds"
+    query = request.GET.get("q", "").strip()[:200]
+    at = clock.now()
+    context = {"tab": tab, "tabs": STAFF_TABS, "query": query, "at": at}
+    page_number = request.GET.get("page") or request.GET.get(f"{'events' if tab == 'audit' else tab}_page")
+
+    if tab == "holds":
+        rows = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS).select_related("title", "student", "copy", "booking__slot__room")
+        rows = rows.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
+    elif tab == "loans":
+        loan_filter = request.GET.get("filter", "all")
+        sort = request.GET.get("sort", "earliest")
+        if loan_filter not in dict(LOAN_FILTERS):
+            loan_filter = "all"
+        if sort not in dict(LOAN_SORTS):
+            sort = "earliest"
+        rows = BookLoan.objects.filter(returned_at__isnull=True).select_related("student", "copy__title")
+        rows = rows.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
+        if loan_filter == "overdue":
+            rows = rows.filter(due_at__lte=at)
+        elif loan_filter == "current":
+            rows = rows.filter(due_at__gt=at)
+        order = {"earliest": ("due_at", "pk"), "latest": ("-due_at", "-pk"), "alphabetical": (Lower("copy__title__title"), "due_at", "pk")}
+        rows = rows.order_by(*order[sort])
+        context.update(loan_filter=loan_filter, loan_filters=LOAN_FILTERS, sort=sort, loan_sorts=LOAN_SORTS)
+    else:
+        selected_title = None
+        if tab in ("copies", "audit") and request.GET.get("title"):
+            try:
+                title_id = int(request.GET["title"])
+            except (ValueError, OverflowError):
+                return HttpResponseBadRequest("Invalid catalogue title.")
+            selected_title = get_object_or_404(BookTitle, pk=title_id)
+        context["selected_title"] = selected_title
+        if tab == "audit":
+            if selected_title:
+                rows = CirculationEvent.objects.filter(
+                    Q(hold__title=selected_title) | Q(copy__title=selected_title) | Q(loan__copy__title=selected_title)
+                ).select_related("actor", "hold__student", "hold__title", "copy", "loan__student")
+            elif query:
+                matches = BookTitle.objects.filter(Q(title__icontains=query) | Q(catalogue_code__icontains=query))
+                first_matches = list(matches[:2])
+                if len(first_matches) == 1:
+                    selected_title = first_matches[0]
+                    context["selected_title"] = selected_title
+                    rows = CirculationEvent.objects.filter(
+                        Q(hold__title=selected_title) | Q(copy__title=selected_title) | Q(loan__copy__title=selected_title)
+                    ).select_related("actor", "hold__student", "hold__title", "copy", "loan__student")
+                else:
+                    rows = matches
+            else:
+                rows = BookTitle.objects.none()
+        elif tab == "copies" and selected_title:
+            rows = selected_title.copies.all()
+            if query:
+                rows = rows.filter(Q(code__icontains=query) | Q(location__icontains=query) | Q(title__title__icontains=query))
+        else:
+            rows = inventory_titles()
+            match = title_match(query) | Q(catalogue_code__icontains=query)
+            if tab == "copies":
+                copies = BookCopy.objects.filter(title_id=OuterRef("pk"))
+                rows = rows.filter(Exists(copies)).filter(match | Exists(copies.filter(code__icontains=query)))
+            else:
+                rows = rows.filter(match)
+    context["page"] = Paginator(rows, 15 if tab == "audit" else 25).get_page(page_number)
+    if tab == "holds":
+        context["expired_pickups"] = BookHold.objects.filter(
+            status__in=services.ACTIVE_HOLDS, expires_at__lte=at
+        ).count()
+        queues = {}
+        for hold in context["page"]:
+            if hold.status != BookHold.Status.WAITING:
+                continue
+            key = (hold.title_id, hold.campus)
+            if key not in queues:
+                first = next(services.eligible_waiting(*key, at), None)
+                available = BookCopy.objects.filter(
+                    title_id=hold.title_id, campus=hold.campus, status=BookCopy.Status.AVAILABLE
+                ).exists()
+                queues[key] = (first, available)
+            first, available = queues[key]
+            hold.can_mark_ready = first is not None and first.pk == hold.pk and available
+            if not first or (first.requested_at, first.pk) > (hold.requested_at, hold.pk):
+                hold.ready_hint = "Pickup is currently ineligible."
+            elif first.pk != hold.pk:
+                hold.ready_hint = "Earlier request in queue."
+            elif not available:
+                hold.ready_hint = "Waiting for an available copy."
+    return render(request, "circulation/staff_workspace.html", context)
+
+
+@never_cache
+@role_required(STAFF)
+@require_http_methods(["GET", "HEAD", "POST"])
+def add_title_copies(request, pk):
+    title = get_object_or_404(BookTitle, pk=pk)
+    form = CopyBatchForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        copies = services.register_copies(request.user, title, **form.cleaned_data)
+        messages.success(request, f"Registered {len(copies)} physical copies.")
+        return redirect(staff_tab_url("copies", title=title.pk))
+    return render(request, "circulation/staff_form.html", {
+        "form": form, "title": "Add physical copies", "submit": "Register copies",
+        "description": title.title, "back_url": staff_tab_url("copies", title=title.pk),
+    }, status=400 if request.method == "POST" else 200)
 
 
 @never_cache
@@ -93,16 +219,26 @@ def inventory_form(request, kind, pk=None):
         (BookTitle, TitleForm, "catalogue_code") if kind == "title"
         else (BookCopy, CopyForm, "code")
     )
-    # Fetch inside the writer transaction so an edit cannot restore stale copy status.
+    batch_form = None
+    tab = "titles" if kind == "title" else "copies"
+    if kind == "title" and pk is None:
+        batch_form = CopyBatchForm(request.POST if request.method == "POST" else None, optional=True)
     if request.method == "POST":
         try:
             with transaction.atomic():
                 instance = get_object_or_404(model, pk=pk) if pk else None
                 form = form_class(request.POST, instance=instance)
-                if form.is_valid():
-                    form.save()
-                    messages.success(request, f"Book {kind} saved.")
-                    return redirect("circulation:staff-workspace")
+                if form.is_valid() and (batch_form is None or batch_form.is_valid()):
+                    saved = form.save()
+                    quantity = 0
+                    if batch_form is not None:
+                        quantity = batch_form.cleaned_data.get("quantity") or 0
+                        if quantity:
+                            services.register_copies(request.user, saved, **batch_form.cleaned_data)
+                    messages.success(request, f"Book {kind} saved." + (f" Registered {quantity} physical copies." if quantity else ""))
+                    if kind == "title":
+                        return redirect(staff_tab_url("titles", q=saved.catalogue_code))
+                    return redirect(staff_tab_url("copies", title=saved.title_id))
         except IntegrityError:
             if pk or not model.objects.filter(**{code_field: form.cleaned_data.get(code_field)}).exists():
                 raise
@@ -110,10 +246,12 @@ def inventory_form(request, kind, pk=None):
     else:
         instance = get_object_or_404(model, pk=pk) if pk else None
         form = form_class(instance=instance)
+    back_url = staff_tab_url(tab, title=instance.title_id) if kind == "copy" and instance else staff_tab_url(tab)
     return render(request, "circulation/staff_form.html", {
-        "form": form, "title": f"{'Edit' if pk else 'Add'} book {kind}",
-        "submit": "Save", "back_name": "circulation:staff-workspace",
+        "form": form, "batch_form": batch_form, "title": f"{'Edit' if pk else 'Add'} book {kind}",
+        "submit": "Save", "back_url": back_url,
     }, status=400 if request.method == "POST" else 200)
+
 
 
 @never_cache
@@ -123,20 +261,20 @@ def staff_copy_status(request, pk):
     status = request.POST.get("status")
     if status not in (BookCopy.Status.AVAILABLE, BookCopy.Status.UNAVAILABLE):
         return HttpResponseBadRequest("Choose a valid availability status.")
-    get_object_or_404(BookCopy, pk=pk)
+    copy = get_object_or_404(BookCopy, pk=pk)
     try:
         set_copy_unavailable(pk, request.user, status == BookCopy.Status.UNAVAILABLE)
     except CirculationError as error:
-        return action_error(request, error, "circulation:staff-workspace")
+        return action_error(request, error, "circulation:staff-workspace", back_url=staff_tab_url("copies", title=copy.title_id))
     messages.success(request, "Copy availability updated.")
-    return redirect("circulation:staff-workspace")
+    return redirect(staff_tab_url("copies", title=copy.title_id))
 
 
 
 
-def action_error(request, error, back_name, status=409):
+def action_error(request, error, back_name, status=409, *, back_url=None):
     return render(request, "circulation/action_error.html", {
-        "error": str(error), "back_name": back_name,
+        "error": str(error), "back_name": back_name, "back_url": back_url,
     }, status=status)
 
 
@@ -186,11 +324,11 @@ def staff_ready(request, pk):
                 status = 409
             else:
                 messages.success(request, "Copy marked ready for its confirmed borrower.")
-                return redirect("circulation:staff-workspace")
+                return redirect(staff_tab_url("holds", request))
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm ready copy", "submit": "Confirm in custody",
         "description": f"{hold.title} · {hold.student.username} · {hold.get_campus_display()}",
-        "back_name": "circulation:staff-workspace",
+        "back_url": staff_tab_url("holds", request),
     }, status=status)
 
 
@@ -225,11 +363,11 @@ def staff_checkout(request):
                     status = 409
                 else:
                     messages.success(request, "Physical checkout confirmed.")
-                    return redirect("circulation:staff-workspace")
+                    return redirect(staff_tab_url("loans"))
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
         "description": "Verify the student's identity and the inventory code on the physical book before confirming.",
-        "back_name": "circulation:staff-workspace",
+        "back_url": staff_tab_url("holds", request),
     }, status=status)
 
 
@@ -248,9 +386,9 @@ def renew_loan(request, pk):
     try:
         services.renew_loan(request.user, pk)
     except CirculationError as error:
-        return action_error(request, error, back)
+        return action_error(request, error, back, back_url=staff_tab_url("loans", request) if role == STAFF else None)
     messages.success(request, "Loan renewed for another 14 calendar days.")
-    return redirect(back)
+    return redirect(back if role == STUDENT else staff_tab_url("loans", request))
 
 
 @never_cache
@@ -261,9 +399,9 @@ def staff_return(request, pk):
     try:
         services.return_loan(request.user, pk)
     except CirculationError as error:
-        return action_error(request, error, "circulation:staff-workspace")
+        return action_error(request, error, "circulation:staff-workspace", back_url=staff_tab_url("loans", request))
     messages.success(request, "Physical return confirmed.")
-    return redirect("circulation:staff-workspace")
+    return redirect(staff_tab_url("loans", request))
 
 
 @never_cache
@@ -272,7 +410,7 @@ def staff_return(request, pk):
 def staff_expire(request):
     count = services.expire_due_holds()
     messages.success(request, f"Expired pickups processed: {count}.")
-    return redirect("circulation:staff-workspace")
+    return redirect(staff_tab_url("holds", request))
 
 
 
