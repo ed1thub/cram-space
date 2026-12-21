@@ -296,3 +296,41 @@ Early check-in and check-in at the 10:15 cutoff returned HTTP 409. The Room A ow
 Two eligible students submitted overlapping claims at 10:20. The responses were HTTP 302 and HTTP 409. SQLite integrity returned `ok` and the slot retained one active Checked In booking, the original Released booking, one release audit and the original 11:00 end.
 
 The screenshots and logs are in the coursework evidence space. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Review of that evidence and the team freeze decision remain pending.
+
+## Sprint 3 library circulation development verification
+
+Section 5.4 development begins with the verified Sprint 2 baseline `5bb9467` (143 automated tests). The dedicated Sprint 3 branch implements the five additional circulation requirements alongside the six room requirements. The 56 h allocation is the planned backlog estimate.
+
+| Development task | Observed result |
+| --- | --- |
+| T-28 | Fresh and upgraded SQLite migration, seed replay, model, policy and clock tests. 152 total tests passed. |
+| T-29 | Campus catalogue and inventory moderation, role navigation, 390/1440 px browser check and keyboard search. 161 tests passed. |
+| T-30 | Ordinary request, exact-copy readiness, checkout, renewal and return with borrower privacy and audit. 175 tests passed. |
+| T-31 | Session eligibility, cutoff, expiry, room closure rollback and normal queue handoff. 188 tests passed. |
+| T-32 | 52 circulation tests and 195 total tests passed. System and migration drift checks passed. Final staged Chrome replay, file-backed contention and persistent SQLite checks successful. |
+
+### Acceptance results
+
+| Requirement | Verified behavior |
+| --- | --- |
+| FR-01 | 29 browser/JSON comparisons matched across both campuses, party sizes, hour filters, changing inventory and claims. Invalid input and privacy checks passed. |
+| FR-02 | Reservation, cancellation history and rebooking by another Student, replay and contention tests. |
+| FR-03 | Check-in at 10:05, denial before start and at minute 15, exact original room end preserved. |
+| FR-04 | Staff vacancy-confirmed release at 10:15 followed by a different Student's same-slot claim at 10:20. Original student denied claim. |
+| FR-05 | Staff registered SL-20, edited its metadata, created its slot, blocked/reopened it. Sydney Max availability changed 5 → 4 → 5. |
+| FR-06 | Sign-in, sign-out, role/owner boundary, CSRF and protected Student JSON. |
+| FR-07 | Fictional title/copy fixture (4 titles, 16 copies), campus-specific search/counts and Staff metadata/availability changes. |
+| FR-08 | FIFO within title/campus, exact copy readiness, independent hold expiry, cancellation and token replay. |
+| FR-09 | Staff physical checkout/return, 14-day local-calendar deadlines, renewal, five-loan limit across campuses and renewed/returned audits. |
+| FR-10 | Optional eligible room linkage, no new link/allocation past cutoff, cancellation/no-show cleanup and rollback, loan and independent hold protection. |
+| FR-11 | Student own library records, Staff-only inventory, custody and audit controls, privacy, method/CSRF and mixed-role denials. |
+
+The final browser run used the dedicated demonstration clock on 23 December 2026, starting at 09:55 Melbourne time and advancing to 10:05, 10:15 and 10:20. Room and circulation pages were checked at 390 and 1440 CSS pixels. The Docker Engine was 29.9.3, Compose 5.7.0, Python 3.14.3 and Django 5.2.20. The separate-file SQLite race probes exercised competing checkouts/readiness, the cross-campus five-loan cap, checkout versus room release, return versus FIFO allocation and repeated request/checkout confirmation. An injected linked audit failure rolled back the room and circulation writes together.
+
+### Controlled innovation comparison
+
+Both pickups were confirmed READY at 09:55. At 10:15 a Staff member confirmed the student's vacant room and released it. The session-linked copy became allocatable 20 minutes after readiness; a different Student obtained it at 10:20 through the normal queue and staff checkout. The independently held copy and collected loan remained unchanged. A deterministic clock-controlled test processed the ordinary pickup's 48-hour deadline, observed its copy return to AVAILABLE exactly at that simulated boundary and checked that repeated processing did not duplicate audit events. This is a controlled fictional scenario using the selected policy, not a measured real-library efficiency claim.
+
+Container recreation preserved the staged clock at 10:20 and the exact 5 booking rows, 1 room release, 4 holds, 2 loans, 11 circulation events, 4 titles, 16 copies, 40 rooms and 2,458 slots. SQLite integrity returned `ok` with zero foreign-key violations. Login returned HTTP 200 after startup. The final team review and second-member test of the assessed source ZIP remain part of the later sprint delivery work.
+
+A local clean-source ZIP export and extraction rebuilt in a fresh Docker project and volume. Fresh migrations, repeatable room and book seeds (40 rooms, 2,520 slots, 4 titles and 16 copies, then zero duplicate rows), expiry command and all 195 tests passed. Chrome from the extracted source confirmed the ordinary request, exact-copy readiness, checkout, owner privacy, renewal and physical return at 390/1440 px. The local source replay evidence accompanies the development handoff.

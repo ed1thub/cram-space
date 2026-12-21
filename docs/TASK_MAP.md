@@ -56,3 +56,5 @@ The revised backlog adds 56 estimated development hours. Original room requireme
 | T-30 | Gagan, Daksh | FR-08–09, FR-11 | Holds, checkout, returns, renewal, role/privacy (17 h) | T-28, T-29 |
 | T-31 | Nur, Daksh | FR-10, FR-11 | Linked pickup and transactional room recovery (13 h) | T-30, T-17 |
 | T-32 | All | FR-01–11 | Integrated verification and comparative innovation evidence (7 h) | T-29–31 |
+
+The five development slices are implemented and locally verified on the Sprint 3 branch. See the [Sprint 3 verification record](VERIFICATION_STATUS.md#sprint-3-library-circulation-development-verification). Planned owners and estimates above record the original allocation; actual contributions and team acceptance are established at handoff.

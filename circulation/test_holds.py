@@ -82,3 +82,13 @@ class HoldTests(CirculationTestCase):
         hold.refresh_from_db()
         self.assertEqual((self.copy.status, hold.status), (BookCopy.Status.AVAILABLE, BookHold.Status.WAITING))
 
+
+    def test_rejected_expired_checkout_commits_expiry(self):
+        hold = services.mark_hold_ready(self.staff, self.request().pk, self.copy.pk)
+        self.clock.return_value = hold.expires_at
+        with self.assertRaises(services.CirculationError):
+            services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+        hold.refresh_from_db()
+        self.copy.refresh_from_db()
+        self.assertEqual((hold.status, self.copy.status), (BookHold.Status.EXPIRED, BookCopy.Status.AVAILABLE))
+        self.assertEqual(hold.events.filter(kind=CirculationEvent.Kind.EXPIRED).count(), 1)

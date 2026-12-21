@@ -120,4 +120,3 @@ class PolicyTests(TestCase):
                 read.side_effect = FileNotFoundError
                 with self.assertRaises(FileNotFoundError):
                     clock.now()
-

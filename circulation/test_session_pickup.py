@@ -214,3 +214,30 @@ class SessionPickupTests(CirculationTestCase):
         self.assertEqual(self.client.post(url, {**values, "consent": "on"}).status_code, 302)
         self.assertTrue(BookHold.objects.filter(student=self.student, booking=self.booking).exists())
 
+
+
+    def test_measured_linked_and_independent_recovery(self):
+        linked = services.mark_hold_ready(self.staff, self.link().pk, self.copy.pk)
+        title, ordinary_copy = self.extra_title("COMPARISON")
+        ordinary = services.request_hold(self.student, title.pk, "M", request_token=uuid4())
+        ordinary = services.mark_hold_ready(self.staff, ordinary.pk, ordinary_copy.pk)
+        self.assertEqual(linked.ready_at, ordinary.ready_at)
+        self.at = self.start + timedelta(minutes=15)
+        self.assertEqual(self.release().status_code, 302)
+        self.copy.refresh_from_db()
+        ordinary_copy.refresh_from_db()
+        linked.refresh_from_db()
+        ordinary.refresh_from_db()
+        self.assertEqual(self.copy.status, BookCopy.Status.AVAILABLE)
+        self.assertEqual(ordinary_copy.status, BookCopy.Status.HELD)
+        self.assertEqual(linked.closed_at - linked.ready_at, timedelta(minutes=20))
+        self.at = ordinary.expires_at - timedelta(seconds=1)
+        self.assertEqual(services.expire_due_holds(), 0)
+        self.at = ordinary.expires_at
+        self.assertEqual(services.expire_due_holds(), 1)
+        ordinary.refresh_from_db()
+        ordinary_copy.refresh_from_db()
+        self.assertEqual(ordinary.closed_at - ordinary.ready_at, timedelta(hours=48))
+        self.assertEqual(ordinary_copy.status, BookCopy.Status.AVAILABLE)
+        self.assertEqual(ordinary.events.filter(kind=CirculationEvent.Kind.EXPIRED).count(), 1)
+        self.assertEqual(linked.events.filter(kind=CirculationEvent.Kind.ROOM_CLOSED).count(), 1)

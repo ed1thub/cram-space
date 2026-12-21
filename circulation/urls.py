@@ -22,4 +22,3 @@ urlpatterns = [
     path("staff/copies/<int:pk>/edit/", views.inventory_form, {"kind": "copy"}, name="staff-copy-edit"),
     path("staff/copies/<int:pk>/status/", views.staff_copy_status, name="staff-copy-status"),
 ]
-

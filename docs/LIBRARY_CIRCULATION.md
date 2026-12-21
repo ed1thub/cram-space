@@ -27,4 +27,3 @@ Fictional titles and copies use stable catalogue and inventory identifiers. A ho
 ## Dependency order
 
 T-28 models, policy, migrations and fixture; T-29 catalogue and inventory; T-30 ordinary circulation; T-31 linked pickup; T-32 integrated verification. The planned 56 hours are estimates. The original six requirements are regression gates at each slice. See [task map](TASK_MAP.md) and [verification status](VERIFICATION_STATUS.md) for observed results.
-

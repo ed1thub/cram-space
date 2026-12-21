@@ -43,7 +43,8 @@ class ReadyForm(forms.Form):
 
     def __init__(self, *args, hold, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["copy"].queryset = BookCopy.objects.filter(title=hold.title, campus=hold.campus)
+        copies = BookCopy.objects.filter(title=hold.title, campus=hold.campus)
+        self.fields["copy"].queryset = copies if self.is_bound else copies.filter(status=BookCopy.Status.AVAILABLE)
 
 
 class CheckoutForm(forms.Form):
@@ -63,4 +64,3 @@ class LinkedPickupForm(forms.Form):
     def __init__(self, *args, campus, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["title"].queryset = BookTitle.objects.filter(copies__campus=campus).distinct().order_by("title", "catalogue_code")
-

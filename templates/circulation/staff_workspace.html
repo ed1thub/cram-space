@@ -122,6 +122,28 @@
             {% if copies.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&titles_page={{ titles.number }}&copies_page={{ copies.next_page_number }}">Next</a>{% endif %}
         </nav>
     {% endif %}
+    <section class="flow-content" aria-labelledby="audit-heading">
+        <h2 id="audit-heading">Circulation audit</h2>
+        {% for event in events %}
+            {% include 'components/reui/frame_start.html' %}
+            <div class="section-heading">
+                <div>
+                    <h3>{{ event.get_kind_display }}{% if event.copy %} · {{ event.copy.code }}{% endif %}</h3>
+                    <p>{{ event.at|date:"d M Y, H:i T" }} · {% if event.actor %}{{ event.actor.username }}{% else %}System{% endif %}</p>
+                    {% if event.hold %}<p>Hold #{{ event.hold_id }} · {{ event.hold.student.username }} · {{ event.hold.title.title }}</p>{% endif %}
+                    {% if event.loan %}<p>Loan #{{ event.loan_id }} · {{ event.loan.student.username }}</p>{% endif %}
+                    {% if event.reason %}<p>{{ event.reason }}</p>{% endif %}
+                </div>
+            </div>
+            {% include 'components/reui/frame_end.html' %}
+        {% empty %}<p>No matching circulation events.</p>{% endfor %}
+        {% if events.has_other_pages %}
+            <nav class="form-actions" aria-label="Circulation audit pages">
+                {% if events.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&events_page={{ events.previous_page_number }}">Previous</a>{% endif %}
+                <span>{{ events.number }} of {{ events.paginator.num_pages }}</span>
+                {% if events.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&events_page={{ events.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}
-

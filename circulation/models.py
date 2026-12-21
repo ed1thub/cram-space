@@ -175,4 +175,3 @@ class CirculationEvent(models.Model):
                 name="circulation_event_has_subject",
             ),
         ]
-

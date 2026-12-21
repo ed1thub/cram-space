@@ -97,4 +97,3 @@ class InventoryTests(CirculationTestCase):
         for status in (BookCopy.Status.HELD, BookCopy.Status.ON_LOAN):
             BookCopy.objects.filter(pk=self.copy.pk).update(status=status)
             self.assertEqual(self.client.post(url, {"status": "unavailable"}).status_code, 409)
-

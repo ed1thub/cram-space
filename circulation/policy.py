@@ -35,4 +35,3 @@ def session_window(booking, at):
             or (booking.status == Booking.Status.RESERVED and at < start + CHECK_IN_WINDOW)
         )
     )
-

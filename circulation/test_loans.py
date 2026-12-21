@@ -84,4 +84,3 @@ class LoanTests(CirculationTestCase):
         self.assertEqual(loan.events.filter(kind=CirculationEvent.Kind.RETURNED).count(), 1)
         with self.assertRaises(services.CirculationError):
             services.return_loan(self.staff, loan.pk)
-

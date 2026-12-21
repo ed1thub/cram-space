@@ -15,4 +15,3 @@ def now():
             raise ValueError("The isolated demo clock must include a time zone.")
         return instant
     return timezone.now()
-

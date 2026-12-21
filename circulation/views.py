@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import HttpResponseBadRequest, HttpResponse
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -18,7 +18,7 @@ from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
 from .catalogue import search_titles
 from .forms import CatalogueForm, CheckoutForm, CopyForm, HoldRequestForm, LinkedPickupForm, ReadyForm, TitleForm
-from .models import BookCopy, BookHold, BookLoan, BookTitle
+from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
 from .services import CirculationError, set_copy_unavailable
 from . import clock, policy, services
 
@@ -68,7 +68,14 @@ def staff_workspace(request):
     holds = holds.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
     loans = BookLoan.objects.filter(returned_at__isnull=True).select_related("student", "copy__title")
     loans = loans.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
+    events = CirculationEvent.objects.select_related("actor", "hold__student", "hold__title", "copy", "loan__student")
+    events = events.filter(
+        Q(copy__code__icontains=query) | Q(hold__title__title__icontains=query)
+        | Q(hold__student__username__icontains=query) | Q(loan__student__username__icontains=query)
+        | Q(actor__username__icontains=query)
+    ) if query else events
     return render(request, "circulation/staff_workspace.html", {
+        "events": Paginator(events, 15).get_page(request.GET.get("events_page")),
         "holds": Paginator(holds, 25).get_page(request.GET.get("holds_page")),
         "loans": Paginator(loans, 25).get_page(request.GET.get("loans_page")),
         "at": clock.now(),
@@ -304,4 +311,3 @@ def linked_pickup(request, booking_id):
     return render(request, "circulation/linked_pickup.html", {
         "form": form, "booking": booking, "campus_name": CAMPUS_NAMES.get(campus),
     }, status=status)
-

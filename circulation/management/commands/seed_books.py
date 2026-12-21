@@ -38,4 +38,3 @@ class Command(BaseCommand):
                     counts[1] += int(created)
         self.stdout.write(f"Fictional titles created: {counts[0]}")
         self.stdout.write(f"Fictional copies created: {counts[1]}")
-
