@@ -15,6 +15,7 @@
             <div>
                 <h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} ·
                     {% if hold.expires_at and hold.expires_at <= at %}Pickup expired (awaiting processing){% else %}{{ hold.get_status_display }}{% endif %}</p>
+                {% if hold.booking_id %}<p>Linked to <a href="{% url 'bookings:detail' hold.booking_id %}">your room booking</a>.</p>{% endif %}
                 {% if hold.status == 'ready' %}<p>Collect copy {{ hold.copy.code }} at {{ hold.copy.location }}.</p>{% endif %}
                 {% if hold.expires_at %}<p>Pickup deadline: {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
             </div>

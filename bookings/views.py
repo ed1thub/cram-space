@@ -11,6 +11,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import STAFF, STUDENT, role_required
+from circulation.models import CirculationEvent
+from circulation.policy import session_window
+from circulation.services import ACTIVE_HOLDS, close_session_holds
 from rooms.availability import AVAILABLE, CLAIMABLE, search_slots
 from rooms.forms import PartySizeForm
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot, library_codes, library_day_bounds, library_timezone
@@ -201,13 +204,21 @@ def render_type_unavailable(request, criteria, *, include_hour=True, form=None, 
 @role_required(STUDENT)
 @require_POST
 def cancel_booking(request, booking_id):
-    cancelled = Booking.objects.for_student(request.user).filter(
-        pk=booking_id,
-        status=Booking.Status.RESERVED,
-        slot__starts_at__gt=Now(),
-    ).update(status=Booking.Status.CANCELLED, cancelled_at=Now())
-    if cancelled:
-        return redirect("bookings:detail", booking_id=booking_id)
+    try:
+        with transaction.atomic():
+            cancelled = Booking.objects.for_student(request.user).filter(
+                pk=booking_id,
+                status=Booking.Status.RESERVED,
+                slot__starts_at__gt=Now(),
+            ).update(status=Booking.Status.CANCELLED, cancelled_at=Now())
+            if cancelled:
+                booking = Booking.objects.get(pk=booking_id)
+                close_session_holds(
+                    booking_id, actor=request.user, at=booking.cancelled_at, reason="Room booking cancelled."
+                )
+                return redirect("bookings:detail", booking_id=booking_id)
+    except IntegrityError:
+        return render_booking(request, booking_id, error="Cancellation could not be saved. Please retry.")
 
     return render_booking(
         request, booking_id, error="Only a reserved booking for a future slot can be cancelled.",
@@ -282,6 +293,10 @@ def staff_release_booking(request, booking_id):
             "error": error,
             "schedule_url": schedule_url,
             "release_opens_at": booking.slot.starts_at + CHECK_IN_WINDOW,
+            "linked_pickup_count": booking.book_holds.filter(status__in=ACTIVE_HOLDS).count(),
+            "closed_pickup_count": CirculationEvent.objects.filter(
+                hold__booking=booking, kind=CirculationEvent.Kind.ROOM_CLOSED
+            ).count(),
         },
         status=status,
     )
@@ -298,6 +313,9 @@ def record_no_show_release(booking, staff, reason):
             return False
         event = ReleaseEvent.objects.create(booking=booking, released_by=staff, reason=reason)
         if booking.slot.starts_at + CHECK_IN_WINDOW <= event.released_at < booking.slot.ends_at:
+            close_session_holds(
+                booking.pk, actor=staff, at=event.released_at, reason="Room released for confirmed no-show."
+            )
             return True
         transaction.set_rollback(True)
         return False
@@ -314,6 +332,8 @@ def render_booking(request, booking_id, *, error=None):
         {
             "booking": booking,
             "can_cancel": booking.can_cancel,
+            "can_link_pickup": is_library_slot(booking.slot) and session_window(booking, current_time),
+            "linked_pickup_count": booking.book_holds.filter(status__in=ACTIVE_HOLDS).count(),
             "can_check_in": booking.can_check_in,
             "server_now": current_time,
             "check_in_deadline": booking.check_in_deadline,

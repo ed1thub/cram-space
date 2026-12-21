@@ -52,3 +52,15 @@ class CheckoutForm(forms.Form):
     hold_id = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
     confirmation_token = forms.UUIDField(widget=forms.HiddenInput)
 
+
+
+
+class LinkedPickupForm(forms.Form):
+    title = forms.ModelChoiceField(queryset=BookTitle.objects.none(), label="Book title")
+    consent = forms.BooleanField(label="Link this pickup to my room reservation and its expiry")
+    request_token = forms.UUIDField(widget=forms.HiddenInput)
+
+    def __init__(self, *args, campus, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["title"].queryset = BookTitle.objects.filter(copies__campus=campus).distinct().order_by("title", "catalogue_code")
+

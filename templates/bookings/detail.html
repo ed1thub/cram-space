@@ -47,6 +47,12 @@
                 <p>Check-in closed at {{ check_in_deadline|slot_time }}.</p>
             {% endif %}
         {% endif %}
+        {% if can_link_pickup %}
+            <p><a class="btn secondary" href="{% url 'circulation:linked-pickup' booking.pk %}">Link a book pickup</a></p>
+        {% endif %}
+        {% if linked_pickup_count %}
+            <p>{{ linked_pickup_count }} uncollected linked book pickup(s). <a href="{% url 'circulation:my-library' %}">My library</a></p>
+        {% endif %}
         {% if can_cancel %}
             <form method="post" action="{% url 'bookings:cancel' booking.id %}">
                 {% csrf_token %}

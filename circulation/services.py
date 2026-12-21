@@ -6,7 +6,8 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 
 from accounts.roles import STAFF, STUDENT, application_role
-from rooms.library_policy import CAMPUS_NAMES
+from bookings.models import Booking
+from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
 from . import clock, policy
 from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
@@ -37,10 +38,25 @@ def token_value(value):
 def eligible_waiting(title_id, campus, at):
     holds = BookHold.objects.filter(
         title_id=title_id, campus=campus, status=BookHold.Status.WAITING, student__is_active=True
-    ).select_related("student")
+    ).select_related("student", "booking__slot__room")
     for hold in holds:
-        if application_role(hold.student) == STUDENT:
-            yield hold
+        if application_role(hold.student) != STUDENT:
+            continue
+        if hold.booking_id and (
+            hold.expires_at <= at
+            or not session_matches(hold.booking, hold.student_id, hold.campus)
+            or not policy.session_window(hold.booking, at)
+        ):
+            continue
+        yield hold
+
+
+def session_matches(booking, student_id, campus):
+    return (
+        booking.student_id == student_id
+        and booking.slot.room.library_campus == campus
+        and is_library_slot(booking.slot)
+    )
 
 
 def close_hold_locked(hold, actor, kind, at, reason):
@@ -110,15 +126,21 @@ def request_hold(student, title_id, campus, *, request_token, booking_id=None):
             raise CirculationError("This request token was already used for a different request.")
         return existing
 
-    if campus not in CAMPUS_NAMES or booking_id is not None:
+    if campus not in CAMPUS_NAMES:
         raise CirculationError("Choose a valid pickup library.")
     title = BookTitle.objects.get(pk=title_id)
     if not title.copies.filter(campus=campus).exists():
         raise CirculationError("This title has no copies at the selected library.")
     if BookHold.objects.filter(student=student, title=title, campus=campus, status__in=ACTIVE_HOLDS).exists():
         raise CirculationError("You already have an active request for this title and library.")
+    booking = None
+    if booking_id is not None:
+        booking = Booking.objects.select_related("slot__room").get(pk=booking_id, student=student)
+        if not session_matches(booking, student.pk, campus) or not policy.session_window(booking, at):
+            raise CirculationError("Choose an owned room at the same library within the eligible pickup window.")
     hold = BookHold.objects.create(
         student=student, title=title, campus=campus, requested_at=at, request_token=token,
+        booking=booking, expires_at=booking.slot.ends_at if booking else None,
     )
     CirculationEvent.objects.create(kind=CirculationEvent.Kind.REQUESTED, at=at, actor=student, hold=hold)
     return hold
@@ -149,6 +171,8 @@ def mark_hold_ready(staff, hold_id, copy_id):
     hold.copy = copy
     hold.ready_at = at
     hold.expires_at = at.astimezone(UTC) + policy.READY_WINDOW
+    if hold.booking_id:
+        hold.expires_at = min(hold.expires_at, hold.booking.slot.ends_at)
     hold.save(update_fields=["status", "copy", "ready_at", "expires_at"])
     CirculationEvent.objects.create(kind=CirculationEvent.Kind.READY, at=at, actor=staff, hold=hold, copy=copy)
     return hold
@@ -184,7 +208,13 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None):
         raise CirculationError("This copy is already on loan.")
     hold = None
     if hold_id is not None:
-        hold = BookHold.objects.get(pk=hold_id)
+        hold = BookHold.objects.select_related("booking__slot__room").get(pk=hold_id)
+        if hold.booking_id and (
+            not session_matches(hold.booking, student_id, copy.campus)
+            or hold.booking.status not in (Booking.Status.RESERVED, Booking.Status.CHECKED_IN)
+            or at >= hold.booking.slot.ends_at
+        ):
+            raise CirculationError("The linked pickup is no longer eligible for collection.")
         if (
             hold.status != BookHold.Status.READY
             or (hold.student_id, hold.copy_id, hold.title_id, hold.campus)
@@ -255,3 +285,11 @@ def return_loan(staff, loan_id):
     CirculationEvent.objects.create(kind=CirculationEvent.Kind.RETURNED, at=at, actor=staff, loan=loan, copy=loan.copy)
     return loan
 
+def close_session_holds(booking_id, *, actor, at, reason):
+    """Close only the linked requests in the room action's writer transaction."""
+    holds = BookHold.objects.filter(booking_id=booking_id, status__in=ACTIVE_HOLDS)
+    count = 0
+    for hold in holds:
+        close_hold_locked(hold, actor, CirculationEvent.Kind.ROOM_CLOSED, at, reason)
+        count += 1
+    return count

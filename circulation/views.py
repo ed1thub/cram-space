@@ -13,13 +13,14 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.roles import STAFF, STUDENT, application_role, role_required
-from rooms.library_policy import CAMPUS_NAMES
+from bookings.models import Booking
+from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
 from .catalogue import search_titles
-from .forms import CatalogueForm, CheckoutForm, CopyForm, HoldRequestForm, ReadyForm, TitleForm
+from .forms import CatalogueForm, CheckoutForm, CopyForm, HoldRequestForm, LinkedPickupForm, ReadyForm, TitleForm
 from .models import BookCopy, BookHold, BookLoan, BookTitle
 from .services import CirculationError, set_copy_unavailable
-from . import clock, services
+from . import clock, policy, services
 
 
 @never_cache
@@ -63,7 +64,7 @@ def staff_workspace(request):
     copies = BookCopy.objects.select_related("title").filter(
         Q(code__icontains=query) | Q(title__title__icontains=query)
     )
-    holds = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS).select_related("title", "student", "copy")
+    holds = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS).select_related("title", "student", "copy", "booking__slot__room")
     holds = holds.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
     loans = BookLoan.objects.filter(returned_at__isnull=True).select_related("student", "copy__title")
     loans = loans.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
@@ -265,4 +266,42 @@ def staff_expire(request):
     count = services.expire_due_holds()
     messages.success(request, f"Expired pickups processed: {count}.")
     return redirect("circulation:staff-workspace")
+
+
+
+
+@never_cache
+@role_required(STUDENT)
+@require_http_methods(["GET", "HEAD", "POST"])
+def linked_pickup(request, booking_id):
+    booking = get_object_or_404(
+        Booking.objects.for_student(request.user).select_related("slot__room"), pk=booking_id
+    )
+    campus = booking.slot.room.library_campus
+    form = LinkedPickupForm(
+        request.POST if request.method == "POST" else None,
+        campus=campus, initial={"request_token": uuid4()},
+    )
+    if request.method != "POST" and (
+        not is_library_slot(booking.slot) or not policy.session_window(booking, clock.now())
+    ):
+        return action_error(request, "This room reservation is outside the eligible pickup window.", "circulation:my-library")
+    status = 200
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            try:
+                services.request_hold(
+                    request.user, form.cleaned_data["title"].pk, campus,
+                    request_token=form.cleaned_data["request_token"], booking_id=booking.pk,
+                )
+            except CirculationError as error:
+                form.add_error(None, str(error))
+                status = 409
+            else:
+                messages.success(request, "Linked book pickup requested.")
+                return redirect("circulation:my-library")
+    return render(request, "circulation/linked_pickup.html", {
+        "form": form, "booking": booking, "campus_name": CAMPUS_NAMES.get(campus),
+    }, status=status)
 

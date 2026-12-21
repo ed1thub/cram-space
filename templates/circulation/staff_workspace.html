@@ -31,6 +31,7 @@
                 <div><h3>{{ hold.title.title }}</h3>
                     <p>{{ hold.student.username }} · {{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
                     <p>Requested {{ hold.requested_at|date:"d M Y, H:i T" }}</p>
+                    {% if hold.booking_id %}<p>Linked to room {{ hold.booking.slot.room.display_name }}.</p>{% endif %}
                     {% if hold.copy %}<p>{{ hold.copy.code }}</p>{% endif %}
                     {% if hold.expires_at %}<p>Deadline {{ hold.expires_at|date:"d M Y, H:i T" }}{% if hold.expires_at <= at %} · Pickup expired{% endif %}</p>{% endif %}
                 </div>

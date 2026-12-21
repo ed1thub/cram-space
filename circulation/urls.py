@@ -7,6 +7,7 @@ app_name = "circulation"
 urlpatterns = [
     path("", views.catalogue, name="catalogue"),
     path("my-library/", views.my_library, name="my-library"),
+    path("session/<int:booking_id>/", views.linked_pickup, name="linked-pickup"),
     path("titles/<int:pk>/request/", views.request_hold, name="request-hold"),
     path("holds/<int:pk>/cancel/", views.cancel_hold, name="cancel-hold"),
     path("loans/<int:pk>/renew/", views.renew_loan, name="renew-loan"),
