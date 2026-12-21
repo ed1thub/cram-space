@@ -12,11 +12,71 @@
     {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
     {% include 'components/reui/frame_start.html' %}
     <form method="get" class="field-form">
-        <p><label for="inventory-query">Search inventory by title or code</label>
+        <p><label for="inventory-query">Search by title, inventory code or student</label>
         <input id="inventory-query" name="q" value="{{ query }}" maxlength="200"></p>
         <div><button class="btn" type="submit">Search</button></div>
     </form>
     {% include 'components/reui/frame_end.html' %}
+    <section class="flow-content" aria-label="Circulation activity">
+        <div class="section-heading">
+            <h2>Hold queue</h2>
+            <div class="form-actions">
+                <a class="btn" href="{% url 'circulation:staff-checkout' %}">Confirm checkout</a>
+                <form method="post" action="{% url 'circulation:staff-expire' %}">{% csrf_token %}<button class="btn secondary">Process expired pickups</button></form>
+            </div>
+        </div>
+        {% for hold in holds %}
+            {% include 'components/reui/frame_start.html' %}
+            <div class="section-heading">
+                <div><h3>{{ hold.title.title }}</h3>
+                    <p>{{ hold.student.username }} · {{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
+                    <p>Requested {{ hold.requested_at|date:"d M Y, H:i T" }}</p>
+                    {% if hold.copy %}<p>{{ hold.copy.code }}</p>{% endif %}
+                    {% if hold.expires_at %}<p>Deadline {{ hold.expires_at|date:"d M Y, H:i T" }}{% if hold.expires_at <= at %} · Pickup expired{% endif %}</p>{% endif %}
+                </div>
+                {% if not hold.expires_at or hold.expires_at > at %}
+                {% if hold.status == 'waiting' %}
+                    <a class="btn secondary" href="{% url 'circulation:staff-ready' hold.pk %}">Confirm ready copy</a>
+                {% elif hold.status == 'ready' %}
+                    <a class="btn" href="{% url 'circulation:staff-checkout' %}?hold={{ hold.pk }}">Confirm checkout</a>
+                {% endif %}
+                {% endif %}
+            </div>
+            {% include 'components/reui/frame_end.html' %}
+        {% empty %}<p>No matching uncollected requests.</p>{% endfor %}
+        {% if holds.has_other_pages %}
+            <nav class="form-actions" aria-label="Hold pages">
+                {% if holds.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&holds_page={{ holds.previous_page_number }}">Previous</a>{% endif %}
+                <span>{{ holds.number }} of {{ holds.paginator.num_pages }}</span>
+                {% if holds.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&holds_page={{ holds.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+        <h2>Active loans (including overdue)</h2>
+        {% for loan in loans %}
+            {% include 'components/reui/frame_start.html' %}
+            <div class="section-heading">
+                <div><h3>{{ loan.copy.title.title }} · {{ loan.copy.code }}</h3>
+                    <p>{{ loan.student.username }} · {{ loan.copy.get_campus_display }}</p>
+                    <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} · Overdue{% endif %}</p>
+                </div>
+                <div class="form-actions">
+                    {% if loan.renewal_count == 0 and loan.due_at > at %}
+                        <form method="post" action="{% url 'circulation:renew-loan' loan.pk %}">{% csrf_token %}<button class="btn secondary">Renew</button></form>
+                    {% endif %}
+                    <form method="post" action="{% url 'circulation:staff-return' loan.pk %}">{% csrf_token %}<button class="btn">Confirm physical return</button></form>
+                </div>
+            </div>
+            {% include 'components/reui/frame_end.html' %}
+        {% empty %}<p>No matching active loans.</p>{% endfor %}
+        {% if loans.has_other_pages %}
+            <nav class="form-actions" aria-label="Loan pages">
+                {% if loans.has_previous %}<a class="btn secondary" href="?q={{ query|urlencode }}&loans_page={{ loans.previous_page_number }}">Previous</a>{% endif %}
+                <span>{{ loans.number }} of {{ loans.paginator.num_pages }}</span>
+                {% if loans.has_next %}<a class="btn secondary" href="?q={{ query|urlencode }}&loans_page={{ loans.next_page_number }}">Next</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+
     <h2>Titles</h2>
     {% for title in titles %}
         {% include 'components/reui/frame_start.html' %}

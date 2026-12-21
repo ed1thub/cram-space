@@ -23,6 +23,11 @@
                 </div>
                 <p>{{ book.available_count }} available for allocation · {{ book.ready_count }} held · {{ book.loan_count }} on loan · {{ book.unavailable_count }} unavailable</p>
                 <p class="muted">{{ book.waiting_count }} waiting requests. Staff confirm physical copy availability.</p>
+                <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
+                    {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
+                    <input type="hidden" name="request_token" value="{{ book.request_token }}">
+                    <button class="btn" type="submit">Request book</button>
+                </form>
             </article>
             {% include 'components/reui/frame_end.html' %}
         {% empty %}

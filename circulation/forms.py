@@ -30,3 +30,25 @@ class CopyForm(forms.ModelForm):
             for name in ("code", "title", "campus"):
                 self.fields.pop(name)
 
+
+
+
+class HoldRequestForm(forms.Form):
+    campus = forms.ChoiceField(choices=CAMPUS_CHOICES)
+    request_token = forms.UUIDField(widget=forms.HiddenInput)
+
+
+class ReadyForm(forms.Form):
+    copy = forms.ModelChoiceField(queryset=BookCopy.objects.none(), label="Physical copy in custody")
+
+    def __init__(self, *args, hold, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["copy"].queryset = BookCopy.objects.filter(title=hold.title, campus=hold.campus)
+
+
+class CheckoutForm(forms.Form):
+    student = forms.CharField(max_length=150, label="Student username")
+    copy_code = forms.CharField(max_length=40, label="Physical inventory code")
+    hold_id = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
+    confirmation_token = forms.UUIDField(widget=forms.HiddenInput)
+

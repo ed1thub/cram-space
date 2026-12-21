@@ -1,24 +1,86 @@
+from datetime import UTC
+from uuid import UUID
+
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
-from accounts.roles import STAFF, application_role
+from accounts.roles import STAFF, STUDENT, application_role
+from rooms.library_policy import CAMPUS_NAMES
 
-from . import clock
-from .models import BookCopy, BookHold, BookLoan, CirculationEvent
+from . import clock, policy
+from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
 
 
 class CirculationError(ValueError):
     pass
 
 
+ACTIVE_HOLDS = (BookHold.Status.WAITING, BookHold.Status.READY)
+
+
 def require_role(user, role):
-    if not user.is_active or application_role(user) != role:
+    if (
+        application_role(user) != role
+        or not get_user_model().objects.filter(pk=user.pk, is_active=True).exists()
+    ):
         raise PermissionDenied
+
+
+def token_value(value):
+    try:
+        return UUID(str(value))
+    except (ValueError, TypeError, AttributeError) as error:
+        raise CirculationError("A valid confirmation token is required.") from error
+
+
+def eligible_waiting(title_id, campus, at):
+    holds = BookHold.objects.filter(
+        title_id=title_id, campus=campus, status=BookHold.Status.WAITING, student__is_active=True
+    ).select_related("student")
+    for hold in holds:
+        if application_role(hold.student) == STUDENT:
+            yield hold
+
+
+def close_hold_locked(hold, actor, kind, at, reason):
+    if hold.status not in ACTIVE_HOLDS:
+        raise CirculationError("Only uncollected requests can be closed.")
+    if hold.status == BookHold.Status.READY:
+        copy = BookCopy.objects.get(pk=hold.copy_id)
+        if (
+            copy.status != BookCopy.Status.HELD
+            or copy.loans.filter(returned_at__isnull=True).exists()
+        ):
+            raise IntegrityError("The ready copy is not in library custody.")
+        copy.status = BookCopy.Status.AVAILABLE
+        copy.save(update_fields=["status"])
+    hold.status = BookHold.Status.EXPIRED if kind == CirculationEvent.Kind.EXPIRED else BookHold.Status.CANCELLED
+    hold.closed_at = at
+    hold.save(update_fields=["status", "closed_at"])
+    CirculationEvent.objects.create(kind=kind, actor=actor, at=at, hold=hold, copy_id=hold.copy_id, reason=reason)
+    return hold
+
+
+def expire_due_holds_locked(at):
+    holds = BookHold.objects.filter(status__in=ACTIVE_HOLDS, expires_at__lte=at)
+    count = 0
+    for hold in holds:
+        close_hold_locked(hold, None, CirculationEvent.Kind.EXPIRED, at, "Pickup deadline reached.")
+        count += 1
+    return count
+
+
+@transaction.atomic
+def expire_due_holds():
+    return expire_due_holds_locked(clock.now())
 
 
 @transaction.atomic
 def set_copy_unavailable(copy_id, staff, unavailable):
     require_role(staff, STAFF)
+    at = clock.now()
+    expire_due_holds_locked(at)
     copy = BookCopy.objects.get(pk=copy_id)
     if (
         copy.status not in (BookCopy.Status.AVAILABLE, BookCopy.Status.UNAVAILABLE)
@@ -31,7 +93,165 @@ def set_copy_unavailable(copy_id, staff, unavailable):
         copy.status = status
         copy.save(update_fields=["status"])
         CirculationEvent.objects.create(
-            kind=CirculationEvent.Kind.COPY_STATUS, at=clock.now(), actor=staff, copy=copy, reason=status
+            kind=CirculationEvent.Kind.COPY_STATUS, at=at, actor=staff, copy=copy, reason=status
         )
     return copy
+
+
+@transaction.atomic
+def request_hold(student, title_id, campus, *, request_token, booking_id=None):
+    require_role(student, STUDENT)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    token = token_value(request_token)
+    existing = BookHold.objects.filter(student=student, request_token=token).first()
+    if existing:
+        if (existing.title_id, existing.campus, existing.booking_id) != (title_id, campus, booking_id):
+            raise CirculationError("This request token was already used for a different request.")
+        return existing
+
+    if campus not in CAMPUS_NAMES or booking_id is not None:
+        raise CirculationError("Choose a valid pickup library.")
+    title = BookTitle.objects.get(pk=title_id)
+    if not title.copies.filter(campus=campus).exists():
+        raise CirculationError("This title has no copies at the selected library.")
+    if BookHold.objects.filter(student=student, title=title, campus=campus, status__in=ACTIVE_HOLDS).exists():
+        raise CirculationError("You already have an active request for this title and library.")
+    hold = BookHold.objects.create(
+        student=student, title=title, campus=campus, requested_at=at, request_token=token,
+    )
+    CirculationEvent.objects.create(kind=CirculationEvent.Kind.REQUESTED, at=at, actor=student, hold=hold)
+    return hold
+
+
+@transaction.atomic
+def mark_hold_ready(staff, hold_id, copy_id):
+    require_role(staff, STAFF)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    hold = BookHold.objects.get(pk=hold_id)
+    if hold.status == BookHold.Status.READY and hold.copy_id == copy_id:
+        return hold
+    first = next(eligible_waiting(hold.title_id, hold.campus, at), None)
+    if hold.status != BookHold.Status.WAITING or first is None or first.pk != hold.pk:
+        raise CirculationError("Only the earliest eligible waiting request can receive a copy.")
+    copy = BookCopy.objects.get(pk=copy_id)
+    if (
+        (copy.title_id, copy.campus) != (hold.title_id, hold.campus)
+        or copy.status != BookCopy.Status.AVAILABLE
+        or copy.holds.filter(status=BookHold.Status.READY).exists()
+        or copy.loans.filter(returned_at__isnull=True).exists()
+    ):
+        raise CirculationError("Choose an available copy of this title at the pickup library.")
+    copy.status = BookCopy.Status.HELD
+    copy.save(update_fields=["status"])
+    hold.status = BookHold.Status.READY
+    hold.copy = copy
+    hold.ready_at = at
+    hold.expires_at = at.astimezone(UTC) + policy.READY_WINDOW
+    hold.save(update_fields=["status", "copy", "ready_at", "expires_at"])
+    CirculationEvent.objects.create(kind=CirculationEvent.Kind.READY, at=at, actor=staff, hold=hold, copy=copy)
+    return hold
+
+
+@transaction.atomic
+def cancel_hold(student, hold_id):
+    require_role(student, STUDENT)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    hold = BookHold.objects.get(pk=hold_id, student=student)
+    return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Student cancelled pickup.")
+
+
+@transaction.atomic
+def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None):
+    require_role(staff, STAFF)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    token = token_value(confirmation_token)
+    existing = BookLoan.objects.filter(confirmation_token=token).first()
+    if existing:
+        if (existing.student_id, existing.copy_id, existing.hold_id) != (student_id, copy_id, hold_id):
+            raise CirculationError("This checkout token belongs to a different checkout.")
+        return existing
+    student = get_user_model().objects.get(pk=student_id)
+    if not student.is_active or application_role(student) != STUDENT:
+        raise CirculationError("Select an active Student account.")
+    if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
+        raise CirculationError("The student already has five active loans.")
+    copy = BookCopy.objects.get(pk=copy_id)
+    if copy.loans.filter(returned_at__isnull=True).exists():
+        raise CirculationError("This copy is already on loan.")
+    hold = None
+    if hold_id is not None:
+        hold = BookHold.objects.get(pk=hold_id)
+        if (
+            hold.status != BookHold.Status.READY
+            or (hold.student_id, hold.copy_id, hold.title_id, hold.campus)
+               != (student_id, copy_id, copy.title_id, copy.campus)
+            or copy.status != BookCopy.Status.HELD
+        ):
+            raise CirculationError("Only the confirmed borrower can collect this exact ready copy.")
+    elif (
+        copy.status != BookCopy.Status.AVAILABLE
+        or copy.holds.filter(status=BookHold.Status.READY).exists()
+        or next(eligible_waiting(copy.title_id, copy.campus, at), None) is not None
+    ):
+        raise CirculationError("This copy is unavailable for direct checkout. Honour the waiting queue first.")
+
+    loan = BookLoan.objects.create(
+        student=student, copy=copy, hold=hold, checked_out_at=at,
+        due_at=policy.loan_due_at(at, copy.campus), confirmation_token=token,
+    )
+    copy.status = BookCopy.Status.ON_LOAN
+    copy.save(update_fields=["status"])
+    if hold:
+        hold.status = BookHold.Status.FULFILLED
+        hold.closed_at = at
+        hold.save(update_fields=["status", "closed_at"])
+    CirculationEvent.objects.create(
+        kind=CirculationEvent.Kind.CHECKOUT, at=at, actor=staff, loan=loan, hold=hold, copy=copy
+    )
+    return loan
+
+
+@transaction.atomic
+def renew_loan(actor, loan_id):
+    role = application_role(actor)
+    if role not in (STAFF, STUDENT):
+        raise PermissionDenied
+    require_role(actor, role)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    loans = BookLoan.objects.select_related("copy")
+    if role == STUDENT:
+        loans = loans.filter(student=actor)
+    loan = loans.get(pk=loan_id)
+    if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
+        raise CirculationError("Only a current, not-yet-due loan can be renewed once.")
+    if any(hold.student_id != loan.student_id for hold in eligible_waiting(loan.copy.title_id, loan.copy.campus, at)):
+        raise CirculationError("Another student is waiting for this title at the lending library.")
+    loan.due_at = policy.renewal_due_at(loan.due_at, loan.copy.campus)
+    loan.renewal_count += 1
+    loan.save(update_fields=["due_at", "renewal_count"])
+    CirculationEvent.objects.create(kind=CirculationEvent.Kind.RENEWED, at=at, actor=actor, loan=loan, copy=loan.copy)
+    return loan
+
+
+@transaction.atomic
+def return_loan(staff, loan_id):
+    require_role(staff, STAFF)
+    at = clock.now()
+    expire_due_holds_locked(at)
+    loan = BookLoan.objects.select_related("copy").get(pk=loan_id)
+    if loan.returned_at is not None or loan.copy.status != BookCopy.Status.ON_LOAN:
+        raise CirculationError("Only an active physical loan can be returned.")
+    if at < loan.checked_out_at:
+        raise CirculationError("Return time cannot precede checkout.")
+    loan.returned_at = at
+    loan.save(update_fields=["returned_at"])
+    loan.copy.status = BookCopy.Status.AVAILABLE
+    loan.copy.save(update_fields=["status"])
+    CirculationEvent.objects.create(kind=CirculationEvent.Kind.RETURNED, at=at, actor=staff, loan=loan, copy=loan.copy)
+    return loan
 

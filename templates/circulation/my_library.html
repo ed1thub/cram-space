@@ -1,14 +1,46 @@
 {% extends "base.html" %}
+{% load tz %}
 {% block title %}My library{% endblock %}
 {% block content %}
 <div class="flow-content">
     <header class="page-heading">
-        <h1>My library</h1>
+        <div><h1>My library</h1><p class="muted">{{ loans|length }} of 5 active loans</p></div>
         <a class="btn" href="{% url 'circulation:catalogue' %}">Find books</a>
     </header>
-    {% include 'components/reui/frame_start.html' %}
-    <p>No current book requests or loans.</p>
-    {% include 'components/reui/frame_end.html' %}
+    {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    <h2>Your current requests</h2>
+    {% for hold in holds %}
+        {% include 'components/reui/frame_start.html' %}
+        <div class="section-heading">
+            <div>
+                <h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} ·
+                    {% if hold.expires_at and hold.expires_at <= at %}Pickup expired (awaiting processing){% else %}{{ hold.get_status_display }}{% endif %}</p>
+                {% if hold.status == 'ready' %}<p>Collect copy {{ hold.copy.code }} at {{ hold.copy.location }}.</p>{% endif %}
+                {% if hold.expires_at %}<p>Pickup deadline: {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
+            </div>
+            {% if not hold.expires_at or hold.expires_at > at %}
+            <form method="post" action="{% url 'circulation:cancel-hold' hold.pk %}">{% csrf_token %}<button class="btn secondary">Cancel request</button></form>
+            {% endif %}
+        </div>
+        {% include 'components/reui/frame_end.html' %}
+    {% empty %}<p>No current book requests.</p>{% endfor %}
+    {% if latest_hold %}
+        <p class="muted">Latest completed request: {{ latest_hold.title.title }} · {{ latest_hold.get_status_display }}.</p>
+    {% endif %}
+    <h2>Your active loans</h2>
+    {% for loan in loans %}
+        {% include 'components/reui/frame_start.html' %}
+        <div class="section-heading">
+            <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
+                <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} · Overdue{% endif %}</p>
+                <p>Renewals used: {{ loan.renewal_count }} of 1</p>
+            </div>
+            {% if loan.renewal_count == 0 and loan.due_at > at %}
+            <form method="post" action="{% url 'circulation:renew-loan' loan.pk %}">{% csrf_token %}<button class="btn secondary">Renew loan</button></form>
+            {% endif %}
+        </div>
+        {% include 'components/reui/frame_end.html' %}
+    {% empty %}<p>No active loans.</p>{% endfor %}
 </div>
 {% endblock %}
 
