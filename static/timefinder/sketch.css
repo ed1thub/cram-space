@@ -132,8 +132,7 @@ h1 { letter-spacing: -.04em; font-weight: 680; }
 .overview-section-heading { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
 .overview-section-heading h2 { font-size: 1.35rem; letter-spacing: -.025em; }
 .overview-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.overview-actions .sketch-card { --card-spacing: 21px; padding-block: 21px; border-top: 3px solid var(--mit-aqua); }
-.overview-actions .sketch-card:first-child { border-top-color: var(--mit-red); }
+.overview-actions .sketch-card { --card-spacing: 21px; padding-block: 21px; }
 .overview-actions .sketch-card [data-slot="card-content"] { flex: 1; display: flex; }
 .service-card { display: grid; gap: 16px; width: 100%; align-content: start; }
 .service-card h3 { font-size: 1.45rem; margin-bottom: 5px; }
