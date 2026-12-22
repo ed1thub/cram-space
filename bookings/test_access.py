@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.contrib.auth import SESSION_KEY, get_user_model
 from django.contrib.auth.models import Group
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils.timezone import now
 
@@ -74,6 +74,17 @@ class BookingAccessTests(TestCase):
         self.foreign.refresh_from_db()
         self.assertEqual(self.foreign.status, Booking.Status.RESERVED)
         self.assertIsNone(self.foreign.cancelled_at)
+
+    @override_settings(DEBUG=True)
+    def test_unavailable_booking_uses_private_application_error_page(self):
+        for booking_id in (self.foreign.pk, self.foreign.pk + 1000):
+            with self.subTest(booking_id=booking_id):
+                response = self.client.get(reverse("bookings:detail", args=[booking_id]))
+                self.assertContains(response, "Page unavailable", status_code=404)
+                self.assertTemplateUsed(response, "404.html")
+                self.assertNotContains(response, "Other booking room", status_code=404)
+                self.assertNotContains(response, "Using the URLconf", status_code=404)
+                self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_non_student_roles_cannot_open_or_cancel_a_booking(self):
         for user in (self.staff, self.mixed, self.roleless):
