@@ -30,7 +30,7 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 
 ## Sprint 2 and beyond · Verification and delivery
 
-PR #35 merged the completed UI and production settings into `d710131`. The [21 December integrated regression](VERIFICATION_STATUS.md#21-december-sprint-2-closeout-verification) passed the six requirements and 143 tests. The T-19 historical freeze and T-21 technical regression are recorded. T-26 individual evidence acknowledgement and the scheduled 4 January team review remain coordination tasks. The revised sprint plan places final ZIP extraction and assessed class demonstration rehearsal in Sprint 3.
+PR #35 merged the completed UI and production settings into `d710131`. The [21 December integrated regression](VERIFICATION_STATUS.md#21-december-sprint-2-closeout-verification) passed the six requirements and 143 tests. The T-19 historical freeze and T-21 technical regression are recorded. Nur reported team acknowledgement of the freeze on 22 December; individual evidence and the scheduled 4 January team review remain coordination tasks. The team lead clarified that sprint work covers development, technical documentation and evidence collection. The group composes the assessed report and presentation after the sprint work closes.
 
 The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms-design.md) extends FR-01, FR-02 and FR-05 with campus and party-size rules, and applies the same rules to FR-04 claims. FR-03 displays the original end and remaining time. FR-06 retains the established role checks. Use the library catalogue for new verification. The T-19 baseline remains a separate historical handoff.
 
@@ -39,11 +39,11 @@ The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms
 | T-20 | 8–9 | Gagan | FR-01 to FR-06 | Historical hosting option. The major assignment uses local Docker | Host and persistent storage if the team adds hosting to its backlog |
 | T-21 | 9–10 | All | FR-01 to FR-06 | Polish existing pages and run local regression checks | Existing pages and requirement checks for polish. Sprint 1 handoff and T-17 for integrated regression |
 | T-22 | 10 | All | FR-01 to FR-11 | Link screenshots to test results and requirements; close after integrated verification | T-19, T-21, T-32 |
-| T-23 | 11 | Nur | FR-01 to FR-11 | Coordinate group report and code delivery | T-21, T-22 (drafting can overlap) |
-| T-24 | 11 | All | FR-01 to FR-11 | Prepare slides and rehearse the verified final ZIP | T-21, T-22, T-25 |
+| T-23 | 11 | Nur | FR-01 to FR-11 | Consolidate technical requirements, design, implementation and reference evidence; compose assessed report after sprint closeout | T-21, T-22 |
+| T-24 | 11 | All | FR-01 to FR-11 | Prepare technical workflow checklist and rehearse verified ZIP; compose assessed slides after sprint closeout | T-21, T-22, T-25 |
 | T-25 | 11 | Daksh (archive), Gagan (independent review) | FR-01 to FR-11 | Extract and smoke-test the final ZIP (QR-04); record source revision and archive hash | T-21, T-22, T-32 |
 | T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | None |
-| T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-11 | Present and submit major assignment | T-23, T-24, T-25 |
+| T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-11 | Record sprint readiness, then present and submit major assignment after final assessment preparation | T-23, T-24, T-25 |
 
 ## Sprint 3 · Library circulation extension
 

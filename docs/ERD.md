@@ -214,10 +214,12 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 
 | Role | Path after sign-in | Actions and results |
 | --- | --- | --- |
-| Student | Student Dashboard → Room Search | Filter by campus, date and party size. Book a future slot or claim released time, then see the booking detail. The Student-only availability endpoint uses the same filters and eligibility rules. |
-| Student | Student Dashboard → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. |
-| Staff | Staff Dashboard → Staff Schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
-| Staff | Staff Schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows the staff actor, release time and reason. |
+| Student | Overview → Find rooms | Filter by campus, date, party size and optional hour. Book a future slot or claim released time, then see the assigned room. The Student-only availability endpoint uses the same filters and eligibility rules. |
+| Student | My workspace → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. An eligible student may opt in to a linked book pickup from the booking detail. |
+| Student | Find books → request; My workspace → My library | Request a title/campus, view own requests and loans, cancel uncollected pickups or renew eligible loans. View own closed request and return history. |
+| Staff | Room schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
+| Staff | Room schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows staff actor, release time, reason and affected linked pickups. |
+| Staff | Circulation → Books, Holds, Loans | Maintain book metadata and copy custody, confirm readiness, checkout and return, and review operational audit/expiry. |
 
 See the [verification status](VERIFICATION_STATUS.md) for observed results.
 
@@ -301,3 +303,21 @@ erDiagram
 ```
 
 Partial unique constraints allow one active hold per student/title/campus, one READY hold per copy and one unreturned loan per copy. The hold request UUID is unique per student; the checkout confirmation UUID is unique across loans. A copy registration token records the original batch input so a repeated submission cannot create additional physical copies. Choices, lifecycle timestamps, quantity and renewal bounds have database checks. Relationships are protected from deletion. The circulation services enforce matching title, campus, borrower, queue eligibility and physical custody across tables in the same SQLite writer transaction.
+
+### Circulation state transitions
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting: Eligible Student request
+    Waiting --> Ready: Staff assigns exact available copy in FIFO order
+    Waiting --> Cancelled: Owner cancels or linked room closes
+    Waiting --> Expired: Linked session deadline
+    Ready --> Fulfilled: Staff physically checks out copy
+    Ready --> Cancelled: Owner cancels or linked room closes
+    Ready --> Expired: Pickup deadline
+    Fulfilled --> [*]
+    Cancelled --> [*]
+    Expired --> [*]
+```
+
+Checkout creates a loan and changes the copy from HELD or AVAILABLE to ON_LOAN. A physical return records `returned_at` and restores availability for the normal queue; eligible renewal changes the loan's due date once. Cancellation or expiry of a READY hold releases its held copy. Room cancellation/no-show release closes uncollected linked holds in the booking transaction and preserves fulfilled holds, outstanding physical loans and independent requests.

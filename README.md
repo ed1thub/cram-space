@@ -4,7 +4,7 @@ Cram Space is a campus library study room booking application. Students find and
 
 The supplied room and book catalogues, inventory and demo accounts are fictional and support local demonstration and verification. A live campus deployment requires operator-verified room and book records, real user provisioning and deployment configuration.
 
-[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
+[Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [SRS](docs/SRS.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
 ## Quick start
 
