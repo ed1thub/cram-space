@@ -31,6 +31,7 @@ class AuthenticationTests(TestCase):
     def test_login_page_loads(self):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/static/timefinder/sketch/study-kit.webp")
 
     def test_student_dashboard_showcases_room_types(self):
         self.client.force_login(self.student)
@@ -42,7 +43,7 @@ class AuthenticationTests(TestCase):
             with self.subTest(room_type=room_type):
                 self.assertContains(response, f'data-room-type="{room_type}"', count=1)
                 self.assertContains(response, capacity)
-        self.assertContains(response, "/static/timefinder/sketch/study-desk.png")
+        self.assertContains(response, "/static/timefinder/sketch/study-planner.webp")
         self.assertContains(response, "all seven Pods are booked for the selected library and time.")
         self.assertContains(response, f'href="{reverse("rooms:search")}"')
         self.assertContains(response, f'href="{reverse("bookings:history")}"')

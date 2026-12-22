@@ -359,3 +359,11 @@ Section 5.4 of the revised Sprint 3 plan was reconciled against the implemented 
 - Container recreation preserved the staged clock and identical hashes for 40 rooms, 2,458 slots, five bookings, one room release, four titles, 18 copies, eight holds, two loans, 21 circulation events and one copy registration. SQLite integrity returned `ok`, with zero foreign-key violations.
 
 The approved room policy allows a student to make another eligible reservation with a fresh confirmation, including a different room in the same hour. The current circulation policy caps active loans across campuses and permits more than one copy of a title. Any tighter per-student booking or per-title borrowing limits require a team policy decision. Expiry processing is available during writes, through the Staff workspace and as a management command. Unattended production scheduling and independent team review of the final assessment source archive remain outside the locally completed development scope.
+
+## MIT colour and illustration refresh
+
+The sign-in and Student overview use new original, generated illustrations of study equipment and planner stationery. Both contain only objects. The old graphite illustration was replaced by two 1536 × 1024 transparent WebP assets with complete silhouettes and margins, jointly about 303 KB. Subtle entry and hover motion use CSS transforms and opacity, with touch-aware hover behaviour and reduced-motion support.
+
+The shared application palette uses Melbourne Institute of Technology's published [design tokens](https://www.mit.edu.au/themes/MITSubtheme/css/base/tokens.css), including red `#e31937`, aqua `#60c0c4`, deep aqua `#245b60`, and charcoal `#2f2f2f`. Chrome verified the exact colour tokens, image loading and containment, desktop hover motion, reduced motion, the single-line desktop overview description, and no horizontal overflow across 12 Student and Staff pages at 1679, 1440, 1024, 869, 768, 390 and 320 CSS pixels.
+
+The rebuilt Docker image passed the system and migration drift checks and all 212 regression tests.
