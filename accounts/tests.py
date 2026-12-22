@@ -43,7 +43,7 @@ class AuthenticationTests(TestCase):
             with self.subTest(room_type=room_type):
                 self.assertContains(response, f'data-room-type="{room_type}"', count=1)
                 self.assertContains(response, capacity)
-        self.assertContains(response, "/static/timefinder/sketch/study-planner-premium.webp")
+        self.assertContains(response, "/static/timefinder/sketch/study-planner-editorial.webp")
         self.assertContains(response, "all seven Pods are booked for the selected library and time.")
         self.assertContains(response, f'href="{reverse("rooms:search")}"')
         self.assertContains(response, f'href="{reverse("bookings:history")}"')

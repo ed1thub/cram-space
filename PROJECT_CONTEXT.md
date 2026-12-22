@@ -32,7 +32,7 @@ The subsequent visual refinement uses MIT's published red, aqua and charcoal des
 
 The site-wide colour pass gives the shared navigation a deep-aqua surface, primary page and form headings a full aqua background, and the application consistent branded tabs, table headers, controls and selected states. The object artwork and current application workflows are retained.
 
-The Staff circulation Books workspace now combines finding books, managing their physical copies and reviewing book-specific activity. Staff can register an initial quantity while adding a book, receive an automatic book reference, and add copies or edit details from the book record. The existing title/copy action routes and previous tab links remain compatible. The student dashboard uses a sharp, losslessly encoded 3D study-object illustration.
+The Staff circulation Books workspace now combines finding books, managing their physical copies and reviewing book-specific activity. Staff can register an initial quantity while adding a book, receive an automatic book reference, and add copies or edit details from the book record. The existing title/copy action routes and previous tab links remain compatible. Signed-in screens use neutral surfaces, MIT red primary actions and restrained deep aqua accents. The dashboard uses a sharp, lossless study-object illustration matching the sign-in artwork's outlined editorial style.
 
 ## Sprint 2 · 14 December 2026–3 January 2027
 

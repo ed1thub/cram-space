@@ -377,3 +377,9 @@ Django's system check and all 212 automated regression tests passed on the site-
 Staff circulation now offers a single Books tab to search for a book by title, author, ISBN, reference or copy code. Each record shows availability totals, per-library figures, physical copy management and book-specific activity history. Existing title/copy forms and legacy tab URLs remain functional. New book references can be generated automatically; optional identifiers and copy filters are collapsed by default. The Student dashboard illustration has been replaced with a lossless 1536 × 1024 transparent 3D study-object asset with full margins and retained responsive containment and motion.
 
 The rebuilt candidate passed Django checks and the 213-test regression suite. The staged FR-01–11 walkthrough again matched 29 browser/JSON comparisons. An isolated browser review exercised book search, optional references, initial and additional copies, registration replay, custom inventory codes, campus availability, copy status, book-specific activity, metadata editing and the student's catalogue at seven viewport sizes.
+
+## Signed-in palette and artwork refinement
+
+Student and Staff screens use a white sidebar, neutral page and card backgrounds, charcoal headings, MIT red primary actions and restrained deep aqua accents. The Student overview now uses a 1536 × 1024 transparent, lossless illustration in the same outlined editorial style as the sign-in artwork. The generated asset contains only study objects and retains full margins, responsive containment and reduced-motion support.
+
+Chrome passed the visual review of 20 pages at seven viewport widths from 320 to 1679 CSS pixels. Sign-in screenshot comparison at four viewport sizes confirmed identical mobile renders and only small cursor or focus-state differences on desktop. Django's system check, migration drift check and all 213 regression tests passed.
