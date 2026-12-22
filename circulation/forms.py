@@ -16,6 +16,7 @@ class CatalogueForm(forms.Form):
 
 class TitleForm(forms.ModelForm):
     field_order = ("title", "author", "subject", "isbn", "catalogue_code")
+    registration_token = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
 
     class Meta:
         model = BookTitle
@@ -27,13 +28,31 @@ class TitleForm(forms.ModelForm):
         self.fields["isbn"].help_text = "The ISBN-10 or ISBN-13 edition identifier, if known."
         if self.instance.pk:
             self.fields.pop("catalogue_code")
+            self.fields.pop("registration_token")
         else:
             self.fields["catalogue_code"].required = False
             self.fields["catalogue_code"].label = "Book reference (optional)"
             self.fields["catalogue_code"].help_text = "Leave blank to assign a unique book reference automatically."
 
-    def clean_catalogue_code(self):
-        return self.cleaned_data["catalogue_code"] or f"BOOK-{uuid4().hex[:16].upper()}"
+    def clean(self):
+        data = super().clean()
+        if not self.instance.pk and not data.get("catalogue_code") and data.get("registration_token"):
+            data["catalogue_code"] = f"BOOK-{data['registration_token'].hex.upper()}"
+        return data
+
+    def clean_isbn(self):
+        isbn = self.cleaned_data["isbn"]
+        if not isbn:
+            return isbn
+        digits = isbn.replace("-", "").replace(" ", "").upper()
+        if len(digits) == 10 and digits[:9].isascii() and digits[:9].isdigit() and digits[-1] in "0123456789X":
+            check = 10 if digits[-1] == "X" else int(digits[-1])
+            if (sum((10 - i) * int(digit) for i, digit in enumerate(digits[:9])) + check) % 11 == 0:
+                return digits
+        if len(digits) == 13 and digits.startswith(("978", "979")) and digits.isascii() and digits.isdigit():
+            if sum((1 if i % 2 == 0 else 3) * int(digit) for i, digit in enumerate(digits)) % 10 == 0:
+                return digits
+        raise forms.ValidationError("Enter a valid ISBN-10 or ISBN-13 checksum, or leave it blank.")
 
 
 class CopyForm(forms.ModelForm):

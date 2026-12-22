@@ -36,12 +36,14 @@ def catalogue(request):
         campus = form.cleaned_data["campus"]
         page = Paginator(search_titles(form.cleaned_data["q"], campus), 20).get_page(request.GET.get("page"))
     if page is not None:
+        at = clock.now()
         requested_titles = set(BookHold.objects.filter(
             student=request.user, campus=campus, status__in=services.ACTIVE_HOLDS,
-        ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=clock.now())).values_list("title_id", flat=True))
+        ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).values_list("title_id", flat=True))
         for book in page:
             book.has_active_request = book.pk in requested_titles
             book.request_token = uuid4()
+            book.waiting_count = sum(1 for _ in services.eligible_waiting(book.pk, campus, at))
     return render(request, "circulation/catalogue.html", {
         "form": form, "page": page, "campus": campus, "campus_name": CAMPUS_NAMES.get(campus),
         "query": request.GET.get("q", ""),
@@ -275,9 +277,12 @@ def inventory_form(request, kind, pk=None):
                     if batch_form is not None:
                         quantity = batch_form.cleaned_data.get("quantity") or 0
                         if quantity:
-                            services.register_copies(request.user, saved, **batch_form.cleaned_data)
+                            services.register_copies(request.user, saved, **batch_form.cleaned_data,
+                                                     registration_token=form.cleaned_data["registration_token"])
                     messages.success(request, ("Book details saved." if kind == "title" else "Physical copy saved.") + (f" Added {quantity} physical copies." if quantity else ""))
                     return redirect(staff_tab_url("books", request, title=saved.pk if kind == "title" else saved.title_id))
+        except CirculationError as error:
+            form.add_error(None, str(error))
         except IntegrityError:
             if pk or not model.objects.filter(**{code_field: form.cleaned_data.get(code_field)}).exists():
                 raise

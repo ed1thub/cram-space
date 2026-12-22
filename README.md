@@ -2,7 +2,7 @@
 
 Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in and see their remaining booking time. Staff manage schedules and release vacant rooms after the check-in window closes. Students also search a fictional book catalogue, request pickups and manage their loans, and Staff confirm physical checkout and return. Optional session-linked pickups coordinate uncollected books with room cancellation or no-show recovery. Developed for BN332 by G1_Mel.
 
-The supplied room catalogue and accounts support local development and verification. A live campus deployment requires an operator-verified room catalogue, real user provisioning and deployment configuration.
+The supplied room and book catalogues, inventory and demo accounts are fictional and support local demonstration and verification. A live campus deployment requires operator-verified room and book records, real user provisioning and deployment configuration.
 
 [Project status](PROJECT_CONTEXT.md) · [Contributing](CONTRIBUTING.md) · [Booking rules](docs/BOOKING_RULES.md) · [System design](docs/SYSTEM_DESIGN.md) · [Database design](docs/ERD.md)
 
@@ -37,7 +37,7 @@ The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-fr
 
 ## Library circulation
 
-Students use **Find books** to filter the fictional catalogue by title, author, subject and library, and **My library** to view current requests, active loans and their own request and return history. In Staff **Circulation**, choose **Books** to find and manage a book's information, physical copies, or activity history. Add a book with its initial copies or add more copies later. Book references can be assigned automatically, and batch registration is protected against repeat submission. Use the hold queue and active loans tabs to confirm pickups, checkout, return and eligible renewals; each can filter by library.
+Students use **Find books** to filter the fictional catalogue by title, author, subject and library, and **My library** to view current requests, active loans and their own request and return history. In Staff **Circulation**, choose **Books** to find and manage a book's information, physical copies, or activity history. Add a book with its initial copies or add more copies later. Automatically assigned book references are stable across repeated submissions; a repeated new-title submission is rejected, while repeat submissions of additional copy batches return the original registration. ISBN format and checksum are validated when entered. Use the hold queue and active loans tabs to confirm pickups, checkout, return and eligible renewals; each can filter by library.
 
 A loan lasts 14 calendar days in the lending campus timezone, with at most five active loans across both campuses and one 14-day renewal when no other eligible student is waiting. Ordinary ready pickups expire after 48 elapsed hours. From a confirmed eligible study booking, a Student may opt in to a same-campus pickup within 24 hours of the start. Uncollected linked pickups end by the original slot end or when the room reservation is cancelled or released after a confirmed no-show. Physical loans remain outstanding until staff record their return.
 
@@ -126,7 +126,7 @@ npm run typecheck --prefix frontend
 npm run build:reui --prefix frontend
 ```
 
-Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The original graphite study illustration and the OFL-licensed Caveat font are served locally from `static/timefinder/sketch/`.
+Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The generated sign-in and student overview illustrations and the OFL-licensed Caveat font are served locally from `static/timefinder/sketch/`.
 
 ### Verify Installation
 

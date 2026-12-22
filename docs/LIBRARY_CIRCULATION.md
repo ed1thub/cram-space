@@ -2,7 +2,7 @@
 
 ## Scope
 
-The original proposal defines FR-01 through FR-06. The two-campus room scenario implemented in Sprint 2 retains those requirements. The 21 December Sprint 3 design selected Option B, physical-book borrowing with optional study-session-linked pickup. The extension adds the following requirements while retaining the existing room routes and availability API.
+The original proposal describes six objectives for one campus and date/minimum-capacity search. The team-selected Sprint 2 two-campus, exact-party-size scenario extends that design while retaining those objectives, the one-active-reservation-per-room-and-slot constraint, and the availability API. The 21 December Sprint 3 design selected Option B, physical-book borrowing with optional study-session-linked pickup, as a further scope extension following the project lead's reported lecturer feedback. FR-07–11 are the team's new requirements.
 
 | Requirement | Acceptance |
 | --- | --- |
@@ -12,7 +12,7 @@ The original proposal defines FR-01 through FR-06. The two-campus room scenario 
 | FR-04 No-show recovery | Staff confirm vacancy and reason. Eligible student claims the remaining time with original end and release history preserved. |
 | FR-05 Staff room controls | Staff register/edit rooms, add hourly slots, block and reopen. Competing writes preserve eligibility. |
 | FR-06 Access | Exact role, ownership, sign-out, CSRF and JSON protections continue. |
-| FR-07 Catalogue | Filter title, author, subject and campus. Show per-campus counts. Staff maintain stable title/copy codes, metadata and unencumbered copy status. |
+| FR-07 Catalogue | Filter title, author, subject and campus. Show per-campus custody counts and eligible waiting requests. Staff maintain stable title/copy codes, metadata and unencumbered copy status. Form-level ISBN checks validate format and checksum; bibliographic accuracy requires operator verification. |
 | FR-08 Holds | Per-title/campus FIFO among eligible requests; staff confirm exact copy and readiness. Owner cancels, ordinary READY expires after 48 hours, retries are safe. |
 | FR-09 Loans | Staff confirm physical checkout/return. Calendar-day due dates, five active loans, one eligible renewal, overdue custody and confirmation replay. |
 | FR-10 Linked pickup | Explicit opt-in for own same-campus eligible room, at most 24 hours before start until end. Cancellation/no-show closes only uncollected associated requests. |
@@ -22,7 +22,7 @@ The original proposal defines FR-01 through FR-06. The two-campus room scenario 
 
 Loan length is 14 calendar days in the lending campus timezone. The active loan limit is five across both campuses. A single 14-day renewal extends the original due date before it arrives, provided no other eligible student is waiting for the title/campus. Ordinary ready pickup lasts 48 elapsed hours. Linked requests may begin 24 hours before the room starts and expire by its original end. An unchecked reservation at or after minute 15 cannot receive new linked requests or new ready allocations. An already READY pickup remains collectible until actual closure or pickup expiry.
 
-Fictional titles and copies use stable catalogue and inventory identifiers. A hold and a physical checkout are distinct transitions. Circulation records retain operational audit history. The development catalogue contains synthetic bibliography and holdings, and future production deployment would require a retention/anonymisation policy.
+Fictional titles and copies use stable catalogue and inventory identifiers. A hold and a physical checkout are distinct transitions. Circulation records retain operational audit history. The development catalogue contains synthetic bibliography and holdings, identified as demonstration data in the student catalogue. Its optional ISBN field is blank for the seeded titles. The student may view their own paginated closed-request and returned-loan history. A future production deployment would require a retention/anonymisation policy.
 
 ## Dependency order
 

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.urls import reverse
@@ -61,7 +62,8 @@ class InventoryTests(CirculationTestCase):
 
     def test_staff_add_edit_copy_and_title(self):
         response = self.client.post(self.url("staff-title-add"), {
-            "catalogue_code": "NEW", "title": "New book", "author": "Author", "subject": "Research"
+            "catalogue_code": "NEW", "title": "New book", "author": "Author", "subject": "Research",
+            "registration_token": uuid4(),
         })
         self.assertEqual(response.status_code, 302)
         title = BookTitle.objects.get(catalogue_code="NEW")

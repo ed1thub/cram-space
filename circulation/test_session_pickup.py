@@ -76,7 +76,14 @@ class SessionPickupTests(CirculationTestCase):
     def test_after_cutoff_reserved_link_fails_and_skips_waiting(self):
         waiting = self.link()
         ordinary = services.request_hold(self.other, self.title.pk, "M", request_token=uuid4())
+        self.client.force_login(self.student)
+        response = self.client.get(self.url("catalogue"), {"campus": "M"})
+        self.assertEqual(response.context["page"].object_list[0].waiting_count, 2)
         self.at = self.start + timedelta(minutes=15)
+        response = self.client.get(self.url("catalogue"), {"campus": "M"})
+        self.assertEqual(response.context["page"].object_list[0].waiting_count, 1)
+        waiting.refresh_from_db()
+        self.assertEqual(waiting.status, BookHold.Status.WAITING)
         title, _ = self.extra_title("CUTOFF")
         with self.assertRaises(services.CirculationError):
             self.link(title=title)

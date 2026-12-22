@@ -182,7 +182,9 @@ class StaffWorkspaceTests(CirculationTestCase):
         self.assertContains(legacy, "Selected title audit")
 
     def test_add_book_assigns_optional_reference_and_opens_correct_book(self):
-        response = self.client.post(self.url("staff-title-add"), {"title": "New catalogue book", "author": "Author", "subject": "Study"})
+        url = self.url("staff-title-add")
+        token = self.client.get(url).context["form"]["registration_token"].value()
+        response = self.client.post(url, {"title": "New catalogue book", "author": "Author", "subject": "Study", "registration_token": token})
         book = BookTitle.objects.get(title="New catalogue book")
         self.assertTrue(book.catalogue_code.startswith("BOOK-"))
         self.assertRedirects(response, self.workspace + f"?tab=books&title={book.pk}")
@@ -195,7 +197,7 @@ class StaffWorkspaceTests(CirculationTestCase):
     def test_title_and_bulk_copy_registration_preserve_individual_inventory(self):
         response = self.client.post(self.url("staff-title-add"), {
             "catalogue_code": "BATCH", "title": "New title", "author": "Author", "subject": "Study",
-            "quantity": 3, "campus": "M", "location": "Shelf B",
+            "quantity": 3, "campus": "M", "location": "Shelf B", "registration_token": uuid4(),
         })
         self.assertEqual(response.status_code, 302)
         title = BookTitle.objects.get(catalogue_code="BATCH")
@@ -214,10 +216,34 @@ class StaffWorkspaceTests(CirculationTestCase):
         self.assertEqual(title.copies.count(), 5)
         response = self.client.post(self.url("staff-title-add"), {
             "catalogue_code": "INVALID", "title": "Invalid", "author": "Author", "subject": "Study",
-            "quantity": 2, "campus": "M", "location": "",
+            "quantity": 2, "campus": "M", "location": "", "registration_token": uuid4(),
         })
         self.assertEqual(response.status_code, 400)
         self.assertFalse(BookTitle.objects.filter(catalogue_code="INVALID").exists())
+
+    def test_initial_book_and_copy_batch_submission_cannot_duplicate_inventory(self):
+        url = self.url("staff-title-add")
+        token = self.client.get(url).context["form"]["registration_token"].value()
+        data = {"title": "Replay book", "author": "Author", "subject": "Study", "registration_token": token,
+                "quantity": 2, "campus": "M", "location": "Shelf"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.client.post(url, data).status_code, 400)
+        self.assertEqual(BookTitle.objects.filter(title="Replay book").count(), 1)
+        book = BookTitle.objects.get(title="Replay book")
+        self.assertEqual(book.copies.count(), 2)
+        self.assertEqual(CirculationEvent.objects.filter(copy__title=book).count(), 2)
+
+    def test_isbn_checksums_and_optional_value(self):
+        url = self.url("staff-title-edit", self.title.pk)
+        data = {"title": self.title.title, "author": self.title.author, "subject": self.title.subject}
+        for value, expected in (("0-306-40615-2", "0306406152"), ("978-0-306-40615-7", "9780306406157"), ("", "")):
+            self.assertEqual(self.client.post(url, {**data, "isbn": value}).status_code, 302)
+            self.title.refresh_from_db()
+            self.assertEqual(self.title.isbn, expected)
+        for value in ("invented", "9780306406158", "0306406153"):
+            self.assertEqual(self.client.post(url, {**data, "isbn": value}).status_code, 400)
+            self.title.refresh_from_db()
+            self.assertEqual(self.title.isbn, "")
 
     def test_batch_retry_reuses_original_registration_and_rejects_changed_payload(self):
         url = self.url("staff-title-copies-add", self.title.pk)
