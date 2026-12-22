@@ -28,7 +28,9 @@ flowchart LR
 - `rooms` handles campus, date, party-size and optional start-time search, the read-only grouped Student availability endpoint, and staff room and slot management. The browser and JSON use the same eligibility rules and return room-type counts without physical room identifiers. Staff retain individual room logs and review overdue reservations.
 - `bookings` handles confirmation, server-side room assignment, ownership, cancellation, check-in, staff vacancy-confirmed release and remaining-time claims. The allocation transaction rechecks availability and the count of booked Pods for the exact campus and hour. SQLite enforces one active booking per slot. A release and its audit record are written in one transaction.
 - `circulation` manages the physical-book catalogue, per-campus inventory, fair hold queue, loans and audit. It uses the shared exact-role gates and campus timezone policy. Inventory, readiness, checkout, return, renewal and expiry recheck state inside SQLite IMMEDIATE transactions. A successful room cancellation or no-show release closes only active session-linked holds in the caller transaction.
-- The [ERD](ERD.md) shows the stored information, relationships and booking transitions. The [booking rules](BOOKING_RULES.md) and [verification record](VERIFICATION_STATUS.md) map the behavior to acceptance checks.
+- The [SRS](SRS.md) defines the informational, functional and quality requirements. The [ERD](ERD.md) shows stored information, relationships and state transitions. The [booking rules](BOOKING_RULES.md) and [verification record](VERIFICATION_STATUS.md) map behavior to acceptance checks.
+
+The deployed browser interface uses Django templates, HTML, CSS and JavaScript. The frontend directory holds the React/TypeScript components and CSS generation sources used at build time. The generated template partials and static assets are committed, enabling the normal Docker application to run without a separate frontend server. The JSON availability endpoint is read-only and uses the same server-side room eligibility logic as the browser interface.
 
 ## User navigation
 
@@ -37,13 +39,17 @@ flowchart TD
     Login[Sign in] --> Role{Application role}
     Role -->|Student| Student[Student Dashboard]
     Role -->|Staff| Staff[Staff Dashboard]
-    Student --> Search[Find a study room]
-    Student --> History[My bookings]
+    Student --> Search[Find rooms]
+    Student --> Workspace[My workspace]
+    Workspace --> History[My bookings tab]
+    Workspace --> Library[My library tab]
+    Student --> Catalogue[Find books]
     Search -->|Choose time and type| Confirm[Confirm booking or claim]
     Confirm -->|Assign eligible room| Detail[Booking details and assigned room]
     History --> Detail
     Detail -->|Cancel or check in when eligible| Detail
-    Staff --> Schedule[Staff Schedule]
+    Staff --> Schedule[Room schedule]
+    Staff --> Circulation[Circulation]
     Schedule -->|Add or edit room or add slot| Form[Room or slot form]
     Form -->|Save| Schedule
     Schedule -->|Block or reopen future slot| Schedule
@@ -61,18 +67,23 @@ Staff release and another student's claim operate on the same slot. The system p
 
 ```mermaid
 flowchart TD
-    Student[Student dashboard] --> Catalogue[Find books]
-    Student --> Library[My library]
+    Student[Student overview] --> Catalogue[Find books]
+    Student --> Workspace[My workspace]
+    Workspace --> Library[My library tab]
+    Workspace --> Bookings[My bookings tab]
+    Bookings --> Room[Owned eligible booking detail]
     Catalogue --> Request[Request book]
-    Room[Owned eligible booking detail] --> Link[Opt in to linked pickup]
+    Room --> Link[Opt in to linked pickup]
     Request --> Library
     Link --> Library
     Library --> Cancel[Cancel uncollected request]
     Library --> Renew[Renew eligible loan]
-    Staff[Staff dashboard] --> Circulation[Staff circulation]
-    Circulation --> Inventory[Title and copy inventory]
-    Circulation --> Queue[Hold queue and readiness]
-    Circulation --> Loan[Checkout and return]
+    Library --> History[Own closed requests and returned loans]
+    Staff[Staff dashboard] --> Circulation[Circulation]
+    Circulation --> Inventory[Books tab]
+    Inventory --> Details[Book details, copy controls and activity history]
+    Circulation --> Queue[Holds tab and readiness]
+    Circulation --> Loan[Loans tab, checkout and return]
     Circulation --> Audit[Operational audit and expiry]
     Queue --> Loan
 ```

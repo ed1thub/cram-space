@@ -2,6 +2,10 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## Sprint 3 technical documentation and evidence handoff
+
+The merged implementation `a59598f` has the same source tree as supervisor-audited `e88db4e`. The fresh merged-source Docker verification recorded all 218 automated tests passing, successful first and repeat seeds, and the identical-source browser rehearsal covered FR-01–11 and 29 HTML/JSON comparisons. A further fresh isolated browser replay on the merged image passed all eleven workflows and 30 HTML/JSON comparisons, capturing the final interface at 390/1440 px. The local Django debug 404 page displayed horizontal overflow at 390 px; access denial correctly returned HTTP 404. The [integrated SRS](docs/SRS.md) consolidates informational, functional and quality requirements. [System design](docs/SYSTEM_DESIGN.md) and [ERD](docs/ERD.md) reflect the final workspace navigation, copy registration and circulation state transitions. Six overlapping reserve/block probes passed with consistent SQLite state, and a read-only query of the final supervisor-audit database confirmed the real schema and retained workflow records, including zero foreign-key violations. The private evidence accompanies the T-22 acceptance matrix. These documentation updates prepare the sprint handoff. Independent assessed ZIP verification and actual team review remain outstanding activities.
+
 ## Sprint 3 · Library circulation development
 
 Development starts from merged Sprint 2 revision `5bb9467`. The selected scope adds FR-07–11 and protects FR-01–06. See [circulation requirements](docs/LIBRARY_CIRCULATION.md).
