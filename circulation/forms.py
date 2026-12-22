@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django import forms
 
 from .models import BookCopy, BookTitle, CAMPUS_CHOICES
@@ -19,6 +21,8 @@ class TitleForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["isbn"].label = "ISBN (optional)"
+        self.fields["isbn"].help_text = "The ISBN-10 or ISBN-13 edition identifier, if known."
         if self.instance.pk:
             self.fields.pop("catalogue_code")
 
@@ -78,12 +82,16 @@ class CopyBatchForm(forms.Form):
     )
     campus = forms.ChoiceField(label="Library", choices=(("", "Choose a library"), *CAMPUS_CHOICES), required=False)
     location = forms.CharField(label="Shelf location", max_length=150, required=False)
+    registration_token = forms.UUIDField(widget=forms.HiddenInput)
 
     def __init__(self, *args, optional=False, **kwargs):
         super().__init__(*args, **kwargs)
         if not optional:
             self.fields["quantity"].required = True
             self.fields["quantity"].initial = 1
+            self.fields["registration_token"].initial = uuid4
+        else:
+            self.fields.pop("registration_token")
         self.optional = optional
 
     def clean(self):

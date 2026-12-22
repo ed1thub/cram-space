@@ -37,7 +37,7 @@ The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-fr
 
 ## Library circulation
 
-Students use **Find books** to filter the fictional catalogue by title, author, subject and library, and **My library** to view their requests and active loans. Staff use **Circulation** to manage titles and physical copies, confirm the first eligible request is ready, verify the borrower and inventory code at checkout, confirm return, renew eligible loans and review the audit.
+Students use **Find books** to filter the fictional catalogue by title, author, subject and library, and **My library** to view current requests, active loans and their own request and return history. Staff use **Circulation** to manage titles and physical copies, filter the queue and loans by library, confirm the first eligible request is ready, verify the borrower and inventory code at checkout, confirm return, renew eligible loans and review the audit. Batch copy registration is protected against repeat submission.
 
 A loan lasts 14 calendar days in the lending campus timezone, with at most five active loans across both campuses and one 14-day renewal when no other eligible student is waiting. Ordinary ready pickups expire after 48 elapsed hours. From a confirmed eligible study booking, a Student may opt in to a same-campus pickup within 24 hours of the start. Uncollected linked pickups end by the original slot end or when the room reservation is cancelled or released after a confirmed no-show. Physical loans remain outstanding until staff record their return.
 

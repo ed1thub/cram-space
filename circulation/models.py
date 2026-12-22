@@ -50,6 +50,21 @@ class BookCopy(models.Model):
         return self.code
 
 
+class CopyRegistration(models.Model):
+    token = models.UUIDField(primary_key=True, editable=False)
+    title = models.ForeignKey(BookTitle, on_delete=models.PROTECT)
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    campus = models.CharField(max_length=1, choices=CAMPUS_CHOICES)
+    location = models.CharField(max_length=150)
+    quantity = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(campus__in=CAMPUS_NAMES), name="registration_valid_campus"),
+            models.CheckConstraint(condition=Q(quantity__range=(1, 1000)), name="registration_valid_quantity"),
+        ]
+
+
 class BookHold(models.Model):
     class Status(models.TextChoices):
         WAITING = "waiting", "Waiting"

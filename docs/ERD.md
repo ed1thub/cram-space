@@ -230,6 +230,8 @@ erDiagram
     USER |o--o{ CIRCULATION_EVENT : acts
     BOOKING |o--o{ BOOK_HOLD : optional_link
     BOOK_TITLE ||--o{ BOOK_COPY : inventory
+    BOOK_TITLE ||--o{ COPY_REGISTRATION : registers
+    USER ||--o{ COPY_REGISTRATION : submits
     BOOK_TITLE ||--o{ BOOK_HOLD : requested
     BOOK_COPY |o--o{ BOOK_HOLD : allocated
     BOOK_COPY ||--o{ BOOK_LOAN : lent
@@ -252,6 +254,14 @@ erDiagram
         string campus
         string location
         string status
+    }
+    COPY_REGISTRATION {
+        uuid token PK
+        int title_id FK
+        int staff_id FK
+        string campus
+        string location
+        int quantity
     }
     BOOK_HOLD {
         int id PK
@@ -290,4 +300,4 @@ erDiagram
     }
 ```
 
-Partial unique constraints allow one active hold per student/title/campus, one READY hold per copy and one unreturned loan per copy. The hold request UUID is unique per student; the checkout confirmation UUID is unique across loans. Choices, lifecycle timestamps and renewal bounds have database checks. Relationships are protected from deletion. The circulation services enforce matching title, campus, borrower, queue eligibility and physical custody across tables in the same SQLite writer transaction.
+Partial unique constraints allow one active hold per student/title/campus, one READY hold per copy and one unreturned loan per copy. The hold request UUID is unique per student; the checkout confirmation UUID is unique across loans. A copy registration token records the original batch input so a repeated submission cannot create additional physical copies. Choices, lifecycle timestamps, quantity and renewal bounds have database checks. Relationships are protected from deletion. The circulation services enforce matching title, campus, borrower, queue eligibility and physical custody across tables in the same SQLite writer transaction.

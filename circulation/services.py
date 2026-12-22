@@ -11,7 +11,7 @@ from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
 from . import clock, policy
-from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
+from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent, CopyRegistration
 
 
 class CirculationError(ValueError):
@@ -50,6 +50,14 @@ def eligible_waiting(title_id, campus, at):
         ):
             continue
         yield hold
+
+
+def renewal_block_reason(loan, at):
+    if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
+        return "Only a current, not-yet-due loan can be renewed once."
+    if any(hold.student_id != loan.student_id for hold in eligible_waiting(loan.copy.title_id, loan.copy.campus, at)):
+        return "Another student is waiting for this title at the lending library."
+    return ""
 
 
 def session_matches(booking, student_id, campus):
@@ -263,10 +271,9 @@ def renew_loan(actor, loan_id, *, at):
     if role == STUDENT:
         loans = loans.filter(student=actor)
     loan = loans.get(pk=loan_id)
-    if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
-        raise CirculationError("Only a current, not-yet-due loan can be renewed once.")
-    if any(hold.student_id != loan.student_id for hold in eligible_waiting(loan.copy.title_id, loan.copy.campus, at)):
-        raise CirculationError("Another student is waiting for this title at the lending library.")
+    reason = renewal_block_reason(loan, at)
+    if reason:
+        raise CirculationError(reason)
     loan.due_at = policy.renewal_due_at(loan.due_at, loan.copy.campus)
     loan.renewal_count += 1
     loan.save(update_fields=["due_at", "renewal_count"])
@@ -302,10 +309,19 @@ def close_session_holds(booking_id, *, actor, at, reason):
 
 
 @transaction.atomic
-def register_copies(staff, title, campus, location, quantity):
+def register_copies(staff, title, campus, location, quantity, registration_token=None):
     require_role(staff, STAFF)
     if campus not in CAMPUS_NAMES or not location.strip() or not 1 <= quantity <= 1000:
         raise CirculationError("Choose a library, shelf location and a positive copy quantity.")
+    if registration_token is not None:
+        registration, created = CopyRegistration.objects.get_or_create(
+            token=token_value(registration_token), defaults={"title": title, "staff": staff,
+                "campus": campus, "location": location, "quantity": quantity},
+        )
+        if not created:
+            if (registration.title_id, registration.staff_id, registration.campus, registration.location, registration.quantity) != (title.pk, staff.pk, campus, location, quantity):
+                raise CirculationError("This copy registration was already submitted with different details.")
+            return registration.quantity
     at = clock.now()
     prefix = f"{campus}-T{title.pk}-"
     existing = set(BookCopy.objects.filter(code__startswith=prefix).values_list("code", flat=True))
@@ -322,4 +338,4 @@ def register_copies(staff, title, campus, location, quantity):
                          reason="Physical copy registered as available.")
         for copy in copies
     ])
-    return copies
+    return quantity

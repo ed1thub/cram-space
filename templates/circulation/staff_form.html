@@ -18,6 +18,7 @@
             {% endif %}
             {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% elif request.POST.q %}<input type="hidden" name="q" value="{{ request.POST.q }}">{% endif %}
             {% if request.GET.page %}<input type="hidden" name="page" value="{{ request.GET.page }}">{% elif request.POST.page %}<input type="hidden" name="page" value="{{ request.POST.page }}">{% endif %}
+            {% if return_campus %}<input type="hidden" name="campus" value="{{ return_campus }}">{% endif %}
             <div class="form-actions">
                 <button class="btn" type="submit">{{ submit }}</button>
                 <a class="btn secondary" href="{% if back_url %}{{ back_url }}{% else %}{% url back_name %}{% endif %}">Cancel</a>

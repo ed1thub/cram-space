@@ -298,10 +298,11 @@ h1 { letter-spacing: -.04em; font-weight: 680; }
 
 
 .staff-circulation-filter { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.staff-circulation-filter.has-campus { grid-template-columns: minmax(0, 1fr) minmax(155px, 220px) auto; }
 .staff-section-nav a { font-size: 14px; padding: 8px 12px; min-height: 40px; }
 #holds, #loans, #titles, #copies, #audit-heading { scroll-margin-top: 16px; }
 @media (max-width: 540px) {
-  .staff-circulation-filter { grid-template-columns: 1fr; }
+  .staff-circulation-filter, .staff-circulation-filter.has-campus { grid-template-columns: 1fr; }
 }
 
 /* Search suggestions and focused staff circulation panels. */

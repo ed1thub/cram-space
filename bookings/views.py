@@ -32,6 +32,11 @@ def prepare_booking(booking, current_time):
     booking.can_check_in = (
         reserved and library_booking and booking.slot.starts_at <= current_time < deadline
     )
+    booking.next_status_refresh_at = None
+    if reserved and library_booking:
+        booking.next_status_refresh_at = next((instant for instant in (
+            booking.slot.starts_at, deadline, booking.slot.ends_at,
+        ) if instant > current_time), None)
     booking.presentation_state = booking.status
     booking.presentation_label = booking.get_status_display()
     if reserved and library_booking and current_time >= deadline:

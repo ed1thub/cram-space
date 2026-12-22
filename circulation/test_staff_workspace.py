@@ -40,6 +40,49 @@ class StudentSearchTests(CirculationTestCase):
         self.client.force_login(self.student)
         self.assertContains(self.client.get(self.url("catalogue"), {"campus": "M"}), "Join waitlist")
 
+    def test_expired_request_allows_a_new_request_without_collecting_stale_copy(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        ready = services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        self.client.force_login(self.student)
+        with patch("circulation.clock.now", return_value=ready.expires_at):
+            activity = self.client.get(self.url("my-library"))
+            self.assertContains(activity, "Request again")
+            self.assertNotContains(activity, f"Collect copy {self.copy.code}")
+            catalogue = self.client.get(self.url("catalogue"), {"campus": "M"})
+            self.assertContains(catalogue, self.url("request-hold", self.title.pk))
+            self.assertNotContains(catalogue, "Request already placed")
+            response = self.client.post(self.url("request-hold", self.title.pk), {"campus": "M", "request_token": uuid4()})
+            self.assertEqual(response.status_code, 302)
+        hold.refresh_from_db()
+        self.assertEqual(hold.status, BookHold.Status.EXPIRED)
+
+    def test_student_history_includes_only_owned_returned_books_and_closed_requests(self):
+        mine = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.mark_hold_ready(self.staff, mine.pk, self.copy.pk)
+        own_loan = services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=mine.pk)
+        services.return_loan(self.staff, own_loan.pk)
+        other = services.request_hold(self.other, self.title.pk, "S", request_token=uuid4())
+        services.mark_hold_ready(self.staff, other.pk, self.sydney.pk)
+        other_loan = services.checkout(self.staff, self.other.pk, self.sydney.pk, confirmation_token=uuid4(), hold_id=other.pk)
+        services.return_loan(self.staff, other_loan.pk)
+        self.client.force_login(self.student)
+        response = self.client.get(self.url("my-library"), {"view": "history"})
+        self.assertEqual(list(response.context["past_loans"]), [own_loan])
+        self.assertEqual(list(response.context["past_holds"]), [BookHold.objects.get(pk=mine.pk)])
+        self.assertContains(response, self.copy.code)
+        self.assertNotContains(response, self.sydney.code)
+
+    def test_waiting_student_blocks_renewal_control_for_both_roles(self):
+        loan = services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4())
+        hold = services.request_hold(self.other, self.title.pk, "M", request_token=uuid4())
+        for user, url in ((self.student, self.url("my-library")), (self.staff, self.url("staff-workspace") + "?tab=loans")):
+            self.client.force_login(user)
+            blocked = self.client.get(url)
+            self.assertNotContains(blocked, self.url("renew-loan", loan.pk))
+            self.assertContains(blocked, "Another student is waiting")
+        services.cancel_hold(self.other, hold.pk)
+        self.assertContains(self.client.get(self.url("staff-workspace"), {"tab": "loans"}), self.url("renew-loan", loan.pk))
+
 
 class StaffWorkspaceTests(CirculationTestCase):
     def setUp(self):
@@ -108,14 +151,14 @@ class StaffWorkspaceTests(CirculationTestCase):
         title = BookTitle.objects.get(catalogue_code="BATCH")
         self.assertEqual(title.copies.filter(campus="M", status=BookCopy.Status.AVAILABLE).count(), 3)
         response = self.client.post(self.url("staff-title-copies-add", title.pk), {
-            "quantity": 2, "campus": "S", "location": "Shelf C",
+            "quantity": 2, "campus": "S", "location": "Shelf C", "registration_token": uuid4(),
         })
         self.assertEqual(response.status_code, 302)
         self.assertEqual(title.copies.count(), 5)
         self.assertEqual(title.copies.values("code").distinct().count(), 5)
         self.assertEqual(CirculationEvent.objects.filter(copy__title=title).count(), 5)
         response = self.client.post(self.url("staff-title-copies-add", title.pk), {
-            "quantity": -1, "campus": "M", "location": "Shelf",
+            "quantity": -1, "campus": "M", "location": "Shelf", "registration_token": uuid4(),
         })
         self.assertEqual(response.status_code, 400)
         self.assertEqual(title.copies.count(), 5)
@@ -125,6 +168,33 @@ class StaffWorkspaceTests(CirculationTestCase):
         })
         self.assertEqual(response.status_code, 400)
         self.assertFalse(BookTitle.objects.filter(catalogue_code="INVALID").exists())
+
+    def test_batch_retry_reuses_original_registration_and_rejects_changed_payload(self):
+        url = self.url("staff-title-copies-add", self.title.pk)
+        token = self.client.get(url).context["form"]["registration_token"].value()
+        data = {"quantity": 3, "campus": "M", "location": "Shelf B", "registration_token": token}
+        for _ in range(2):
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(self.title.copies.count(), 5)
+        self.assertEqual(CirculationEvent.objects.filter(copy__title=self.title).count(), 3)
+        self.assertEqual(self.client.post(url, {**data, "quantity": 4}).status_code, 409)
+        self.assertEqual(self.title.copies.count(), 5)
+
+    def test_single_copy_registration_is_audited(self):
+        response = self.client.post(self.url("staff-copy-add"), {"code": "M-new", "title": self.title.pk, "campus": "M", "location": "Shelf"})
+        self.assertEqual(response.status_code, 302)
+        copy = BookCopy.objects.get(code="M-new")
+        self.assertTrue(copy.events.filter(kind=CirculationEvent.Kind.COPY_STATUS, actor=self.staff).exists())
+
+    def test_staff_can_filter_holds_and_loans_by_library(self):
+        hold_m = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        hold_s = services.request_hold(self.other, self.title.pk, "S", request_token=uuid4())
+        self.assertEqual(list(self.client.get(self.workspace, {"tab": "holds", "campus": "M"}).context["page"]), [hold_m])
+        for hold, copy in ((hold_m, self.copy), (hold_s, self.sydney)):
+            services.mark_hold_ready(self.staff, hold.pk, copy.pk)
+            services.checkout(self.staff, hold.student_id, copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+        loans = self.client.get(self.workspace, {"tab": "loans", "campus": "S"}).context["page"]
+        self.assertEqual([loan.copy_id for loan in loans], [self.sydney.pk])
 
     def test_batch_role_and_csrf_protection(self):
         url = self.url("staff-title-copies-add", self.title.pk)
