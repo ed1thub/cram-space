@@ -30,6 +30,8 @@ The final Student and Staff review added private library history, expiry recover
 
 The subsequent visual refinement uses MIT's published red, aqua and charcoal design tokens across Student and Staff screens, and two original object-only study illustrations on sign-in and the Student overview. The assets have transparent margins, responsive containment, lightweight WebP encoding and motion that respects reduced-motion preferences. See the [colour refresh verification](docs/VERIFICATION_STATUS.md#mit-colour-and-illustration-refresh).
 
+The site-wide colour pass gives the shared navigation a deep-aqua surface, primary page and form headings a full aqua background, and the application consistent branded tabs, table headers, controls and selected states. The object artwork and current application workflows are retained.
+
 ## Sprint 2 · 14 December 2026–3 January 2027
 
 The revised sprint plan uses merged revision `ad8d804` for the local Docker handoff and schedules the sprint review for 4 January 2027. On 21 December, Nur reviewed Gagan's independent Windows walkthrough evidence, including 22 screenshots and two passing runs of 106 tests. Nur approved the historical freeze of `ad8d804` as team lead with the [documented evidence limitations](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze). Team acknowledgement can be recorded at the sprint review. The team develops the shared project from the proposal and team backlog. Sprint 2 verifies the Student availability API and the six browser workflows. Weeks 7–8 JSON lab evidence belongs to individual coursework.

@@ -367,3 +367,7 @@ The sign-in and Student overview use new original, generated illustrations of st
 The shared application palette uses Melbourne Institute of Technology's published [design tokens](https://www.mit.edu.au/themes/MITSubtheme/css/base/tokens.css), including red `#e31937`, aqua `#60c0c4`, deep aqua `#245b60`, and charcoal `#2f2f2f`. Chrome verified the exact colour tokens, image loading and containment, desktop hover motion, reduced motion, the single-line desktop overview description, and no horizontal overflow across 12 Student and Staff pages at 1679, 1440, 1024, 869, 768, 390 and 320 CSS pixels.
 
 The rebuilt Docker image passed the system and migration drift checks and all 212 regression tests.
+
+The site-wide colour refinement extends the saturated MIT palette to the navigation, student and staff page headings, active tabs, catalogue and staff search controls, schedule tables, booking summaries and inventory forms. Chrome verified 20 student and staff pages at the same seven viewport widths, including room booking confirmation, checkout, title and copy registration and room and slot forms. The exact shared sidebar and heading colours, active tab state, image containment and responsive layout were checked on the rendered pages.
+
+Django's system check and all 212 automated regression tests passed on the site-wide theme build.
