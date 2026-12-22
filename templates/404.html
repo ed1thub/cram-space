@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Page unavailable{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <h1>Page unavailable</h1>
+        <p>This record or page is unavailable.</p>
+        <a class="btn" href="{% url 'home' %}">Return to dashboard</a>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}

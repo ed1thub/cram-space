@@ -1,4 +1,4 @@
-from django.test import Client
+from django.test import Client, override_settings
 
 from .test_catalogue import CirculationTestCase
 
@@ -22,6 +22,7 @@ class AccessTests(CirculationTestCase):
         self.assertEqual(client.post(url, {"status": "unavailable"}).status_code, 403)
 
 
+    @override_settings(DEBUG=True)
     def test_borrower_and_staff_workflow_access(self):
         from uuid import uuid4
         from . import services
@@ -29,14 +30,18 @@ class AccessTests(CirculationTestCase):
         hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
         self.client.force_login(self.other)
         self.assertNotContains(self.client.get(self.url("my-library")), self.title.title)
-        self.assertEqual(self.client.post(self.url("cancel-hold", hold.pk)).status_code, 404)
+        denied_hold = self.client.post(self.url("cancel-hold", hold.pk))
+        self.assertContains(denied_hold, "Page unavailable", status_code=404)
+        self.assertTemplateUsed(denied_hold, "404.html")
         self.assertEqual(self.client.get(self.url("staff-ready", hold.pk)).status_code, 403)
         self.assertEqual(self.client.get(self.url("staff-checkout")).status_code, 403)
         self.client.force_login(self.staff)
         services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
         loan = services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
         self.client.force_login(self.other)
-        self.assertEqual(self.client.post(self.url("renew-loan", loan.pk)).status_code, 404)
+        denied_loan = self.client.post(self.url("renew-loan", loan.pk))
+        self.assertContains(denied_loan, "Page unavailable", status_code=404)
+        self.assertTemplateUsed(denied_loan, "404.html")
         self.assertEqual(self.client.post(self.url("staff-return", loan.pk)).status_code, 403)
         self.client.force_login(self.student)
         self.assertContains(self.client.get(self.url("my-library")), self.title.title)
