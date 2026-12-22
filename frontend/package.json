@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:reui": "tsx src/render-components.tsx && tailwindcss -i src/reui.css -o ../static/timefinder/reui.css --minify",
+    "build:reui": "tsx src/render-components.tsx && tsx src/render-shadcn.tsx && tailwindcss -i src/reui.css -o ../static/timefinder/reui.css --minify",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

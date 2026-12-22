@@ -3,7 +3,7 @@
 {% block title %}{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <h1>{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}</h1>
         <p>Confirm the room type and time for your group.</p>
@@ -36,6 +36,6 @@
             </div>
         </form>
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}

@@ -1,6 +1,6 @@
 # Cram Space
 
-Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in and see their remaining booking time. Staff manage schedules and release vacant rooms after the check-in window closes. Developed for BN332 by G1_Mel.
+Cram Space is a campus library study room booking application. Students find and reserve hourly study rooms across the Melbourne and Sydney library catalogues, check in and see their remaining booking time. Staff manage schedules and release vacant rooms after the check-in window closes. Students also search a fictional book catalogue, request pickups and manage their loans, and Staff confirm physical checkout and return. Optional session-linked pickups coordinate uncollected books with room cancellation or no-show recovery. Developed for BN332 by G1_Mel.
 
 The supplied room catalogue and accounts support local development and verification. A live campus deployment requires an operator-verified room catalogue, real user provisioning and deployment configuration.
 
@@ -20,6 +20,7 @@ The service applies migrations on startup. Once [http://127.0.0.1:8000/](http://
 
 ```sh
 docker compose exec web python manage.py seed_rooms
+docker compose exec web python manage.py seed_books
 docker compose exec web python manage.py seed_accounts
 ```
 
@@ -32,7 +33,21 @@ docker compose down
 
 The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
 
-The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Confirm two Pod reservations at 10:00 am with parties of one, note their assigned room numbers, then advance through `check-in`, `release` and `claim` with the same clock command.
+The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts`, `exec web python manage.py seed_books` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Confirm two Pod reservations at 10:00 am with parties of one, note their assigned room numbers, then advance through `check-in`, `release` and `claim` with the same clock command.
+
+## Library circulation
+
+Students use **Find books** to filter the fictional catalogue by title, author, subject and library, and **My library** to view current requests, active loans and their own request and return history. In Staff **Circulation**, choose **Books** to find and manage a book's information, physical copies, or activity history. Add a book with its initial copies or add more copies later. Book references can be assigned automatically, and batch registration is protected against repeat submission. Use the hold queue and active loans tabs to confirm pickups, checkout, return and eligible renewals; each can filter by library.
+
+A loan lasts 14 calendar days in the lending campus timezone, with at most five active loans across both campuses and one 14-day renewal when no other eligible student is waiting. Ordinary ready pickups expire after 48 elapsed hours. From a confirmed eligible study booking, a Student may opt in to a same-campus pickup within 24 hours of the start. Uncollected linked pickups end by the original slot end or when the room reservation is cancelled or released after a confirmed no-show. Physical loans remain outstanding until staff record their return.
+
+The fictional bibliography and 16 copies are loaded with `seed_books`; repeat runs preserve existing metadata and status. Expiry is reconciled during circulation writes or through the Staff workspace. For explicit processing in Docker, run:
+
+```sh
+docker compose exec web python manage.py expire_book_holds
+```
+
+For the staged walkthrough, use the dedicated T-19 Compose project and clock commands above. Link one Student's pickup before the room starts, confirm it ready, and release the unchecked room at 10:15. The ready copy becomes eligible for the normal queue. See [the circulation acceptance checks](docs/LIBRARY_CIRCULATION.md).
 
 ## Production settings
 
@@ -103,7 +118,7 @@ The project dependencies are pinned in requirements.txt.
 
 ### Rebuild the frontend components
 
-Time Finder uses free ReUI Frame, Badge and Alert markup generated at build time. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
+The sketch workspace uses shadcn/ui base-nova Card, Button, Separator and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking and library records with two linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
 
 ```sh
 npm ci --prefix frontend
@@ -111,7 +126,7 @@ npm run typecheck --prefix frontend
 npm run build:reui --prefix frontend
 ```
 
-Commit regenerated `templates/components/reui/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The ReUI source and MIT license are included in `frontend/`.
+Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The original graphite study illustration and the OFL-licensed Caveat font are served locally from `static/timefinder/sketch/`.
 
 ### Verify Installation
 
@@ -170,12 +185,13 @@ Choose strong local passwords. Do not commit or share real credentials.
 
 The command is safe to rerun sequentially. Existing compatible accounts are skipped without modifying their passwords or roles. Unexpected username collisions are reported, and existing accounts are left unchanged.
 
-## Sample Rooms and Slots
+## Sample Rooms, Slots and Books
 
 Populate the local database:
 
 ```sh
 python manage.py seed_rooms
+python manage.py seed_books
 ```
 
 The command provisions the configured development catalogue of 20 rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.

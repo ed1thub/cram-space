@@ -17,6 +17,14 @@
   --color-primary: var(--accent);
   --color-primary-foreground: var(--on-accent);
   --color-ring: var(--focus);
+  --color-secondary: var(--subtle);
+  --color-secondary-foreground: var(--text);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--text);
+  --color-sidebar-accent: var(--soft);
+  --color-sidebar-accent-foreground: var(--text);
+  --color-sidebar-border: var(--line);
+  --color-sidebar-ring: var(--focus);
   --color-destructive: var(--bad);
   --radius: 0.5rem;
   --color-invert-foreground: var(--invert-foreground);

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load tz slot_times %}
+{% block title %}Link a book pickup{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <a class="back-link" href="{% url 'bookings:detail' booking.pk %}">Booking details</a>
+        <h1>Link a book pickup</h1>
+        {% timezone booking.slot.room.library_timezone_name %}
+        <p>{{ campus_name }} Library · {{ booking.slot.room.display_name }} · {{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
+        <p>Join the normal book queue at this library. Staff must confirm a physical copy is ready and available for you.</p>
+        <p>Uncollected pickups end no later than {{ booking.slot.ends_at|date:"d M Y, H:i T" }} or when this room booking is cancelled or released for a no-show. Already checked-out loans keep their original loan policy.</p>
+        {% endtimezone %}
+        <form method="post" class="field-form">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="form-actions">
+                <button class="btn" type="submit">Request linked pickup</button>
+                <a class="btn secondary" href="{% url 'bookings:detail' booking.pk %}">Cancel</a>
+            </div>
+        </form>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}

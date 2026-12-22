@@ -296,3 +296,99 @@ Early check-in and check-in at the 10:15 cutoff returned HTTP 409. The Room A ow
 Two eligible students submitted overlapping claims at 10:20. The responses were HTTP 302 and HTTP 409. SQLite integrity returned `ok` and the slot retained one active Checked In booking, the original Released booking, one release audit and the original 11:00 end.
 
 The screenshots and logs are in the coursework evidence space. Gagan reported completing the independent T-19 walkthrough on `ad8d804`. Review of that evidence and the team freeze decision remain pending.
+
+## Sprint 3 library circulation development verification
+
+Section 5.4 development begins with the verified Sprint 2 baseline `5bb9467` (143 automated tests). The dedicated Sprint 3 branch implements the five additional circulation requirements alongside the six room requirements. The 56 h allocation is the planned backlog estimate.
+
+| Development task | Observed result |
+| --- | --- |
+| T-28 | Fresh and upgraded SQLite migration, seed replay, model, policy and clock tests. 152 total tests passed. |
+| T-29 | Campus catalogue and inventory moderation, role navigation, 390/1440 px browser check and keyboard search. 161 tests passed. |
+| T-30 | Ordinary request, exact-copy readiness, checkout, renewal and return with borrower privacy and audit. 175 tests passed. |
+| T-31 | Session eligibility, cutoff, expiry, room closure rollback and normal queue handoff. 188 tests passed. |
+| T-32 | 52 circulation tests and 195 total tests passed. System and migration drift checks passed. Final staged Chrome replay, file-backed contention and persistent SQLite checks successful. |
+
+### Acceptance results
+
+| Requirement | Verified behavior |
+| --- | --- |
+| FR-01 | 29 browser/JSON comparisons matched across both campuses, party sizes, hour filters, changing inventory and claims. Invalid input and privacy checks passed. |
+| FR-02 | Reservation, cancellation history and rebooking by another Student, replay and contention tests. |
+| FR-03 | Check-in at 10:05, denial before start and at minute 15, exact original room end preserved. |
+| FR-04 | Staff vacancy-confirmed release at 10:15 followed by a different Student's same-slot claim at 10:20. Original student denied claim. |
+| FR-05 | Staff registered SL-20, edited its metadata, created its slot, blocked/reopened it. Sydney Max availability changed 5 → 4 → 5. |
+| FR-06 | Sign-in, sign-out, role/owner boundary, CSRF and protected Student JSON. |
+| FR-07 | Fictional title/copy fixture (4 titles, 16 copies), campus-specific search/counts and Staff metadata/availability changes. |
+| FR-08 | FIFO within title/campus, exact copy readiness, independent hold expiry, cancellation and token replay. |
+| FR-09 | Staff physical checkout/return, 14-day local-calendar deadlines, renewal, five-loan limit across campuses and renewed/returned audits. |
+| FR-10 | Optional eligible room linkage, no new link/allocation past cutoff, cancellation/no-show cleanup and rollback, loan and independent hold protection. |
+| FR-11 | Student own library records, Staff-only inventory, custody and audit controls, privacy, method/CSRF and mixed-role denials. |
+
+The final browser run used the dedicated demonstration clock on 23 December 2026, starting at 09:55 Melbourne time and advancing to 10:05, 10:15 and 10:20. Room and circulation pages were checked at 390 and 1440 CSS pixels. The Docker Engine was 29.9.3, Compose 5.7.0, Python 3.14.3 and Django 5.2.20. The separate-file SQLite race probes exercised competing checkouts/readiness, the cross-campus five-loan cap, checkout versus room release, return versus FIFO allocation and repeated request/checkout confirmation. An injected linked audit failure rolled back the room and circulation writes together.
+
+### Controlled innovation comparison
+
+Both pickups were confirmed READY at 09:55. At 10:15 a Staff member confirmed the student's vacant room and released it. The session-linked copy became allocatable 20 minutes after readiness; a different Student obtained it at 10:20 through the normal queue and staff checkout. The independently held copy and collected loan remained unchanged. A deterministic clock-controlled test processed the ordinary pickup's 48-hour deadline, observed its copy return to AVAILABLE exactly at that simulated boundary and checked that repeated processing did not duplicate audit events. This is a controlled fictional scenario using the selected policy, not a measured real-library efficiency claim.
+
+Container recreation preserved the staged clock at 10:20 and the exact 5 booking rows, 1 room release, 4 holds, 2 loans, 11 circulation events, 4 titles, 16 copies, 40 rooms and 2,458 slots. SQLite integrity returned `ok` with zero foreign-key violations. Login returned HTTP 200 after startup. The final team review and second-member test of the assessed source ZIP remain part of the later sprint delivery work.
+
+A local clean-source ZIP export and extraction rebuilt in a fresh Docker project and volume. Fresh migrations, repeatable room and book seeds (40 rooms, 2,520 slots, 4 titles and 16 copies, then zero duplicate rows), expiry command and all 195 tests passed. Chrome from the extracted source confirmed the ordinary request, exact-copy readiness, checkout, owner privacy, renewal and physical return at 390/1440 px. The local source replay evidence accompanies the development handoff.
+
+## Conceptual sketch frontend regression
+
+The shadcn/ui Card, Button, Separator and Sidebar menu component sources are integrated through the existing build-time markup generation. The Student navigation groups My bookings and My library under the common My workspace page shell; both routes retain their existing views and ownership checks. The Staff interface retains the original schedule and circulation routes and uses compact ledger rows.
+
+- Node build and TypeScript checks passed. Django system and migration drift checks passed; all 196 tests passed, including a new shared-workspace navigation test.
+- Chrome inspected sign-in, Student overview, booking and library tabs, catalogue, room finder, staff schedule and staff circulation at 1440, 1024, 390 and 320 px, with no horizontal overflow. Mobile navigation opened by keyboard, Escape closed it and focus returned to the trigger.
+- In a separate staged Docker project, 29 browser/JSON comparisons matched. Staff registration/edit, slot controls, cancellation/history/rebooking, early and cutoff denial, check-in, release, claim, linked pickup recovery, ordinary hold and collected loan preservation, FIFO checkout, renewal, return and privacy passed through the redesigned interface.
+
+## Circulation usability review
+
+The eight preview annotations led to a single-line desktop overview description, removed decorative captions, campus-scoped catalogue autocomplete and five independently rendered Staff circulation tabs. The inventory groups by book title with campus and custody counts, while exact copies remain individually manageable. Staff can register a title with an initial copy batch, register more copies at either campus, filter and sort active loans, and search a title-specific circulation audit. Existing requests, available stock and FIFO readiness now have explicit interface cues.
+
+Chrome verified all eight annotated changes at desktop and mobile sizes, including keyboard autocomplete, a 2-copy Melbourne registration and 3-copy Sydney addition, separate copy management and book audit, overdue status, tooltip controls and loan filter/sort state. Layout checks passed at 1679, 1024, 390 and 320 CSS pixels. The isolated staged replay again matched 29 browser/JSON comparisons covering FR-01–11. Django system and migration drift checks and all 205 regression tests passed.
+
+## Final student and staff handover review
+
+Section 5.4 of the revised Sprint 3 plan was reconciled against the implemented T-28–T-32 commits and their recorded evidence. All five development tasks are locally complete. The 56 hours are the planned effort estimate.
+
+- Students can now view paginated returned books and closed requests in their own library history, request a title again after pickup expiry, and see why a renewal is unavailable. Expired pickups no longer show collection instructions. The booking detail and history update when the check-in window changes, and the detail explains the effect of cancellation on linked pickups.
+- Staff can scope holds and loans to a campus and see renewal eligibility before acting. A durable registration token prevents repeated bulk submissions from duplicating physical inventory. Single-copy registration is included in the copy audit. Migration `circulation.0002_copyregistration` adds the token record.
+- The rebuilt image passed the Django system and migration drift checks and all 212 automated tests. Chrome matched 29 browser/JSON comparisons with the full FR-01–11 staged workflow. A second Chrome replay verified history ownership, expired pickup re-requesting, duplicate registration, campus filters, renewal eligibility and the timed automatic check-in refresh at 1440, 1024, 390 and 320 px.
+- Container recreation preserved the staged clock and identical hashes for 40 rooms, 2,458 slots, five bookings, one room release, four titles, 18 copies, eight holds, two loans, 21 circulation events and one copy registration. SQLite integrity returned `ok`, with zero foreign-key violations.
+
+The approved room policy allows a student to make another eligible reservation with a fresh confirmation, including a different room in the same hour. The current circulation policy caps active loans across campuses and permits more than one copy of a title. Any tighter per-student booking or per-title borrowing limits require a team policy decision. Expiry processing is available during writes, through the Staff workspace and as a management command. Unattended production scheduling and independent team review of the final assessment source archive remain outside the locally completed development scope.
+
+## MIT colour and illustration refresh
+
+The sign-in and Student overview use new original, generated illustrations of study equipment and planner stationery. Both contain only objects. The old graphite illustration was replaced by two 1536 × 1024 transparent WebP assets with complete silhouettes and margins, jointly about 303 KB. Subtle entry and hover motion use CSS transforms and opacity, with touch-aware hover behaviour and reduced-motion support.
+
+The shared application palette uses Melbourne Institute of Technology's published [design tokens](https://www.mit.edu.au/themes/MITSubtheme/css/base/tokens.css), including red `#e31937`, aqua `#60c0c4`, deep aqua `#245b60`, and charcoal `#2f2f2f`. Chrome verified the exact colour tokens, image loading and containment, desktop hover motion, reduced motion, the single-line desktop overview description, and no horizontal overflow across 12 Student and Staff pages at 1679, 1440, 1024, 869, 768, 390 and 320 CSS pixels.
+
+The rebuilt Docker image passed the system and migration drift checks and all 212 regression tests.
+
+The site-wide colour refinement extends the saturated MIT palette to the navigation, student and staff page headings, active tabs, catalogue and staff search controls, schedule tables, booking summaries and inventory forms. Chrome verified 20 student and staff pages at the same seven viewport widths, including room booking confirmation, checkout, title and copy registration and room and slot forms. The exact shared sidebar and heading colours, active tab state, image containment and responsive layout were checked on the rendered pages.
+
+Django's system check and all 212 automated regression tests passed on the site-wide theme build.
+
+## Simplified book management and illustration refinement
+
+Staff circulation now offers a single Books tab to search for a book by title, author, ISBN, reference or copy code. Each record shows availability totals, per-library figures, physical copy management and book-specific activity history. Existing title/copy forms and legacy tab URLs remain functional. New book references can be generated automatically; optional identifiers and copy filters are collapsed by default. The Student dashboard illustration has been replaced with a lossless 1536 × 1024 transparent 3D study-object asset with full margins and retained responsive containment and motion.
+
+The rebuilt candidate passed Django checks and the 213-test regression suite. The staged FR-01–11 walkthrough again matched 29 browser/JSON comparisons. An isolated browser review exercised book search, optional references, initial and additional copies, registration replay, custom inventory codes, campus availability, copy status, book-specific activity, metadata editing and the student's catalogue at seven viewport sizes.
+
+## Signed-in palette and artwork refinement
+
+Student and Staff screens use a white sidebar, neutral page and card backgrounds, charcoal headings, MIT red primary actions and restrained deep aqua accents. The Student overview now uses a 1536 × 1024 transparent, lossless illustration in the same outlined editorial style as the sign-in artwork. The generated asset contains only study objects and retains full margins, responsive containment and reduced-motion support.
+
+Chrome passed the visual review of 20 pages at seven viewport widths from 320 to 1679 CSS pixels. Sign-in screenshot comparison at four viewport sizes confirmed identical mobile renders and only small cursor or focus-state differences on desktop. Django's system check, migration drift check and all 213 regression tests passed.
+
+## Final UI/UX review
+
+The final student and staff usability review used the unslop approach by Damir Sokolovsky, focused on restraint and the agreed campus-study design. The signed-in pages now use task-specific headings, shorter mobile room search, clearer tab hierarchy and stock labels, and visibly differentiated pickup expiry and due dates. Student cancellation and renewal buttons and staff physical return and renewal buttons request confirmation. Staff can retain their filtered book list when managing copies, and checkout Back and Cancel retain the originating hold or loan filters. Copy-location editing identifies the exact book, campus and copy.
+
+- Chrome reviewed 31 rendered pages and states at 320, 390, 768, 869, 1024, 1440 and 1679 CSS pixels. No horizontal overflow or unlabelled visible form fields were observed. The login screenshots were pixel-identical at 1440 and 390 px.
+- The focused Chrome interaction check confirmed that dismissing booking and pickup cancellations, renewal and physical return prompts submits no POST. It also checked filtered checkout and book navigation, copy identity, keyboard search and mobile navigation with account identity, and campus-preserving clear search.
+- A fresh isolated staged workflow passed all 29 browser/JSON comparisons and FR-01–11, including booking cancellation, timed check-in, release and claim, linked pickup, renewal and physical return. The browser accepted the new prompts during the intended state changes.
+- The final rebuilt application passed the system and migration drift checks and all 216 Django tests. The three added tests cover book context, checkout context after validation errors, and the clear expired-pickup state.

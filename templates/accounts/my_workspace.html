@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="workspace-view">
+    <header class="workspace-heading">
+        <h1>My workspace</h1>
+        <p>Manage your study room bookings, book requests and loans in one place.</p>
+    </header>
+    <nav class="workspace-tabs" aria-label="My workspace sections" data-slot="tabs-list">
+        <a data-slot="tabs-trigger" href="{% url 'bookings:history' %}"{% if request.resolver_match.url_name == 'history' %} aria-current="page"{% endif %}>{% include 'components/shadcn/icon.html' with name='calendar' %}My bookings</a>
+        <a data-slot="tabs-trigger" href="{% url 'circulation:my-library' %}"{% if request.resolver_match.url_name == 'my-library' %} aria-current="page"{% endif %}>{% include 'components/shadcn/icon.html' with name='books' %}My library</a>
+    </nav>
+    <div class="workspace-content">
+        {% block workspace_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

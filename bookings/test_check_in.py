@@ -85,6 +85,15 @@ class CheckInTests(TestCase):
                 assertion = self.assertContains if eligible else self.assertNotContains
                 assertion(response, f'action="{self.check_in}"')
 
+    def test_reserved_pages_schedule_the_next_check_in_state_refresh(self):
+        for instant, expected in ((self.start - timedelta(seconds=1), self.start),
+                                  (self.start, self.start + timedelta(minutes=15))):
+            with self.subTest(instant=instant), patch("bookings.views.now", return_value=instant):
+                for url in (self.detail, reverse("bookings:history")):
+                    response = self.client.get(url)
+                    self.assertContains(response, f'data-booking-refresh-at="{expected.isoformat()}"')
+                    self.assertContains(response, f'data-booking-refresh-url="{url}"')
+
     def test_detail_and_history_show_the_same_time_derived_status(self):
         for status, instant, presentation, label in (
             (Booking.Status.RESERVED, self.start, "reserved", "Reserved"),

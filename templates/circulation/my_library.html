@@ -1,0 +1,83 @@
+{% extends "accounts/my_workspace.html" %}
+{% load tz %}
+{% block title %}My library{% endblock %}
+{% block workspace_content %}
+<div class="flow-content">
+    <header class="page-heading">
+        <div><h2>My library</h2>{% if not history %}<p class="muted">{{ loans|length }} of 5 active loans</p>{% endif %}</div>
+        <a class="btn" href="{% url 'circulation:catalogue' %}">Find books</a>
+    </header>
+    {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    <nav class="workspace-tabs secondary-tabs" aria-label="Library records">
+        <a href="{% url 'circulation:my-library' %}"{% if not history %} aria-current="page"{% endif %}>Current activity</a>
+        <a href="?view=history"{% if history %} aria-current="page"{% endif %}>History</a>
+    </nav>
+    {% if history %}
+    <h2>Returned books</h2>
+    {% include 'components/shadcn/card_start.html' %}
+    {% for loan in past_loans %}
+        <div class="ledger-row"><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
+            <p>Returned {{ loan.returned_at|date:"d M Y, H:i T" }}</p>
+        </div>
+    {% empty %}<p class="ledger-empty">No returned books yet.</p>{% endfor %}
+    {% include 'components/shadcn/card_end.html' %}
+    {% if past_loans.has_other_pages %}<nav class="form-actions" aria-label="Returned books pages">
+        {% if past_loans.has_previous %}<a class="btn secondary" href="{% querystring loans_page=past_loans.previous_page_number %}">Previous</a>{% endif %}
+        <span>Page {{ past_loans.number }} of {{ past_loans.paginator.num_pages }}</span>
+        {% if past_loans.has_next %}<a class="btn secondary" href="{% querystring loans_page=past_loans.next_page_number %}">Next</a>{% endif %}
+    </nav>{% endif %}
+    <h2>Past requests</h2>
+    {% include 'components/shadcn/card_start.html' %}
+    {% for hold in past_holds %}
+        <div class="ledger-row"><h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
+            <p>Closed {{ hold.closed_at|date:"d M Y, H:i T" }}</p>
+        </div>
+    {% empty %}<p class="ledger-empty">No past requests yet.</p>{% endfor %}
+    {% include 'components/shadcn/card_end.html' %}
+    {% if past_holds.has_other_pages %}<nav class="form-actions" aria-label="Past request pages">
+        {% if past_holds.has_previous %}<a class="btn secondary" href="{% querystring requests_page=past_holds.previous_page_number %}">Previous</a>{% endif %}
+        <span>Page {{ past_holds.number }} of {{ past_holds.paginator.num_pages }}</span>
+        {% if past_holds.has_next %}<a class="btn secondary" href="{% querystring requests_page=past_holds.next_page_number %}">Next</a>{% endif %}
+    </nav>{% endif %}
+    {% else %}
+    <h2>Your current requests</h2>
+        {% include 'components/shadcn/card_start.html' %}
+    {% for hold in holds %}
+        <div class="section-heading ledger-row">
+            <div>
+                <h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} ·
+                    {% if hold.expires_at and hold.expires_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% elif hold.status == 'ready' %}<span class="copy-state" data-state="available">Ready for pickup</span>{% else %}<span class="copy-state">{{ hold.get_status_display }}</span>{% endif %}</p>
+                {% if hold.booking_id %}<p>Linked to <a href="{% url 'bookings:detail' hold.booking_id %}">your room booking</a>.</p>{% endif %}
+                {% if hold.status == 'ready' and hold.expires_at > at %}<p>Collect copy {{ hold.copy.code }} at {{ hold.copy.location }}.</p>{% endif %}
+                {% if hold.expires_at %}<p><strong>Pickup deadline:</strong> {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
+            </div>
+            {% if not hold.expires_at or hold.expires_at > at %}
+            <form method="post" action="{% url 'circulation:cancel-hold' hold.pk %}" data-confirm="Cancel your request for {{ hold.title.title }}? You will lose your place in the pickup queue.">{% csrf_token %}<button class="btn secondary">Cancel request</button></form>
+            {% else %}<a class="btn secondary" href="{% url 'circulation:catalogue' %}?q={{ hold.title.title|urlencode }}&campus={{ hold.campus }}">Request again</a>
+            {% endif %}
+        </div>
+    {% empty %}<p class="ledger-empty">No current book requests.</p>{% endfor %}
+        {% include 'components/shadcn/card_end.html' %}
+
+    {% if latest_hold %}
+        <p class="muted">Latest completed request: {{ latest_hold.title.title }} · {{ latest_hold.get_status_display }}.</p>
+    {% endif %}
+    <h2>Your active loans</h2>
+        {% include 'components/shadcn/card_start.html' %}
+    {% for loan in loans %}
+        <div class="section-heading ledger-row">
+            <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
+                <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong>{% if loan.due_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
+                <p>Renewals used: {{ loan.renewal_count }} of 1</p>
+            </div>
+            {% if loan.renewal_count == 0 and loan.due_at > at %}
+                {% if loan.renewal_block_reason %}<p class="muted">{{ loan.renewal_block_reason }}</p>
+                {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}" data-confirm="Renew {{ loan.copy.title.title }} for another 14 days? This uses your one permitted renewal.">{% csrf_token %}<button class="btn secondary">Renew loan</button></form>{% endif %}
+            {% endif %}
+        </div>
+    {% empty %}<p class="ledger-empty">No active loans.</p>{% endfor %}
+        {% include 'components/shadcn/card_end.html' %}
+    {% endif %}
+
+</div>
+{% endblock %}

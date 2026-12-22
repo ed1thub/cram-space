@@ -16,6 +16,7 @@
                 <progress class="booking-progress" data-booking-progress hidden max="3600" aria-label="Remaining room time"></progress>
             </div>
         {% elif booking.status == "reserved" and booking.check_in_deadline %}
+            {% if booking.next_status_refresh_at %}<span hidden data-booking-refresh-at="{{ booking.next_status_refresh_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}" data-booking-refresh-url="{% url 'bookings:history' %}"></span>{% endif %}
             <p class="helper">
                 {% if booking.slot.ends_at <= server_now %}Booking ended
                 {% elif server_now >= booking.check_in_deadline %}Check-in window closed
@@ -30,7 +31,7 @@
                 {% csrf_token %}<button class="btn" type="submit">Check in</button>
             </form>
         {% elif booking.can_cancel %}
-            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+            <form method="post" action="{% url 'bookings:cancel' booking.id %}" data-confirm="Cancel this booking for {{ booking.slot.room.display_name }}? Any uncollected linked book pickups will also be cancelled.">
                 {% csrf_token %}<button class="btn secondary" type="submit">Cancel booking</button>
             </form>
         {% endif %}

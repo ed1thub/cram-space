@@ -3,10 +3,10 @@
 {% block title %}Booking details{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <a class="back-link" href="{% url 'bookings:history' %}">My bookings</a>
-        <h1>{% if booking.presentation_state == 'reserved' %}Your space is ready.{% else %}Booking details{% endif %}</h1>
+        <h1>{% if booking.presentation_state == 'reserved' %}Booking confirmed{% else %}Booking details{% endif %}</h1>
         {% for message in messages %}
             {% include 'components/reui/alert.html' with tone='success' message=message %}
         {% endfor %}
@@ -35,20 +35,27 @@
                 <progress class="booking-progress" data-booking-progress hidden max="3600" aria-label="Remaining room time"></progress>
                 <div data-booking-end-status role="status">{% if booking.slot.ends_at <= server_now %}Booking ended{% endif %}</div>
             </div>
-            <script src="{% static 'bookings/countdown.js' %}" defer></script>
         {% endif %}
+        {% if booking.next_status_refresh_at %}<span hidden data-booking-refresh-at="{{ booking.next_status_refresh_at|date:'c' }}" data-server-now="{{ server_now|date:'c' }}" data-booking-refresh-url="{% url 'bookings:detail' booking.pk %}"></span>{% endif %}
         {% if check_in_deadline %}
             {% if can_cancel %}
                 <p>Check-in opens at {{ booking.slot.starts_at|slot_time }} and closes at {{ check_in_deadline|slot_time }}.</p>
-                <p><a href="{% url 'bookings:detail' booking.id %}">Refresh booking status</a> when the slot starts.</p>
+                <p>Check-in will appear automatically when the slot starts. <a href="{% url 'bookings:detail' booking.id %}">Refresh booking status</a></p>
             {% elif can_check_in %}
                 <p>Check-in is open. Check in before {{ check_in_deadline|slot_time }}.</p>
             {% else %}
                 <p>Check-in closed at {{ check_in_deadline|slot_time }}.</p>
             {% endif %}
         {% endif %}
+        {% if can_link_pickup %}
+            <p><a class="btn secondary" href="{% url 'circulation:linked-pickup' booking.pk %}">Link a book pickup</a></p>
+        {% endif %}
+        {% if linked_pickup_count %}
+            <p>{{ linked_pickup_count }} uncollected linked book pickup(s). <a href="{% url 'circulation:my-library' %}">My library</a></p>
+            {% if can_cancel %}<p class="muted">Cancelling this booking will also cancel its uncollected linked pickups. Any collected books remain on loan.</p>{% endif %}
+        {% endif %}
         {% if can_cancel %}
-            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+            <form method="post" action="{% url 'bookings:cancel' booking.id %}" data-confirm="Cancel this booking for {{ booking.slot.room.display_name }}? Any uncollected linked book pickups will also be cancelled.">
                 {% csrf_token %}
                 <button class="btn secondary" type="submit">Cancel booking</button>
             </form>
@@ -61,6 +68,7 @@
         {% endif %}
         {% endtimezone %}
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}
+{% block scripts %}<script src="{% static 'bookings/countdown.js' %}" defer></script>{% endblock %}

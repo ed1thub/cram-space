@@ -112,3 +112,9 @@ See the [verification status](VERIFICATION_STATUS.md) for actual results and pen
 The team agreed on requirement ownership, booking rules and acceptance checks. Nur recorded the team's confirmation on 5 December 2026 (Melbourne time). T-01 is complete.
 
 The shared ERD sign-off is tracked under T-06.
+
+## Library circulation rules (FR-07–11)
+
+See [circulation requirements](LIBRARY_CIRCULATION.md) for the acceptance matrix and scope. The normal hold queue orders eligible requests by request timestamp and primary key within a title and campus. Staff confirm the exact copy in custody. The five active-loan limit applies across campuses, including overdue loans. One renewal is permitted before the due instant when no other eligible student is waiting; another READY hold alone does not block renewal.
+
+Room linkage requires explicit Student consent and an owned, eligible booking at the same campus. An unchecked reservation at minute 15 cannot receive a new request or ready allocation. A previously READY linked pickup may still be collected until the room is actually released or its pickup deadline arrives. Valid room cancellation and staff-confirmed no-show release atomically close only WAITING or READY linked holds. Release and loan audits are retained; checkout, return and loan due dates are independent of room status.

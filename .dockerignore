@@ -5,6 +5,8 @@
 !accounts/**
 !bookings/
 !bookings/**
+!circulation/
+!circulation/**
 !config/
 !config/**
 !rooms/

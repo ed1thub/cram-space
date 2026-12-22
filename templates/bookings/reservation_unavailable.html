@@ -2,7 +2,7 @@
 {% block title %}Slot unavailable{% endblock %}
 {% block content %}
 <section class="panel">
-    {% include 'components/reui/frame_start.html' %}
+    {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         {% if input_error %}
             <h1>Check your booking details</h1>
@@ -17,6 +17,6 @@
         {% endif %}
         <div class="form-actions"><a class="btn" href="{{ search_url }}">Check room availability</a></div>
     </div>
-    {% include 'components/reui/frame_end.html' %}
+    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% endblock %}

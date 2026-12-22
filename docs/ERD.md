@@ -220,3 +220,84 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | Staff | Staff Schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows the staff actor, release time and reason. |
 
 See the [verification status](VERIFICATION_STATUS.md) for observed results.
+
+## Sprint 3 circulation extension
+
+```mermaid
+erDiagram
+    USER ||--o{ BOOK_HOLD : requests
+    USER ||--o{ BOOK_LOAN : borrows
+    USER |o--o{ CIRCULATION_EVENT : acts
+    BOOKING |o--o{ BOOK_HOLD : optional_link
+    BOOK_TITLE ||--o{ BOOK_COPY : inventory
+    BOOK_TITLE ||--o{ COPY_REGISTRATION : registers
+    USER ||--o{ COPY_REGISTRATION : submits
+    BOOK_TITLE ||--o{ BOOK_HOLD : requested
+    BOOK_COPY |o--o{ BOOK_HOLD : allocated
+    BOOK_COPY ||--o{ BOOK_LOAN : lent
+    BOOK_HOLD |o--o| BOOK_LOAN : fulfilled_by
+    BOOK_HOLD |o--o{ CIRCULATION_EVENT : concerns
+    BOOK_LOAN |o--o{ CIRCULATION_EVENT : concerns
+    BOOK_COPY |o--o{ CIRCULATION_EVENT : concerns
+    BOOK_TITLE {
+        int id PK
+        string catalogue_code UK
+        string title
+        string author
+        string subject
+        string isbn
+    }
+    BOOK_COPY {
+        int id PK
+        int title_id FK
+        string code UK
+        string campus
+        string location
+        string status
+    }
+    COPY_REGISTRATION {
+        uuid token PK
+        int title_id FK
+        int staff_id FK
+        string campus
+        string location
+        int quantity
+    }
+    BOOK_HOLD {
+        int id PK
+        int student_id FK
+        int title_id FK
+        int booking_id FK
+        int copy_id FK
+        string campus
+        string status
+        datetime requested_at
+        datetime ready_at
+        datetime expires_at
+        datetime closed_at
+        uuid request_token
+    }
+    BOOK_LOAN {
+        int id PK
+        int student_id FK
+        int copy_id FK
+        int hold_id FK
+        datetime checked_out_at
+        datetime due_at
+        datetime returned_at
+        int renewal_count
+        uuid confirmation_token UK
+    }
+    CIRCULATION_EVENT {
+        int id PK
+        string kind
+        datetime at
+        int actor_id FK
+        int hold_id FK
+        int copy_id FK
+        int loan_id FK
+        string reason
+    }
+```
+
+Partial unique constraints allow one active hold per student/title/campus, one READY hold per copy and one unreturned loan per copy. The hold request UUID is unique per student; the checkout confirmation UUID is unique across loans. A copy registration token records the original batch input so a repeated submission cannot create additional physical copies. Choices, lifecycle timestamps, quantity and renewal bounds have database checks. Relationships are protected from deletion. The circulation services enforce matching title, campus, borrower, queue eligibility and physical custody across tables in the same SQLite writer transaction.

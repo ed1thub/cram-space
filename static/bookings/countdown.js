@@ -1,5 +1,23 @@
 (() => {
     document.querySelectorAll("[data-booking-end]").forEach(startCountdown);
+    const refreshes = [...document.querySelectorAll("[data-booking-refresh-at]")].map(element => ({
+        url: element.dataset.bookingRefreshUrl,
+        delay: Date.parse(element.dataset.bookingRefreshAt) - Date.parse(element.dataset.serverNow),
+    })).filter(item => Number.isFinite(item.delay) && item.delay > 0);
+    if (refreshes.length) {
+        const next = refreshes.reduce((first, item) => item.delay < first.delay ? item : first);
+        const started = Date.now();
+        let timeout;
+        function refreshWhenDue() {
+            clearTimeout(timeout);
+            const remaining = next.delay - (Date.now() - started);
+            if (remaining <= 0) window.location.replace(next.url);
+            else timeout = window.setTimeout(refreshWhenDue, Math.min(remaining, 2147483647));
+        }
+        document.addEventListener("visibilitychange", refreshWhenDue);
+        window.addEventListener("pageshow", refreshWhenDue);
+        refreshWhenDue();
+    }
 
     function startCountdown(countdown) {
     const timer = countdown.querySelector("[data-booking-time]");
