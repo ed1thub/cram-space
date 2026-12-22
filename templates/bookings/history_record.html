@@ -31,7 +31,7 @@
                 {% csrf_token %}<button class="btn" type="submit">Check in</button>
             </form>
         {% elif booking.can_cancel %}
-            <form method="post" action="{% url 'bookings:cancel' booking.id %}">
+            <form method="post" action="{% url 'bookings:cancel' booking.id %}" data-confirm="Cancel this booking for {{ booking.slot.room.display_name }}? Any uncollected linked book pickups will also be cancelled.">
                 {% csrf_token %}<button class="btn secondary" type="submit">Cancel booking</button>
             </form>
         {% endif %}

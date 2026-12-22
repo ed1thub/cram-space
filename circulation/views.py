@@ -106,6 +106,10 @@ def staff_tab_url(tab, request=None, **params):
         for name in ("q", "page", "filter", "sort", "campus"):
             if source.get(name) and (name not in ("filter", "sort") or tab == "loans") and (name != "campus" or tab in ("holds", "loans")):
                 params.setdefault(name, source[name])
+        if tab == "books":
+            for name in ("book_q", "book_page"):
+                if source.get(name):
+                    params.setdefault(name, source[name])
     return reverse("circulation:staff-workspace", query={"tab": tab, **params})
 
 
@@ -147,7 +151,7 @@ def staff_workspace(request):
             rows = rows.filter(due_at__gt=at)
         order = {"earliest": ("due_at", "pk"), "latest": ("-due_at", "-pk"), "alphabetical": (Lower("copy__title__title"), "due_at", "pk")}
         rows = rows.order_by(*order[sort])
-        context.update(loan_filter=loan_filter, loan_filters=LOAN_FILTERS, sort=sort, loan_sorts=LOAN_SORTS)
+        context.update(loan_filter=loan_filter, loan_filters=LOAN_FILTERS, sort=sort, loan_sorts=LOAN_SORTS, sort_label=dict(LOAN_SORTS)[sort])
     else:  # Books: find the book first, then manage its copies or review its history.
         selected_title = None
         book_view = "activity" if requested_tab == "audit" or request.GET.get("view") == "activity" else "copies"
@@ -166,7 +170,8 @@ def staff_workspace(request):
             matches = list(books[:2])
             if len(matches) == 1:
                 selected_title = matches[0]
-        context.update(selected_title=selected_title, book_view=book_view)
+        context.update(selected_title=selected_title, book_view=book_view,
+                       book_query=request.GET.get("book_q", "")[:200], book_page=request.GET.get("book_page", ""))
         if selected_title and book_view == "activity":
             rows = CirculationEvent.objects.filter(
                 Q(hold__title=selected_title) | Q(copy__title=selected_title) | Q(loan__copy__title=selected_title)
@@ -226,11 +231,13 @@ def add_title_copies(request, pk):
                 status = 409
             else:
                 messages.success(request, f"Registration confirmed for {count} copies of {title.title}.")
-                return redirect(staff_tab_url("books", title=title.pk))
+                return redirect(staff_tab_url("books", request, title=title.pk))
+    source = request.POST if request.method == "POST" else request.GET
+    manual_query = {"title": title.pk, **{name: source[name] for name in ("book_q", "book_page") if source.get(name)}}
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Add copies", "submit": "Add copies",
-        "description": title.title, "back_url": staff_tab_url("books", title=title.pk),
-        "manual_copy_url": reverse("circulation:staff-copy-add", query={"title": title.pk}),
+        "description": title.title, "back_url": staff_tab_url("books", request, title=title.pk),
+        "manual_copy_url": reverse("circulation:staff-copy-add", query=manual_query),
     }, status=status)
 
 
@@ -270,7 +277,7 @@ def inventory_form(request, kind, pk=None):
                         if quantity:
                             services.register_copies(request.user, saved, **batch_form.cleaned_data)
                     messages.success(request, ("Book details saved." if kind == "title" else "Physical copy saved.") + (f" Added {quantity} physical copies." if quantity else ""))
-                    return redirect(staff_tab_url("books", title=saved.pk if kind == "title" else saved.title_id))
+                    return redirect(staff_tab_url("books", request, title=saved.pk if kind == "title" else saved.title_id))
         except IntegrityError:
             if pk or not model.objects.filter(**{code_field: form.cleaned_data.get(code_field)}).exists():
                 raise
@@ -280,10 +287,11 @@ def inventory_form(request, kind, pk=None):
         form = form_class(instance=instance, initial=initial)
     if instance:
         selected_book = instance if kind == "title" else instance.title
-    back_url = staff_tab_url("books", title=selected_book.pk) if selected_book else staff_tab_url("books")
+    back_url = staff_tab_url("books", request, title=selected_book.pk) if selected_book else staff_tab_url("books", request)
+    description = f"{instance.code} · {instance.title.title} · {instance.get_campus_display()}" if pk and kind == "copy" else ""
     return render(request, "circulation/staff_form.html", {
         "form": form, "batch_form": batch_form, "title": ("Edit book details" if pk else "Add a book") if kind == "title" else ("Edit copy location" if pk else "Register copy with existing code"),
-        "submit": "Save", "back_url": back_url,
+        "submit": "Save", "back_url": back_url, "description": description,
     }, status=400 if request.method == "POST" else 200)
 
 
@@ -299,9 +307,9 @@ def staff_copy_status(request, pk):
     try:
         set_copy_unavailable(pk, request.user, status == BookCopy.Status.UNAVAILABLE)
     except CirculationError as error:
-        return action_error(request, error, "circulation:staff-workspace", back_url=staff_tab_url("books", title=copy.title_id))
+        return action_error(request, error, "circulation:staff-workspace", back_url=staff_tab_url("books", request, title=copy.title_id))
     messages.success(request, "Copy availability updated.")
-    return redirect(staff_tab_url("books", title=copy.title_id))
+    return redirect(staff_tab_url("books", request, title=copy.title_id))
 
 
 
@@ -371,6 +379,8 @@ def staff_ready(request, pk):
 @role_required(STAFF)
 @require_http_methods(["GET", "HEAD", "POST"])
 def staff_checkout(request):
+    source = request.POST if request.method == "POST" else request.GET
+    return_tab = "loans" if source.get("tab") == "loans" else "holds"
     initial = {"confirmation_token": uuid4()}
     if request.method != "POST" and request.GET.get("hold"):
         try:
@@ -402,7 +412,8 @@ def staff_checkout(request):
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
         "description": "Verify the student's identity and the inventory code on the physical book before confirming.",
-        "back_url": staff_tab_url("holds", request),
+        "back_url": staff_tab_url(return_tab, request), "return_tab": return_tab,
+        "return_campus": source.get("campus", ""), "return_filter": source.get("filter", ""), "return_sort": source.get("sort", ""),
     }, status=status)
 
 

@@ -28,6 +28,11 @@
             {% if request.GET.q %}<input type="hidden" name="q" value="{{ request.GET.q }}">{% elif request.POST.q %}<input type="hidden" name="q" value="{{ request.POST.q }}">{% endif %}
             {% if request.GET.page %}<input type="hidden" name="page" value="{{ request.GET.page }}">{% elif request.POST.page %}<input type="hidden" name="page" value="{{ request.POST.page }}">{% endif %}
             {% if return_campus %}<input type="hidden" name="campus" value="{{ return_campus }}">{% endif %}
+            {% if return_tab %}<input type="hidden" name="tab" value="{{ return_tab }}">{% endif %}
+            {% if return_filter %}<input type="hidden" name="filter" value="{{ return_filter }}">{% endif %}
+            {% if return_sort %}<input type="hidden" name="sort" value="{{ return_sort }}">{% endif %}
+            {% if request.GET.book_q or request.POST.book_q %}<input type="hidden" name="book_q" value="{% firstof request.POST.book_q request.GET.book_q %}">{% endif %}
+            {% if request.GET.book_page or request.POST.book_page %}<input type="hidden" name="book_page" value="{% firstof request.POST.book_page request.GET.book_page %}">{% endif %}
             <div class="form-actions">
                 <button class="btn" type="submit">{{ submit }}</button>
                 <a class="btn secondary" href="{% if back_url %}{{ back_url }}{% else %}{% url back_name %}{% endif %}">Cancel</a>

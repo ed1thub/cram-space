@@ -92,6 +92,38 @@ class StaffWorkspaceTests(CirculationTestCase):
     def create_title(self, code, title):
         return BookTitle.objects.create(catalogue_code=code, title=title, author="A", subject="S")
 
+    def test_filtered_book_list_context_survives_copy_edit(self):
+        filtered = self.client.get(self.workspace, {"tab": "books", "q": "Database"})
+        self.assertContains(filtered, f"?tab=books&amp;title={self.title.pk}&amp;book_q=Database")
+        detail = self.client.get(self.workspace, {"tab": "books", "title": self.title.pk, "book_q": "Database"})
+        self.assertContains(detail, '?tab=books&amp;q=Database')
+        edit_url = self.url("staff-copy-edit", self.copy.pk)
+        response = self.client.get(edit_url, {"book_q": "Database"})
+        self.assertContains(response, f"{self.copy.code} · {self.title.title} · Melbourne")
+        self.assertContains(response, 'name="book_q" value="Database"')
+        response = self.client.post(edit_url, {"location": "New shelf", "book_q": "Database"})
+        self.assertRedirects(response, f"{self.workspace}?tab=books&title={self.title.pk}&book_q=Database", fetch_redirect_response=False)
+
+    def test_checkout_back_preserves_loan_filter_and_sort_even_on_validation_error(self):
+        params = {"tab": "loans", "q": "Database", "campus": "M", "filter": "overdue", "sort": "alphabetical"}
+        checkout = self.url("staff-checkout")
+        expected = f"{self.workspace}?tab=loans&q=Database&filter=overdue&sort=alphabetical&campus=M"
+        response = self.client.get(checkout, params)
+        self.assertEqual(response.context["back_url"], expected)
+        self.assertContains(response, 'name="tab" value="loans"')
+        response = self.client.post(checkout, {**params, "confirmation_token": uuid4(), "student": "", "copy_code": ""})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.context["back_url"], expected)
+
+    def test_expired_ready_hold_has_one_clear_status_and_no_checkout_action(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        ready = services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        with patch("circulation.clock.now", return_value=ready.expires_at):
+            response = self.client.get(self.workspace, {"tab": "holds"})
+        self.assertContains(response, "Pickup expired")
+        self.assertNotContains(response, "Ready for pickup")
+        self.assertNotContains(response, f"hold={hold.pk}")
+
     def test_tabs_render_only_selected_panel_and_inventory_groups_all_copies(self):
         BookCopy.objects.create(title=self.title, code="M-02", campus="M", location="Shelf B")
         response = self.client.get(self.workspace, {"tab": "books", "q": "M-01"})

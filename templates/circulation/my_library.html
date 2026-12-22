@@ -8,7 +8,7 @@
         <a class="btn" href="{% url 'circulation:catalogue' %}">Find books</a>
     </header>
     {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
-    <nav class="workspace-tabs" aria-label="Library records">
+    <nav class="workspace-tabs secondary-tabs" aria-label="Library records">
         <a href="{% url 'circulation:my-library' %}"{% if not history %} aria-current="page"{% endif %}>Current activity</a>
         <a href="?view=history"{% if history %} aria-current="page"{% endif %}>History</a>
     </nav>
@@ -46,13 +46,13 @@
         <div class="section-heading ledger-row">
             <div>
                 <h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} ·
-                    {% if hold.expires_at and hold.expires_at <= at %}Pickup expired (awaiting processing){% else %}{{ hold.get_status_display }}{% endif %}</p>
+                    {% if hold.expires_at and hold.expires_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% elif hold.status == 'ready' %}<span class="copy-state" data-state="available">Ready for pickup</span>{% else %}<span class="copy-state">{{ hold.get_status_display }}</span>{% endif %}</p>
                 {% if hold.booking_id %}<p>Linked to <a href="{% url 'bookings:detail' hold.booking_id %}">your room booking</a>.</p>{% endif %}
                 {% if hold.status == 'ready' and hold.expires_at > at %}<p>Collect copy {{ hold.copy.code }} at {{ hold.copy.location }}.</p>{% endif %}
-                {% if hold.expires_at %}<p>Pickup deadline: {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
+                {% if hold.expires_at %}<p><strong>Pickup deadline:</strong> {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
             </div>
             {% if not hold.expires_at or hold.expires_at > at %}
-            <form method="post" action="{% url 'circulation:cancel-hold' hold.pk %}">{% csrf_token %}<button class="btn secondary">Cancel request</button></form>
+            <form method="post" action="{% url 'circulation:cancel-hold' hold.pk %}" data-confirm="Cancel your request for {{ hold.title.title }}? You will lose your place in the pickup queue.">{% csrf_token %}<button class="btn secondary">Cancel request</button></form>
             {% else %}<a class="btn secondary" href="{% url 'circulation:catalogue' %}?q={{ hold.title.title|urlencode }}&campus={{ hold.campus }}">Request again</a>
             {% endif %}
         </div>
@@ -67,12 +67,12 @@
     {% for loan in loans %}
         <div class="section-heading ledger-row">
             <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
-                <p>Due {{ loan.due_at|date:"d M Y, H:i T" }}{% if loan.due_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
+                <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong>{% if loan.due_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                 <p>Renewals used: {{ loan.renewal_count }} of 1</p>
             </div>
             {% if loan.renewal_count == 0 and loan.due_at > at %}
                 {% if loan.renewal_block_reason %}<p class="muted">{{ loan.renewal_block_reason }}</p>
-                {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}">{% csrf_token %}<button class="btn secondary">Renew loan</button></form>{% endif %}
+                {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}" data-confirm="Renew {{ loan.copy.title.title }} for another 14 days? This uses your one permitted renewal.">{% csrf_token %}<button class="btn secondary">Renew loan</button></form>{% endif %}
             {% endif %}
         </div>
     {% empty %}<p class="ledger-empty">No active loans.</p>{% endfor %}

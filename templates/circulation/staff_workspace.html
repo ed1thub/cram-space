@@ -13,7 +13,7 @@
     <section class="flow-content" aria-labelledby="staff-tab-heading">
         <div class="section-heading circulation-heading">
             <div>
-                {% if selected_title %}<a class="back-link" href="?tab=books">All books</a>{% endif %}
+                {% if selected_title %}<a class="back-link" href="?tab=books{% if book_query %}&amp;q={{ book_query|urlencode }}{% endif %}{% if book_page %}&amp;page={{ book_page|urlencode }}{% endif %}">Back to books</a>{% endif %}
                 {% if tab == 'holds' %}<h2 id="staff-tab-heading">Hold queue</h2>
                 {% elif tab == 'loans' %}<h2 id="staff-tab-heading">Active loans</h2>
                 {% elif selected_title %}<h2 id="staff-tab-heading">{{ selected_title.title }}</h2><p>{{ selected_title.author }} · {{ selected_title.subject }}</p><p class="muted">Book reference {{ selected_title.catalogue_code }}{% if selected_title.isbn %} · ISBN {{ selected_title.isbn }}{% endif %}</p>
@@ -21,13 +21,13 @@
             </div>
             <div class="form-actions">
                 {% if tab == 'holds' %}
-                    <a class="btn" href="{% url 'circulation:staff-checkout' %}">Confirm checkout</a>
+                    <a class="btn" href="{% url 'circulation:staff-checkout' %}{% querystring tab='holds' %}">Confirm checkout</a>
                     <form method="post" action="{% url 'circulation:staff-expire' %}">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn secondary">Process expired pickups{% if expired_pickups %} ({{ expired_pickups }}){% endif %}</button></form>
                 {% elif tab == 'loans' %}
-                    <a class="btn" href="{% url 'circulation:staff-checkout' %}">Confirm checkout</a>
+                    <a class="btn secondary" href="{% url 'circulation:staff-checkout' %}{% querystring tab='loans' %}">Confirm checkout</a>
                 {% elif selected_title %}
-                    <a class="btn secondary" href="{% url 'circulation:staff-title-edit' selected_title.pk %}">Edit book details</a>
-                    <a class="btn" href="{% url 'circulation:staff-title-copies-add' selected_title.pk %}">Add copies</a>
+                    <a class="btn secondary" href="{% url 'circulation:staff-title-edit' selected_title.pk %}{% if book_query or book_page %}?book_q={{ book_query|urlencode }}&amp;book_page={{ book_page|urlencode }}{% endif %}">Edit book details</a>
+                    <a class="btn" href="{% url 'circulation:staff-title-copies-add' selected_title.pk %}{% if book_query or book_page %}?book_q={{ book_query|urlencode }}&amp;book_page={{ book_page|urlencode }}{% endif %}">Add copies</a>
                 {% else %}
                     <a class="btn" href="{% url 'circulation:staff-title-add' %}">Add book</a>
                 {% endif %}
@@ -43,9 +43,9 @@
             </dl>
             <p class="book-campus-summary">Melbourne {{ selected_title.melbourne_available }} of {{ selected_title.melbourne_count }} available · Sydney {{ selected_title.sydney_available }} of {{ selected_title.sydney_count }} available</p>
             {% include 'components/shadcn/card_end.html' %}
-            <nav class="workspace-tabs" aria-label="Book information">
-                <a href="?tab=books&amp;title={{ selected_title.pk }}&amp;view=copies"{% if book_view == 'copies' %} aria-current="page"{% endif %}>Physical copies</a>
-                <a href="?tab=books&amp;title={{ selected_title.pk }}&amp;view=activity"{% if book_view == 'activity' %} aria-current="page"{% endif %}>Activity history</a>
+            <nav class="workspace-tabs secondary-tabs" aria-label="Book information">
+                <a href="{% querystring tab='books' title=selected_title.pk view='copies' page=None q=None campus=None %}"{% if book_view == 'copies' %} aria-current="page"{% endif %}>Physical copies</a>
+                <a href="{% querystring tab='books' title=selected_title.pk view='activity' page=None q=None campus=None %}"{% if book_view == 'activity' %} aria-current="page"{% endif %}>Activity history</a>
             </nav>
         {% endif %}
         {% if not selected_title or book_view == 'copies' %}
@@ -54,7 +54,7 @@
         <form method="get" class="field-form staff-circulation-filter{% if tab == 'holds' or tab == 'loans' or selected_title %} has-campus{% endif %}">
             <input type="hidden" name="tab" value="{{ tab }}">
             {% if tab == 'loans' %}<input type="hidden" name="filter" value="{{ loan_filter }}"><input type="hidden" name="sort" value="{{ sort }}">{% endif %}
-            {% if selected_title %}<input type="hidden" name="title" value="{{ selected_title.pk }}"><input type="hidden" name="view" value="copies">{% endif %}
+            {% if selected_title %}<input type="hidden" name="title" value="{{ selected_title.pk }}"><input type="hidden" name="view" value="copies"><input type="hidden" name="book_q" value="{{ book_query }}"><input type="hidden" name="book_page" value="{{ book_page }}">{% endif %}
             <p><label for="inventory-query">{% if tab == 'holds' or tab == 'loans' %}Search by title, inventory code or student{% elif selected_title %}Find a copy by inventory code or shelf{% else %}Search by book title, author, ISBN or inventory code{% endif %}</label>
             <input id="inventory-query" name="q" value="{{ query }}" maxlength="200" type="search"></p>
             {% if tab == 'holds' or tab == 'loans' or selected_title %}<p><label for="circulation-campus">Library</label><select id="circulation-campus" name="campus"><option value="">Both libraries</option>{% for code, name in campuses %}<option value="{{ code }}"{% if code == campus_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>{% endif %}
@@ -65,14 +65,14 @@
         {% endif %}
         {% if tab == 'loans' %}
             <div class="loan-tools">
-                <p class="muted">{{ page.paginator.count }} loan{{ page.paginator.count|pluralize }} · {% if loan_filter == 'overdue' %}Overdue{% elif loan_filter == 'current' %}Not overdue{% else %}All active loans{% endif %}</p>
+                <p class="muted">{{ page.paginator.count }} loan{{ page.paginator.count|pluralize }} · {% if loan_filter == 'overdue' %}Overdue{% elif loan_filter == 'current' %}Not overdue{% else %}All active loans{% endif %} · {{ sort_label }}</p>
                 <div class="icon-controls">
                     <details class="icon-menu">
                         <summary class="icon-control{% if loan_filter != 'all' %} selected{% endif %}" aria-label="Filter active loans" data-tooltip="Filter" title="Filter">{% include 'components/shadcn/icon.html' with name='filter' %}</summary>
                         <div class="icon-options"><p>Filter loans</p>{% for value, label in loan_filters %}<a href="{% querystring tab='loans' filter=value page=None %}"{% if value == loan_filter %} aria-current="true"{% endif %}>{{ label }}{% if value == loan_filter %}<span aria-hidden="true">✓</span>{% endif %}</a>{% endfor %}</div>
                     </details>
                     <details class="icon-menu">
-                        <summary class="icon-control" aria-label="Sort active loans" data-tooltip="Sort by" title="Sort by">{% include 'components/shadcn/icon.html' with name='sort' %}</summary>
+                        <summary class="icon-control{% if sort != 'earliest' %} selected{% endif %}" aria-label="Sort active loans" data-tooltip="Sort by" title="Sort by">{% include 'components/shadcn/icon.html' with name='sort' %}</summary>
                         <div class="icon-options"><p>Sort by</p>{% for value, label in loan_sorts %}<a href="{% querystring tab='loans' sort=value page=None %}"{% if value == sort %} aria-current="true"{% endif %}>{{ label }}{% if value == sort %}<span aria-hidden="true">✓</span>{% endif %}</a>{% endfor %}</div>
                     </details>
                 </div>
@@ -83,17 +83,17 @@
             {% for hold in page %}
                 <div class="section-heading ledger-row">
                     <div><h3>{{ hold.title.title }}</h3>
-                        <p>{{ hold.student.username }} · {{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
+                        <p>{{ hold.student.username }} · {{ hold.get_campus_display }} · {% if hold.expires_at and hold.expires_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% elif hold.status == 'ready' %}<span class="copy-state" data-state="available">Ready for pickup</span>{% else %}<span class="copy-state">{{ hold.get_status_display }}</span>{% endif %}</p>
                         <p>Requested {{ hold.requested_at|date:"d M Y, H:i T" }}</p>
                         {% if hold.booking_id %}<p>Linked to room {{ hold.booking.slot.room.display_name }}.</p>{% endif %}
                         {% if hold.copy %}<p>Copy {{ hold.copy.code }}</p>{% endif %}
-                        {% if hold.expires_at %}<p>Deadline {{ hold.expires_at|date:"d M Y, H:i T" }}{% if hold.expires_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% endif %}</p>{% endif %}
+                        {% if hold.expires_at %}<p><strong>Pickup deadline:</strong> {{ hold.expires_at|date:"d M Y, H:i T" }}</p>{% endif %}
                     </div>
                     {% if not hold.expires_at or hold.expires_at > at %}
                         {% if hold.status == 'waiting' %}
                             {% if hold.can_mark_ready %}<a class="btn secondary" href="{% url 'circulation:staff-ready' hold.pk %}?q={{ query|urlencode }}&amp;page={{ page.number }}&amp;campus={{ campus_filter }}">Confirm ready copy</a>{% else %}<span class="muted">{{ hold.ready_hint }}</span>{% endif %}
                         {% elif hold.status == 'ready' %}
-                            <a class="btn" href="{% url 'circulation:staff-checkout' %}?hold={{ hold.pk }}">Confirm checkout</a>
+                            <a class="btn" href="{% url 'circulation:staff-checkout' %}?hold={{ hold.pk }}&amp;tab=holds{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if campus_filter %}&amp;campus={{ campus_filter }}{% endif %}{% if page.number != 1 %}&amp;page={{ page.number }}{% endif %}">Confirm checkout</a>
                         {% endif %}
                     {% endif %}
                 </div>
@@ -103,15 +103,15 @@
                 <div class="section-heading ledger-row">
                     <div><h3>{{ loan.copy.title.title }} · {{ loan.copy.code }}</h3>
                         <p>{{ loan.student.username }} · {{ loan.copy.get_campus_display }}</p>
-                        <p>Due {{ loan.due_at|date:"d M Y, H:i T" }} {% if loan.due_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
+                        <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong> {% if loan.due_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                         <p>Renewals used: {{ loan.renewal_count }} of 1</p>
                     </div>
                     <div class="form-actions">
                         {% if loan.renewal_count == 0 and loan.due_at > at %}
                             {% if loan.renewal_block_reason %}<span class="muted">{{ loan.renewal_block_reason }}</span>
-                            {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn secondary">Renew</button></form>{% endif %}
+                            {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}" data-confirm="Renew {{ loan.copy.title.title }} for {{ loan.student.username }} by 14 days? This uses their one permitted renewal.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn secondary">Renew</button></form>{% endif %}
                         {% endif %}
-                        <form method="post" action="{% url 'circulation:staff-return' loan.pk %}">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn">Confirm physical return</button></form>
+                        <form method="post" action="{% url 'circulation:staff-return' loan.pk %}" data-confirm="Has {{ loan.student.username }} physically returned copy {{ loan.copy.code }} ({{ loan.copy.title.title }})? Confirm only if the book is in your custody.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn">Confirm physical return</button></form>
                     </div>
                 </div>
             {% empty %}<p class="ledger-empty">{% if query or campus_filter or loan_filter != 'all' %}No active loans match these filters.{% else %}No active loans.{% endif %}</p>{% endfor %}
@@ -124,7 +124,7 @@
                         <p class="muted">Melbourne {{ book.melbourne_available }} of {{ book.melbourne_count }} · Sydney {{ book.sydney_available }} of {{ book.sydney_count }}</p>
                     </div>
                     <div class="form-actions">
-                        <a class="btn secondary" href="?tab=books&amp;title={{ book.pk }}{% if book_view == 'activity' %}&amp;view=activity{% endif %}">Manage book</a>
+                        <a class="btn secondary" href="?tab=books&amp;title={{ book.pk }}{% if book_view == 'activity' %}&amp;view=activity{% endif %}{% if query %}&amp;book_q={{ query|urlencode }}{% endif %}{% if page.number != 1 %}&amp;book_page={{ page.number }}{% endif %}">Manage book</a>
                     </div>
                 </div>
             {% empty %}<p class="ledger-empty">{% if query %}No books match your search.{% else %}No books yet. Use Add book to start the catalogue.{% endif %}</p>{% endfor %}
@@ -133,10 +133,10 @@
                 <div class="section-heading ledger-row">
                     <div><h3>{{ copy.code }}</h3><p>{{ copy.get_campus_display }} · {{ copy.location }}</p><p><span class="copy-state" data-state="{{ copy.status }}">{% if copy.status == 'held' %}Ready for pickup{% else %}{{ copy.get_status_display }}{% endif %}</span></p></div>
                     <div class="form-actions">
-                        <a class="text-action" href="{% url 'circulation:staff-copy-edit' copy.pk %}">Edit location</a>
+                        <a class="text-action" href="{% url 'circulation:staff-copy-edit' copy.pk %}{% if book_query or book_page %}?book_q={{ book_query|urlencode }}&amp;book_page={{ book_page|urlencode }}{% endif %}">Edit location</a>
                         {% if copy.status == 'available' or copy.status == 'unavailable' %}
                             <form method="post" action="{% url 'circulation:staff-copy-status' copy.pk %}">
-                                {% csrf_token %}
+                                {% csrf_token %}<input type="hidden" name="book_q" value="{{ book_query }}"><input type="hidden" name="book_page" value="{{ book_page }}">
                                 {% if copy.status == 'available' %}<button class="btn secondary" name="status" value="unavailable">Make unavailable</button>
                                 {% else %}<button class="btn secondary" name="status" value="available">Restore availability</button>{% endif %}
                             </form>

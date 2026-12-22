@@ -4,7 +4,7 @@
 {% block content %}
 <div class="catalogue-page">
     <header class="page-heading">
-        <div><p class="sketch-kicker">Library catalogue</p><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
+        <div><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
     </header>
     {% include 'components/shadcn/card_start.html' %}
     <form class="field-form catalogue-filter" method="get" data-catalogue-suggestions="{% url 'circulation:catalogue-suggestions' %}">
@@ -21,7 +21,7 @@
     {% include 'components/shadcn/card_end.html' %}
     {% if campus %}
         <div class="catalogue-heading">
-            <div><h2>{{ campus_name }} catalogue</h2><p class="muted">{{ page.paginator.count }} matching title{{ page.paginator.count|pluralize }}</p></div>
+            <div><h2>{{ campus_name }} catalogue</h2><p class="muted">{{ page.paginator.count }} matching title{{ page.paginator.count|pluralize }} · Staff confirm when a copy is ready for pickup.</p></div>
 
         </div>
         {% include 'components/shadcn/card_start.html' %}
@@ -38,12 +38,12 @@
                 </div>
                 <div>
                     <dl class="catalogue-counts" aria-label="Copy availability">
-                        <div><dt>Available</dt><dd>{{ book.available_count }}</dd></div>
-                        <div><dt>Held</dt><dd>{{ book.ready_count }}</dd></div>
+                        <div><dt>Available</dt><dd{% if book.available_count %} class="stock-available"{% endif %}>{{ book.available_count }}</dd></div>
+                        <div><dt>Held for pickup</dt><dd>{{ book.ready_count }}</dd></div>
                         <div><dt>On loan</dt><dd>{{ book.loan_count }}</dd></div>
                         <div><dt>Unavailable</dt><dd>{{ book.unavailable_count }}</dd></div>
                     </dl>
-                    <p class="muted queue-note">{{ book.waiting_count }} waiting request{{ book.waiting_count|pluralize }} · Staff confirm physical availability.</p>
+                    <p class="muted queue-note">{{ book.waiting_count }} waiting request{{ book.waiting_count|pluralize }}{% if book.waiting_count %} · Earlier requests are served first{% endif %}</p>
                 </div>
                 {% if book.has_active_request %}
                     <div class="catalogue-request"><span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a></div>
@@ -56,7 +56,7 @@
                 {% endif %}
             </article>
         {% empty %}
-            <p class="ledger-empty">No matching titles.</p>
+            <div class="ledger-empty empty-catalogue"><p>No matching titles. Try a shorter title, author or subject.</p>{% if query %}<a class="btn secondary" href="?campus={{ campus }}">Clear search</a>{% endif %}</div>
         {% endfor %}
         </div>
         {% include 'components/shadcn/card_end.html' %}

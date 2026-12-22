@@ -383,3 +383,12 @@ The rebuilt candidate passed Django checks and the 213-test regression suite. Th
 Student and Staff screens use a white sidebar, neutral page and card backgrounds, charcoal headings, MIT red primary actions and restrained deep aqua accents. The Student overview now uses a 1536 × 1024 transparent, lossless illustration in the same outlined editorial style as the sign-in artwork. The generated asset contains only study objects and retains full margins, responsive containment and reduced-motion support.
 
 Chrome passed the visual review of 20 pages at seven viewport widths from 320 to 1679 CSS pixels. Sign-in screenshot comparison at four viewport sizes confirmed identical mobile renders and only small cursor or focus-state differences on desktop. Django's system check, migration drift check and all 213 regression tests passed.
+
+## Final UI/UX review
+
+The final student and staff usability review used the unslop approach by Damir Sokolovsky, focused on restraint and the agreed campus-study design. The signed-in pages now use task-specific headings, shorter mobile room search, clearer tab hierarchy and stock labels, and visibly differentiated pickup expiry and due dates. Student cancellation and renewal buttons and staff physical return and renewal buttons request confirmation. Staff can retain their filtered book list when managing copies, and checkout Back and Cancel retain the originating hold or loan filters. Copy-location editing identifies the exact book, campus and copy.
+
+- Chrome reviewed 31 rendered pages and states at 320, 390, 768, 869, 1024, 1440 and 1679 CSS pixels. No horizontal overflow or unlabelled visible form fields were observed. The login screenshots were pixel-identical at 1440 and 390 px.
+- The focused Chrome interaction check confirmed that dismissing booking and pickup cancellations, renewal and physical return prompts submits no POST. It also checked filtered checkout and book navigation, copy identity, keyboard search and mobile navigation with account identity, and campus-preserving clear search.
+- A fresh isolated staged workflow passed all 29 browser/JSON comparisons and FR-01–11, including booking cancellation, timed check-in, release and claim, linked pickup, renewal and physical return. The browser accepted the new prompts during the intended state changes.
+- The final rebuilt application passed the system and migration drift checks and all 216 Django tests. The three added tests cover book context, checkout context after validation errors, and the clear expired-pickup state.

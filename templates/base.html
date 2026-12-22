@@ -24,7 +24,7 @@
             {% block content %}{% endblock %}
         </main>
     </div>
-    {% if role %}<script src="{% static 'timefinder/sidebar.js' %}" defer></script>{% endif %}
+    {% if role %}<script src="{% static 'timefinder/sidebar.js' %}" defer></script><script src="{% static 'timefinder/confirm-actions.js' %}" defer></script>{% endif %}
     {% block scripts %}{% endblock %}
 </body>
 </html>
