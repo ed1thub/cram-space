@@ -4,7 +4,7 @@
 {% block content %}
 <div class="catalogue-page">
     <header class="page-heading">
-        <div><h1>Find books</h1><p class="muted">Physical books in the Melbourne and Sydney libraries.</p></div>
+        <div><h1>Find books</h1><p class="muted">Demo catalogue for the fictional Melbourne and Sydney libraries.</p></div>
     </header>
     {% include 'components/shadcn/card_start.html' %}
     <form class="field-form catalogue-filter" method="get" data-catalogue-suggestions="{% url 'circulation:catalogue-suggestions' %}">
@@ -43,7 +43,7 @@
                         <div><dt>On loan</dt><dd>{{ book.loan_count }}</dd></div>
                         <div><dt>Unavailable</dt><dd>{{ book.unavailable_count }}</dd></div>
                     </dl>
-                    <p class="muted queue-note">{{ book.waiting_count }} waiting request{{ book.waiting_count|pluralize }}{% if book.waiting_count %} · Earlier requests are served first{% endif %}</p>
+                    <p class="muted queue-note">{{ book.waiting_count }} eligible waiting request{{ book.waiting_count|pluralize }}{% if book.waiting_count %} · Earlier requests are served first{% endif %}</p>
                 </div>
                 {% if book.has_active_request %}
                     <div class="catalogue-request"><span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a></div>
@@ -51,7 +51,7 @@
                 <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
                     {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
                     <input type="hidden" name="request_token" value="{{ book.request_token }}">
-                    <button class="btn" type="submit">{% if book.available_count %}Request book{% else %}Join waitlist{% endif %}</button>
+                    <button class="btn" type="submit">{% if book.available_count and not book.waiting_count %}Request book{% else %}Join waitlist{% endif %}</button>
                 </form>
                 {% endif %}
             </article>

@@ -2,7 +2,7 @@ from django.db.models import Count, Q
 
 from rooms.library_policy import CAMPUS_NAMES
 
-from .models import BookCopy, BookHold, BookTitle
+from .models import BookCopy, BookTitle
 
 
 def title_match(query):
@@ -18,7 +18,6 @@ def search_titles(query, campus):
         ready_count=Count("copies", filter=copy_filter & Q(copies__status=BookCopy.Status.HELD), distinct=True),
         loan_count=Count("copies", filter=copy_filter & Q(copies__status=BookCopy.Status.ON_LOAN), distinct=True),
         unavailable_count=Count("copies", filter=copy_filter & Q(copies__status=BookCopy.Status.UNAVAILABLE), distinct=True),
-        waiting_count=Count("holds", filter=Q(holds__campus=campus, holds__status=BookHold.Status.WAITING), distinct=True),
     ).order_by("title", "catalogue_code")
 
 

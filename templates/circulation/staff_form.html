@@ -11,7 +11,8 @@
             {% csrf_token %}
             {% if batch_form %}
                 {{ form.non_field_errors }}
-                {% for field in form %}{% if field.name != 'isbn' and field.name != 'catalogue_code' %}
+                {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+                {% for field in form.visible_fields %}{% if field.name != 'isbn' and field.name != 'catalogue_code' %}
                     <p>{{ field.label_tag }}{{ field }}{{ field.errors }}</p>
                 {% endif %}{% endfor %}
                 <details class="optional-book-fields"{% if form.isbn.errors or form.catalogue_code.errors or form.isbn.value or form.catalogue_code.value %} open{% endif %}>

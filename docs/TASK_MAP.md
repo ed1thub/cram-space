@@ -38,12 +38,12 @@ The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms
 | --- | --- | --- | --- | --- | --- |
 | T-20 | 8–9 | Gagan | FR-01 to FR-06 | Historical hosting option. The major assignment uses local Docker | Host and persistent storage if the team adds hosting to its backlog |
 | T-21 | 9–10 | All | FR-01 to FR-06 | Polish existing pages and run local regression checks | Existing pages and requirement checks for polish. Sprint 1 handoff and T-17 for integrated regression |
-| T-22 | 10 | All | FR-01 to FR-06 | Link screenshots to test results and requirements | T-19, T-21 |
-| T-23 | 11 | Nur | FR-01 to FR-06 | Coordinate group report and code delivery | T-21, T-22 |
-| T-24 | 11 | All | FR-01 to FR-06 | Rehearse slides and the live demonstration | T-21, T-22 |
-| T-25 | 11 | Gagan | FR-01 to FR-06 | Have a second team member extract and smoke-test the final ZIP (QR-04) | T-21, T-22 |
+| T-22 | 10 | All | FR-01 to FR-11 | Link screenshots to test results and requirements; close after integrated verification | T-19, T-21, T-32 |
+| T-23 | 11 | Nur | FR-01 to FR-11 | Coordinate group report and code delivery | T-21, T-22 (drafting can overlap) |
+| T-24 | 11 | All | FR-01 to FR-11 | Prepare slides and rehearse the verified final ZIP | T-21, T-22, T-25 |
+| T-25 | 11 | Daksh (archive), Gagan (independent review) | FR-01 to FR-11 | Extract and smoke-test the final ZIP (QR-04); record source revision and archive hash | T-21, T-22, T-32 |
 | T-26 | 4–12 | All | FR-01 to FR-06 | Maintain individual lab and forum evidence | None |
-| T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-06 | Present and submit major assignment | T-23, T-24, T-25 |
+| T-27 | 12 | All; group upload by confirmed leader | FR-01 to FR-11 | Present and submit major assignment | T-23, T-24, T-25 |
 
 ## Sprint 3 · Library circulation extension
 

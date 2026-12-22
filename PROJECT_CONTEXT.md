@@ -14,7 +14,7 @@ T-30 implemented FIFO ordinary requests, physical readiness, checkout and return
 
 T-31 integrates optional same-campus linked pickup and success-only room cancellation/no-show cleanup inside the existing SQLite writer transactions. The 41 targeted linked/room tests and all 188 tests passed. In an isolated staged Chrome run, 29 browser/JSON comparisons matched; at 09:55 a linked pickup entered READY, at 10:15 Staff released its uncollected copy and retained the checked-out loan and independent READY hold, and at 10:20 a different Student claimed the room and obtained that copy through the normal queue and checkout.
 
-T-32 added file-backed circulation race probes, expiry-on-rejected-action coverage and a Staff circulation audit. Docker system/migration checks passed with 52 circulation tests and all 195 tests (the original 143 preserved). The 23 December staged replay matched 29 browser/JSON comparisons and covered all original room requirements with the linked pickup, queue and loan invariants. Container recreation retained the complete fictional booking, release, hold, loan, copy and audit snapshot, and SQLite integrity was ok with no foreign-key violations. The controlled comparison measured 20 minutes to linked copy recovery at room release and 48 hours to ordinary pickup expiry. The development branch is locally verified for Nur’s review. The [verification record](docs/VERIFICATION_STATUS.md#sprint-3-library-circulation-development-verification) covers the acceptance evidence. Team review, final assessed report, presentation and independent source ZIP verification follow the development handoff.
+T-32 added file-backed circulation race probes, expiry-on-rejected-action coverage and a Staff circulation audit. Docker system/migration checks passed with 52 circulation tests and all 195 tests (the original 143 preserved). The 23 December staged replay matched 29 browser/JSON comparisons and covered all original room requirements with the linked pickup, queue and loan invariants. Container recreation retained the complete fictional booking, release, hold, loan, copy and audit snapshot, and SQLite integrity was ok with no foreign-key violations. In the fictional demonstration clock, linked copy recovery occurred 20 minutes after readiness at room release. A separate clock-controlled test observed ordinary expiry at the configured 48-hour boundary. The development branch is locally verified for Nur’s review. The [verification record](docs/VERIFICATION_STATUS.md#sprint-3-library-circulation-development-verification) covers the acceptance evidence. Team review, final assessed report, presentation and independent source ZIP verification follow the development handoff.
 
 ### Conceptual sketch frontend refinement
 
@@ -35,6 +35,10 @@ The site-wide colour pass gives the shared navigation a deep-aqua surface, prima
 The Staff circulation Books workspace now combines finding books, managing their physical copies and reviewing book-specific activity. Staff can register an initial quantity while adding a book, receive an automatic book reference, and add copies or edit details from the book record. The existing title/copy action routes and previous tab links remain compatible. Signed-in screens use neutral surfaces, MIT red primary actions and restrained deep aqua accents. The dashboard uses a sharp, lossless study-object illustration matching the sign-in artwork's outlined editorial style.
 
 The final UI/UX review applied focused improvements to student and staff workflows: task-specific headings, clearer pickup and loan states, compact nested navigation, explicit confirmation of cancellations, renewals and physical returns, and preservation of filtered staff book and loan contexts. All 216 automated tests passed, and Chrome reviewed 31 rendered pages at seven widths with no horizontal overflow or unlabelled visible form fields. The 29-comparison FR-01–11 staged replay and focused keyboard, confirmation and navigation checks passed. The login captures were pixel-identical at 1440 and 390 px. See the [final UI/UX verification](docs/VERIFICATION_STATUS.md#final-uiux-review).
+
+### Supervisor-perspective repository audit
+
+The review of `709ef41` corrected duplicate initial title/copy registration, catalogue queue eligibility and invalid ISBN handling. The corrected fresh Docker image passed system and migration checks, repeat room/book seed checks and all 218 tests. The staged Chrome replay passed all eleven workflows and matched 29 browser/JSON comparisons. Container recreation preserved the staged database and clock, with SQLite integrity and foreign-key checks passing. The focused Chrome registration replay and frontend generation checks passed. The student catalogue identifies the fictional holdings. The original six proposal objectives and five circulation requirements are linked to the revised delivery task map and all seven assessment criteria. See the [audit and remaining delivery evidence](docs/VERIFICATION_STATUS.md#supervisor-perspective-repository-audit).
 
 ## Sprint 2 · 14 December 2026–3 January 2027
 
@@ -127,7 +131,9 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 
 Capture your own Week 4 screenshot after running Django locally. For implementation tests, record the requirement or test ID, environment, expected and actual result, pass/fail and an evidence location. Keep evidence files in the team coursework space.
 
-## Current state
+## Historical Sprint 1 and Sprint 2 implementation milestones
+
+The following entries retain the status at each historical verification. The later Sprint 2 closeout above records the accepted T-19 evidence and team-lead freeze; it supersedes earlier pending-freeze statements.
 
 - The Time Finder implementation integrates grouped student availability, type/time confirmation and transactional room assignment, current/upcoming booking history, and the selected staff dashboard. Fresh Docker setup and all 128 Django tests passed, along with the timed Chrome walkthrough of booking, check-in, release, claim, staff slot controls, privacy and responsive layouts. See the [Time Finder verification](docs/VERIFICATION_STATUS.md#time-finder-implementation-verification).
 
@@ -155,6 +161,8 @@ Capture your own Week 4 screenshot after running Django locally. For implementat
 - [PR #29](https://github.com/ed1thub/cram-space/pull/29) merged Gagan's T-21 frontend polish for FR-05 and FR-06 at `02e041c`. The Staff Dashboard, Staff Schedule, room and slot forms, and shared login page use consistent styling, responsive layouts, visible keyboard focus indicators and readable availability labels. Existing server-side permissions, booking rules and database models remain unchanged.
 
 ## Merge log
+
+Historical entries describe the status at the time of each change. Refer to the Sprint 3 and Sprint 2 closeout sections for current readiness.
 
 Add a short entry to this section in every PR targeting `main`. Include the task or PR reference, what changed, the checks actually run and any follow-up. See Current state for later status updates. Move older entries to [Project history](docs/PROJECT_HISTORY.md) as this section grows.
 
