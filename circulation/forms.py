@@ -15,6 +15,8 @@ class CatalogueForm(forms.Form):
 
 
 class TitleForm(forms.ModelForm):
+    field_order = ("title", "author", "subject", "isbn", "catalogue_code")
+
     class Meta:
         model = BookTitle
         fields = ("catalogue_code", "title", "author", "subject", "isbn")
@@ -25,6 +27,13 @@ class TitleForm(forms.ModelForm):
         self.fields["isbn"].help_text = "The ISBN-10 or ISBN-13 edition identifier, if known."
         if self.instance.pk:
             self.fields.pop("catalogue_code")
+        else:
+            self.fields["catalogue_code"].required = False
+            self.fields["catalogue_code"].label = "Book reference (optional)"
+            self.fields["catalogue_code"].help_text = "Leave blank to assign a unique book reference automatically."
+
+    def clean_catalogue_code(self):
+        return self.cleaned_data["catalogue_code"] or f"BOOK-{uuid4().hex[:16].upper()}"
 
 
 class CopyForm(forms.ModelForm):
@@ -34,6 +43,9 @@ class CopyForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            self.fields["title"].label = "Book"
+            self.fields["code"].label = "Inventory code on the physical copy"
         if self.instance.pk:
             for name in ("code", "title", "campus"):
                 self.fields.pop(name)

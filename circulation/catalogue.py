@@ -27,6 +27,8 @@ def inventory_titles():
     return BookTitle.objects.annotate(
         copy_count=Count("copies"),
         available_count=Count("copies", filter=available),
+        melbourne_count=Count("copies", filter=Q(copies__campus="M")),
+        sydney_count=Count("copies", filter=Q(copies__campus="S")),
         melbourne_available=Count("copies", filter=available & Q(copies__campus="M")),
         sydney_available=Count("copies", filter=available & Q(copies__campus="S")),
         held_count=Count("copies", filter=Q(copies__status=BookCopy.Status.HELD)),

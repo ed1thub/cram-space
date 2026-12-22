@@ -371,3 +371,9 @@ The rebuilt Docker image passed the system and migration drift checks and all 21
 The site-wide colour refinement extends the saturated MIT palette to the navigation, student and staff page headings, active tabs, catalogue and staff search controls, schedule tables, booking summaries and inventory forms. Chrome verified 20 student and staff pages at the same seven viewport widths, including room booking confirmation, checkout, title and copy registration and room and slot forms. The exact shared sidebar and heading colours, active tab state, image containment and responsive layout were checked on the rendered pages.
 
 Django's system check and all 212 automated regression tests passed on the site-wide theme build.
+
+## Simplified book management and illustration refinement
+
+Staff circulation now offers a single Books tab to search for a book by title, author, ISBN, reference or copy code. Each record shows availability totals, per-library figures, physical copy management and book-specific activity history. Existing title/copy forms and legacy tab URLs remain functional. New book references can be generated automatically; optional identifiers and copy filters are collapsed by default. The Student dashboard illustration has been replaced with a lossless 1536 × 1024 transparent 3D study-object asset with full margins and retained responsive containment and motion.
+
+The rebuilt candidate passed Django checks and the 213-test regression suite. The staged FR-01–11 walkthrough again matched 29 browser/JSON comparisons. An isolated browser review exercised book search, optional references, initial and additional copies, registration replay, custom inventory codes, campus availability, copy status, book-specific activity, metadata editing and the student's catalogue at seven viewport sizes.

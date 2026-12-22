@@ -94,18 +94,23 @@ class StaffWorkspaceTests(CirculationTestCase):
 
     def test_tabs_render_only_selected_panel_and_inventory_groups_all_copies(self):
         BookCopy.objects.create(title=self.title, code="M-02", campus="M", location="Shelf B")
-        response = self.client.get(self.workspace, {"tab": "copies", "q": "M-01"})
+        response = self.client.get(self.workspace, {"tab": "books", "q": "M-01"})
         self.assertContains(response, self.title.title, count=1)
         self.assertNotContains(response, "Inventory code" + " M-02")
         row = response.context["page"].object_list[0]
         self.assertEqual((row.copy_count, row.available_count, row.melbourne_available, row.sydney_available), (3, 3, 2, 1))
         self.assertNotContains(response, 'id="staff-tab-heading">Hold queue')
-        self.assertContains(response, "Manage copies")
-        detail = self.client.get(self.workspace, {"tab": "copies", "title": self.title.pk})
+        self.assertContains(response, ">Manage book</a>", count=1)
+        self.assertEqual([key for key, _ in response.context["tabs"]], ["holds", "loans", "books"])
+        detail = self.client.get(self.workspace, {"tab": "books", "title": self.title.pk})
         self.assertContains(detail, "M-01")
         self.assertContains(detail, "M-02")
         self.assertContains(detail, "S-01")
         self.assertContains(detail, self.url("staff-copy-edit", self.copy.pk))
+        self.assertContains(detail, "Activity history")
+        self.assertContains(detail, "Edit book details")
+        self.assertContains(detail, self.url("staff-title-copies-add", self.title.pk))
+        self.assertContains(self.client.get(self.workspace, {"tab": "copies", "title": self.title.pk}), "M-01")
 
     def test_loan_filters_and_sort_orders(self):
         now = timezone.now()
@@ -136,11 +141,24 @@ class StaffWorkspaceTests(CirculationTestCase):
         CirculationEvent.objects.create(kind=CirculationEvent.Kind.COPY_STATUS, at=at, copy=self.sydney,
                                         actor=self.staff, reason="Selected title audit")
         self.assertNotContains(self.client.get(self.workspace, {"tab": "audit"}), "Selected title audit")
-        result = self.client.get(self.workspace, {"tab": "audit", "q": "Database"})
+        result = self.client.get(self.workspace, {"tab": "books", "title": self.title.pk, "view": "activity"})
         self.assertEqual(result.context["selected_title"], self.title)
         self.assertContains(result, "Selected title audit")
         self.assertContains(result, f"Hold #{hold.pk}")
         self.assertNotContains(result, "Other title audit")
+        legacy = self.client.get(self.workspace, {"tab": "audit", "q": "Database"})
+        self.assertContains(legacy, "Selected title audit")
+
+    def test_add_book_assigns_optional_reference_and_opens_correct_book(self):
+        response = self.client.post(self.url("staff-title-add"), {"title": "New catalogue book", "author": "Author", "subject": "Study"})
+        book = BookTitle.objects.get(title="New catalogue book")
+        self.assertTrue(book.catalogue_code.startswith("BOOK-"))
+        self.assertRedirects(response, self.workspace + f"?tab=books&title={book.pk}")
+        detail = self.client.get(response.url)
+        self.assertContains(detail, "No physical copies yet")
+        self.assertContains(detail, self.url("staff-title-copies-add", book.pk))
+        form = self.client.get(self.url("staff-copy-add"), {"title": book.pk}).context["form"]
+        self.assertEqual(form["title"].value(), book.pk)
 
     def test_title_and_bulk_copy_registration_preserve_individual_inventory(self):
         response = self.client.post(self.url("staff-title-add"), {
