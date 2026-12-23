@@ -155,7 +155,7 @@ python manage.py migrate
 Verify the shared migrations:
 
 ```sh
-python manage.py showmigrations rooms bookings
+python manage.py showmigrations rooms bookings circulation
 ```
 
 All listed migrations should be marked as applied, including the rooms migration for hourly slot constraints.
@@ -252,9 +252,11 @@ Run tests for individual applications:
 python manage.py test accounts -v 2
 python manage.py test rooms -v 2
 python manage.py test bookings -v 2
+python manage.py test circulation -v 2
+python manage.py test config -v 2
 ```
 
-The suite covers authentication, role and ownership checks, room and slot validation, reservation and cancellation, timed check-in, staff release, remaining-time claims, and browser/JSON availability parity. See the [verification record](docs/VERIFICATION_STATUS.md) for results tied to specific revisions.
+The suite covers authentication, role and ownership checks, room and slot validation, reservation and cancellation, timed check-in, staff release, remaining-time claims, browser/JSON availability parity, the book catalogue, holds, loans and linked pickups, and the production and demonstration settings. See the [verification record](docs/VERIFICATION_STATUS.md) for results tied to specific revisions.
 
 ## Project structure
 
@@ -263,8 +265,10 @@ The suite covers authentication, role and ownership checks, room and slot valida
 | `accounts/` | Sign-in, roles, dashboards and test-account provisioning |
 | `rooms/` | Rooms, slots, availability search, JSON and staff controls |
 | `bookings/` | Reservations, check-in, release, claims and audit history |
-| `config/` | Django settings and URL routing |
+| `circulation/` | Book catalogue, inventory, holds, loans, linked pickups and circulation history |
+| `config/` | Django settings, URL routing, error pages and the staged demonstration clock |
 | `templates/` and `static/` | Browser templates and styles |
+| `frontend/` | Build-time source for the generated interface components |
 | `docs/` | Design, booking rules, task dependencies and verification evidence |
 | `compose.yaml` and `Dockerfile` | Local Docker setup with persistent SQLite |
 
@@ -277,5 +281,8 @@ The shared database foundation contains:
 - Slot
 - Booking
 - ReleaseEvent
+- BookTitle, BookCopy and CopyRegistration
+- BookHold and BookLoan
+- CirculationEvent
 
 Refer to [docs/ERD.md](docs/ERD.md) for database relationships, attributes, constraints, booking status transitions and shared business rules.

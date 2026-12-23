@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Please try again{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <h1>Please try again</h1>
+        <p>The system is busy, so your change was not saved. Go back and try again in a moment.</p>
+        <a class="btn" href="{% url 'home' %}">Return to dashboard</a>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}
