@@ -81,7 +81,7 @@ def prove_pod_cancellation_wins():
     squad = Slot.objects.get(room__library_code="ML-08")
     client = Client()
     client.force_login(claimant)
-    reserve = reverse("bookings:reserve", args=[squad.pk])
+    reserve = reverse("bookings:confirm-type")
     feed = client.get(reverse("availability-api"), {
         "date": day.isoformat(), "party_size": 2, "campus": "M",
     }, HTTP_HOST="127.0.0.1")
@@ -99,7 +99,10 @@ def prove_pod_cancellation_wins():
     def reserve_from_second_connection():
         try:
             with connection.execute_wrapper(watch_transaction):
-                return client.post(reserve, {"party_size": 2}, HTTP_HOST="127.0.0.1").status_code
+                return client.post(reserve, {
+                    "campus": "M", "date": day.isoformat(), "start_hour": 14, "party_size": 2,
+                    "room_type": "squad", "action": "reserve", "confirmation_token": uuid4(),
+                }, HTTP_HOST="127.0.0.1").status_code
         finally:
             connection.close()
 

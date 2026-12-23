@@ -26,6 +26,11 @@ class ProductionSettingsTests(TestCase):
         with patch.dict(os.environ, environment):
             return runpy.run_module("config.settings_production")
 
+    def test_local_debug_can_be_turned_off(self):
+        for value, expected in (("0", False), ("1", True), ("", True)):
+            with self.subTest(value=value), patch.dict(os.environ, {"CRAM_SPACE_DEBUG": value}):
+                self.assertIs(runpy.run_module("config.settings")["DEBUG"], expected)
+
     def production_overrides(self, **overrides):
         profile = self.load_settings(**overrides)
         keys = (

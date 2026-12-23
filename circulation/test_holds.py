@@ -61,7 +61,9 @@ class HoldTests(CirculationTestCase):
             self.request(campus="S", token=token)
         with self.assertRaises(BookHold.DoesNotExist):
             services.cancel_hold(self.other, hold.pk)
-        services.cancel_hold(self.student, hold.pk)
+        for _ in range(2):
+            self.assertEqual(services.cancel_hold(self.student, hold.pk).status, BookHold.Status.CANCELLED)
+        self.assertEqual(hold.events.filter(kind="cancelled").count(), 1)
         self.assertEqual(self.request(token=token).status, BookHold.Status.CANCELLED)
         self.assertNotEqual(self.request().pk, hold.pk)
 

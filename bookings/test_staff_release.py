@@ -48,6 +48,11 @@ class StaffReleaseTests(TestCase):
                 url or self.release_url, self.data if data is None else data,
             )
 
+    def test_reason_longer_than_500_characters_is_rejected(self):
+        response = self.post_at(self.grace_end, data={**self.data, "reason": "x" * 501})
+        self.assertContains(response, "at most 500 characters", status_code=400)
+        self.assertFalse(ReleaseEvent.objects.exists())
+
     def test_staff_schedule_links_only_to_an_overdue_reservation(self):
         schedule = reverse("rooms:staff-schedule")
         for clock, eligible in ((self.start, False), (self.grace_end, True)):

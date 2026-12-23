@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.contrib.auth.models import Group, User
 from django.db.models import DateTimeField, Value
@@ -36,7 +37,7 @@ class RemainingTimeClaimTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.claimant)
-        self.claim_url = f"/bookings/slots/{self.slot.pk}/claim/"
+        self.claim_url = reverse("bookings:confirm-type")
         self.search_url = reverse("rooms:search")
         self.json_url = reverse("availability-api")
         self.filters = {"date": self.start.date().isoformat(), "campus": "M", "party_size": 4}
@@ -58,11 +59,14 @@ class RemainingTimeClaimTests(TestCase):
         with patch("bookings.views.now", return_value=instant), patch(
             "django.db.models.fields.timezone.now", return_value=insert_at or instant,
         ):
-            return (client or self.client).post(self.claim_url, {"party_size": 4} if data is None else data)
+            return (client or self.client).post(self.claim_url, {
+                **self.filters, "start_hour": 10, "room_type": "squad", "action": "claim",
+                "confirmation_token": uuid4(), **(data or {}),
+            })
 
     def test_claim_after_staff_release_preserves_the_slot_and_history(self):
         event = self.staff_release()
-        response = self.post_claim(data={"student_id": self.original.pk, "party_size": 4})
+        response = self.post_claim(data={"student_id": self.original.pk})
 
         claimed = Booking.objects.get(slot=self.slot, student=self.claimant)
         self.assertRedirects(response, reverse("bookings:detail", args=[claimed.pk]))
@@ -134,10 +138,10 @@ class RemainingTimeClaimTests(TestCase):
 
         second = Client()
         second.force_login(self.other)
-        rejected = self.post_claim(client=second, data={"party_size": self.filters["party_size"]})
+        rejected = self.post_claim(client=second)
         self.assertContains(rejected, "This slot is no longer available", status_code=409)
         self.assertContains(rejected, "This claim did not go through.", status_code=409)
-        self.assertEqual(rejected.context["search_url"], reverse("rooms:search", query=self.filters))
+        self.assertEqual(rejected.context["search_url"], reverse("rooms:search", query={**self.filters, "start_hour": 10}))
         with patch("rooms.availability.now", return_value=self.claim_at):
             slot, = second.get(self.json_url, self.filters).json()["slots"]
         self.assertEqual((slot["counts"]["Taken"], slot["eligible_actions"]), (1, []))
@@ -149,7 +153,7 @@ class RemainingTimeClaimTests(TestCase):
         self.assertEqual(rejected.status_code, 400)
         self.assertEqual(
             rejected.context["search_url"],
-            reverse("rooms:search", query={**self.filters, "party_size": 1}),
+            reverse("rooms:search", query={**self.filters, "party_size": 1, "start_hour": 10}),
         )
         self.assertFalse(Booking.objects.filter(slot=self.slot, student=self.claimant).exists())
 
@@ -162,11 +166,16 @@ class RemainingTimeClaimTests(TestCase):
 
         student = Client(enforce_csrf_checks=True)
         student.force_login(self.claimant)
-        self.assertEqual(student.get(self.claim_url).status_code, 405)
+        with patch("bookings.views.now", return_value=self.claim_at):
+            preview = student.get(self.claim_url, {
+                **self.filters, "start_hour": 10, "room_type": "squad", "action": "claim",
+            })
+        self.assertEqual(preview.status_code, 200)
+        self.assertFalse(Booking.objects.filter(student=self.claimant).exists())
         self.assertEqual(self.post_claim(client=student).status_code, 403)
         with patch("rooms.availability.now", return_value=self.claim_at):
             student.get(self.search_url, self.filters)
         token = student.cookies["csrftoken"].value
-        response = self.post_claim(client=student, data={"csrfmiddlewaretoken": token, "party_size": 4})
+        response = self.post_claim(client=student, data={"csrfmiddlewaretoken": token})
         claimed = Booking.objects.get(student=self.claimant)
         self.assertRedirects(response, reverse("bookings:detail", args=[claimed.pk]))

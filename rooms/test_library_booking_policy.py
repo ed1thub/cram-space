@@ -1,5 +1,6 @@
 from datetime import datetime, time, timedelta
 from unittest.mock import patch
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import Group, User
@@ -67,13 +68,19 @@ class LibraryBookingPolicyTests(TestCase):
         self.assertEqual(browser.status_code, 200)
         return browser, api
 
+    def request_data(self, slot, action, data):
+        starts_at = slot.starts_at.astimezone(MELBOURNE)
+        return {
+            "campus": slot.room.library_campus, "date": starts_at.date().isoformat(), "start_hour": starts_at.hour,
+            "room_type": slot.room.library_type, "action": action, "confirmation_token": uuid4(), **data,
+        }
+
     def reserve(self, slot, data):
-        url = reverse("bookings:reserve", args=[slot.pk])
         with (
             patch("rooms.availability.now", return_value=self.before_start),
             patch("django.db.models.fields.timezone.now", return_value=self.before_start),
         ):
-            return self.client.post(url, data)
+            return self.client.post(reverse("bookings:confirm-type"), self.request_data(slot, "reserve", data))
 
     def book_pods(self, pods):
         return [
@@ -85,6 +92,12 @@ class LibraryBookingPolicyTests(TestCase):
             )
             for index, slot in enumerate(pods)
         ]
+
+    def test_search_opens_on_the_next_day_with_open_slots(self):
+        opening_date = lambda: self.client.get(reverse("rooms:search")).context["form"].initial["date"]
+        self.assertEqual(opening_date(), self.starts_at.date())
+        Slot.objects.update(is_blocked=True)
+        self.assertEqual(opening_date(), timezone.localdate(timezone=MELBOURNE))
 
     def test_party_size_matrix_matches_html_and_json(self):
         pod_rows = [(14, "pod", 7)]
@@ -213,19 +226,19 @@ class LibraryBookingPolicyTests(TestCase):
             ReleaseEvent.objects.create(
                 booking=original, released_by=self.staff, reason="Vacant on inspection.",
             )
-        claim = reverse("bookings:claim", args=[slot.pk])
+        claim = reverse("bookings:confirm-type")
 
         for party_size, instant in ((2, release_time), (3, slot.ends_at)):
             with self.subTest(party_size=party_size, instant=instant):
                 with patch("bookings.views.now", return_value=instant):
-                    self.assertEqual(self.client.post(claim, {"party_size": party_size}).status_code, 409)
+                    self.assertEqual(self.client.post(claim, self.request_data(slot, "claim", {"party_size": party_size})).status_code, 409)
 
         claim_time = slot.ends_at - timedelta(seconds=1)
         with (
             patch("bookings.views.now", return_value=claim_time),
             patch("django.db.models.fields.timezone.now", return_value=claim_time),
         ):
-            self.assertEqual(self.client.post(claim, {"party_size": 3}).status_code, 302)
+            self.assertEqual(self.client.post(claim, self.request_data(slot, "claim", {"party_size": 3})).status_code, 302)
         booking = Booking.objects.get(slot=slot, student=self.student)
         self.assertEqual(booking.party_size, 3)
         self.assertEqual(booking.status, Booking.Status.CHECKED_IN)

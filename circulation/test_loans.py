@@ -82,5 +82,7 @@ class LoanTests(CirculationTestCase):
         returned = services.return_loan(self.staff, loan.pk)
         self.assertEqual(returned.returned_at, self.at)
         self.assertEqual(loan.events.filter(kind=CirculationEvent.Kind.RETURNED).count(), 1)
-        with self.assertRaises(services.CirculationError):
-            services.return_loan(self.staff, loan.pk)
+        # A repeated return reports the original one and records nothing new.
+        self.at += timedelta(minutes=1)
+        self.assertEqual(services.return_loan(self.staff, loan.pk).returned_at, returned.returned_at)
+        self.assertEqual(loan.events.filter(kind=CirculationEvent.Kind.RETURNED).count(), 1)

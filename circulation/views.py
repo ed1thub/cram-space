@@ -401,7 +401,9 @@ def staff_checkout(request):
         if form.is_valid():
             data = form.cleaned_data
             student = get_user_model().objects.filter(username=data["student"]).first()
-            copy = BookCopy.objects.filter(code=data["copy_code"]).first()
+            copies = list(BookCopy.objects.filter(code__iexact=data["copy_code"]))
+            # Older codes may differ only by case, so an inexact match must be the only one.
+            copy = next((item for item in copies if item.code == data["copy_code"]), copies[0] if len(copies) == 1 else None)
             if not student or not copy:
                 form.add_error(None, "Select a valid student username and inventory code.")
             else:

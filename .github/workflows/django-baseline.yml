@@ -3,6 +3,8 @@ name: Django baseline
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -38,5 +40,6 @@ jobs:
           python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
           python manage.py seed_rooms
+          python manage.py seed_books
       - name: Run the Django tests
         run: python manage.py test -v 2

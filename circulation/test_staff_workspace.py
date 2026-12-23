@@ -259,7 +259,7 @@ class StaffWorkspaceTests(CirculationTestCase):
     def test_single_copy_registration_is_audited(self):
         response = self.client.post(self.url("staff-copy-add"), {"code": "M-new", "title": self.title.pk, "campus": "M", "location": "Shelf"})
         self.assertEqual(response.status_code, 302)
-        copy = BookCopy.objects.get(code="M-new")
+        copy = BookCopy.objects.get(code="M-NEW")
         self.assertTrue(copy.events.filter(kind=CirculationEvent.Kind.COPY_STATUS, actor=self.staff).exists())
 
     def test_staff_can_filter_holds_and_loans_by_library(self):

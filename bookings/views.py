@@ -2,6 +2,7 @@ from datetime import timedelta
 from uuid import uuid4
 
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models.functions import Now
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,9 +16,7 @@ from circulation.models import CirculationEvent
 from circulation.policy import session_window
 from circulation.services import ACTIVE_HOLDS, close_session_holds
 from rooms.availability import AVAILABLE, CLAIMABLE, search_slots
-from rooms.forms import PartySizeForm
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot, library_codes, library_day_bounds, library_timezone
-from rooms.models import Slot
 
 from .forms import ReleaseBookingForm, RoomTypeBookingForm
 from .models import CHECK_IN_WINDOW, Booking, ReleaseEvent, release_eligibility
@@ -53,19 +52,14 @@ def prepare_booking(booking, current_time):
 @require_safe
 def booking_history(request):
     current_time = now()
-    bookings = list(Booking.objects.for_student(request.user).select_related("slot__room"))
-    active_bookings = []
-    past_bookings = []
-    for booking in bookings:
+    bookings = Booking.objects.for_student(request.user).select_related("slot__room")
+    active_bookings = list(bookings.active().filter(slot__ends_at__gt=current_time).order_by("slot__starts_at", "pk"))
+    past_bookings = Paginator(
+        bookings.exclude(pk__in=[booking.pk for booking in active_bookings]).order_by("-created_at", "-pk"), 15,
+    ).get_page(request.GET.get("page"))
+    for booking in (*active_bookings, *past_bookings):
         prepare_booking(booking, current_time)
-        active = booking.status in (Booking.Status.RESERVED, Booking.Status.CHECKED_IN)
-        if active and current_time < booking.slot.ends_at:
-            active_bookings.append(booking)
-        else:
-            past_bookings.append(booking)
-    active_bookings.sort(key=lambda booking: booking.slot.starts_at)
     return render(request, "bookings/history.html", {
-        "bookings": bookings,
         "active_bookings": active_bookings,
         "past_bookings": past_bookings,
         "server_now": current_time,
@@ -118,19 +112,18 @@ def eligible_type_slots(criteria, student, *, claim_time=None):
     ).order_by("room__library_code", "pk")
 
 
-def assign_room(request, criteria, *, include_hour=True, confirmation_token=None):
+def assign_room(request, criteria, *, confirmation_token):
     claim = criteria["action"] == "claim"
     assigned = None
     try:
         # SQLite uses IMMEDIATE transactions, so the writer lock is acquired
         # before reading the candidates or evaluating the seven-Pod fallback.
         with transaction.atomic():
-            if confirmation_token is not None:
-                existing = Booking.objects.for_student(request.user).filter(
-                    confirmation_token=confirmation_token,
-                ).first()
-                if existing is not None:
-                    return redirect("bookings:detail", booking_id=existing.pk)
+            existing = Booking.objects.for_student(request.user).filter(
+                confirmation_token=confirmation_token,
+            ).first()
+            if existing is not None:
+                return redirect("bookings:detail", booking_id=existing.pk)
             claim_time = now() if claim else None
             slot = eligible_type_slots(criteria, request.user, claim_time=claim_time).first()
             if slot is not None:
@@ -153,56 +146,28 @@ def assign_room(request, criteria, *, include_hour=True, confirmation_token=None
         if assigned is not None:
             messages.success(request, "Booking confirmed and checked in." if claim else "Booking confirmed.")
             return redirect("bookings:detail", booking_id=assigned.pk)
-    return render_type_unavailable(request, criteria, include_hour=include_hour)
+    return render_type_unavailable(request, criteria)
 
 
-@never_cache
-@role_required(STUDENT)
-@require_POST
-def reserve_slot(request, slot_id):
-    return legacy_type_booking(request, slot_id, action="reserve")
-
-
-@never_cache
-@role_required(STUDENT)
-@require_POST
-def claim_slot(request, slot_id):
-    return legacy_type_booking(request, slot_id, action="claim")
-
-
-def legacy_type_booking(request, slot_id, *, action):
-    # Old links describe a category/time only. They cannot select the physical
-    # room: allocation goes through the same server-side policy as Time Finder.
-    slot = get_object_or_404(Slot.objects.select_related("room"), pk=slot_id)
-    campus = slot.room.library_campus or "M"
-    local_start = slot.starts_at.astimezone(library_timezone(campus))
-    criteria = {
-        "campus": campus, "date": local_start.date(), "start_hour": local_start.hour,
-        "room_type": slot.room.library_type, "action": action,
-    }
-    form = PartySizeForm(request.POST)
-    if not form.is_valid():
-        return render_type_unavailable(request, criteria, include_hour=False, form=form, status=400)
-    criteria["party_size"] = form.cleaned_data["party_size"]
-    if not is_library_slot(slot):
-        return render_type_unavailable(request, criteria, include_hour=False)
-    return assign_room(request, criteria, include_hour=False)
-
-
-def render_type_unavailable(request, criteria, *, include_hour=True, form=None, status=409):
+def render_type_unavailable(request, criteria, *, form=None, status=409):
     campus = criteria.get("campus", "M")
     filters = {
         "date": criteria.get("date") or localdate(timezone=library_timezone(campus)),
         "campus": campus,
         "party_size": criteria.get("party_size", 1),
     }
-    if include_hour and criteria.get("start_hour") is not None:
+    if criteria.get("start_hour") is not None:
         filters["start_hour"] = criteria["start_hour"]
     search_url = reverse("rooms:search", query=filters)
     return render(request, "bookings/reservation_unavailable.html", {
         "search_url": search_url, "claim": criteria.get("action") == "claim",
         "input_error": status == 400, "form": form,
     }, status=status)
+
+
+def already_in_state(request, booking_id, status):
+    """A repeated click asks for a change that has already been saved."""
+    return Booking.objects.for_student(request.user).filter(pk=booking_id, status=status).exists()
 
 
 @never_cache
@@ -225,6 +190,8 @@ def cancel_booking(request, booking_id):
     except IntegrityError:
         return render_booking(request, booking_id, error="Cancellation could not be saved. Please retry.")
 
+    if already_in_state(request, booking_id, Booking.Status.CANCELLED):
+        return redirect("bookings:detail", booking_id=booking_id)
     return render_booking(
         request, booking_id, error="Only a reserved booking for a future slot can be cancelled.",
     )
@@ -244,7 +211,7 @@ def check_in_booking(request, booking_id):
         slot__starts_at__lte=Now(),
         slot__starts_at__gt=Now() - CHECK_IN_WINDOW,
     ).update(status=Booking.Status.CHECKED_IN, checked_in_at=Now())
-    if checked_in:
+    if checked_in or already_in_state(request, booking_id, Booking.Status.CHECKED_IN):
         return redirect("bookings:detail", booking_id=booking_id)
 
     return render_booking(
