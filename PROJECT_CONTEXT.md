@@ -2,6 +2,12 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## Current technical handoff (23 December 2026)
+
+PRs #37–40 are merged. The frozen application baseline is `d9193de32fbdd6cc16a61b65201e2f2b1a247332`. The final assessed-source candidate was exported from that revision and verified from a clean extraction: 219 tests, 30 browser/JSON comparisons, all eleven FRs, frontend regeneration, fresh migrations, repeat seed, six reserve/block probes and SQLite persistence/integrity passed. A subsequent local full-project audit rebuilt the same frozen archive and again passed 219 tests, 30 browser/JSON comparisons and the staged persistence checks. See [final technical verification](docs/VERIFICATION_STATUS.md#final-merged-source-and-technical-closure).
+
+The team lead approved single-member, assistant-executed technical verification for the final source handoff. The original independent teammate QR-04 check remains a recorded limitation; no independent run is attributed to another member. T-21–25 and T-28–32 are technically complete under that decision; T-26 individual confirmations and actual team review records remain separate. T-27 technical readiness is recorded. The assessed Word report, presentation, class demonstration and submission are subsequent work. Historical entries below retain the status of each tested revision and are superseded by this current handoff where applicable.
+
 ## Sprint 3 QR-03 access-denial correction
 
 The recorded local diagnostic 404 overflow for another student's booking is corrected through an application-styled, non-cacheable HTTP 404 response for view-raised missing resources in the room, booking and circulation routes. Other-owner and missing records display the same generic message without diagnostic routing details. The ownership checks, role/CSRF protection and API JSON contract continue to use their original code paths. The regression reproduced the old diagnostic response before the fix. After correction, 13 targeted access tests and all 219 automated tests passed; the new isolated browser review passed all eleven FRs and 30 HTML/JSON comparisons, including keyboard search and the owner-denial page without overflow at 390 and 1440 px. Container recreation retained the clock and all ten domain table row hashes with SQLite integrity ok and zero foreign-key violations. Independent assessed ZIP review remains a separate team handoff.

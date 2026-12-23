@@ -58,3 +58,7 @@ The revised backlog adds 56 estimated development hours. Original room requireme
 | T-32 | All | FR-01–11 | Integrated verification and comparative innovation evidence (7 h) | T-29–31 |
 
 The five development slices are implemented and locally verified on the Sprint 3 branch. See the [Sprint 3 verification record](VERIFICATION_STATUS.md#sprint-3-library-circulation-development-verification). Planned owners and estimates above record the original allocation; actual contributions and team acceptance are established at handoff.
+
+### Current closure status
+
+The planned allocations above are preserved. PRs #37–40 have merged, with final source `d9193de`. [Final verification](VERIFICATION_STATUS.md#final-merged-source-and-technical-closure) records T-21/T-22, technical T-23/T-24, T-25 under the lead-approved single-member verification approach, T-27 technical readiness, and T-28–32 as technically complete. Independent QR-04 teammate reproduction, individual T-26 confirmations, actual review attendance, and later assessed-report, slides, class demonstration and submission evidence are separate. The historical task dependencies remain the intended sequence.
