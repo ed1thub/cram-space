@@ -41,6 +41,17 @@ class TitleForm(forms.ModelForm):
         return data
 
     def clean_isbn(self):
+        isbn = self.valid_isbn()
+        if isbn and "isbn" in self.changed_data:
+            # An ISBN-10 and its 978 ISBN-13 share nine digits and identify the same edition.
+            body = isbn[:9] if len(isbn) == 10 else isbn[3:12]
+            pattern = f"^{isbn}$" if isbn.startswith("979") and len(isbn) == 13 else f"^(978)?{body}[0-9X]$"
+            other = BookTitle.objects.exclude(pk=self.instance.pk).filter(isbn__regex=pattern).first()
+            if other:
+                raise forms.ValidationError(f"This ISBN is already used by {other.title}.")
+        return isbn
+
+    def valid_isbn(self):
         isbn = self.cleaned_data["isbn"]
         if not isbn:
             return isbn
@@ -69,7 +80,11 @@ class CopyForm(forms.ModelForm):
             for name in ("code", "title", "campus"):
                 self.fields.pop(name)
 
-
+    def clean_code(self):
+        code = self.cleaned_data["code"].upper()
+        if BookCopy.objects.filter(code__iexact=code).exists():
+            raise forms.ValidationError("This code is already registered.")
+        return code
 
 
 class HoldRequestForm(forms.Form):

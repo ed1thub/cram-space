@@ -31,7 +31,7 @@ docker compose exec web python manage.py test -v 2
 docker compose down
 ```
 
-The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. This setup is for local testing and demonstrations.
+The `sqlite_data` volume keeps bookings and demo accounts across container recreation and `docker compose down`. Use `CRAM_SPACE_PORT` to choose a different localhost port if 8000 is in use. For example, run `$env:CRAM_SPACE_PORT = '8001'` in PowerShell before starting Compose. Compose turns Django's debug pages off, so errors show the application's own pages. To see diagnostics while developing, set `CRAM_SPACE_DEBUG` to `1` before starting Compose. This setup is for local testing and demonstrations.
 
 The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) refer to the pinned Sprint 1 revision. To rehearse the current library workflow with staged Melbourne time, start a fresh isolated project with `docker compose -p cram-library-demo -f compose.t19.yaml up --build -d`. Use the same project and Compose file for `exec web python manage.py seed_accounts`, `exec web python manage.py seed_books` and `exec web python -m config.t19_demo status`. Use the printed date on localhost port 8001. Confirm two Pod reservations at 10:00 am with parties of one, note their assigned room numbers, then advance through `check-in`, `release` and `claim` with the same clock command.
 

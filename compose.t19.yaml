@@ -7,6 +7,7 @@ services:
     command: ["sh", "-c", "python manage.py migrate --noinput && exec python -m config.t19_demo serve"]
     environment:
       CRAM_SPACE_SQLITE_PATH: /t19/demo.sqlite3
+      CRAM_SPACE_DEBUG: ${CRAM_SPACE_DEBUG:-0}
     ports:
       - "127.0.0.1:${CRAM_SPACE_T19_PORT:-8001}:8000"
     volumes:

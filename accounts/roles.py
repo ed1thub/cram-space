@@ -12,7 +12,7 @@ def application_role(user):
     if not user.is_authenticated:
         return None
 
-    roles = set(user.groups.values_list("name", flat=True))
+    roles = {group.name for group in user.groups.all()}
     if roles == {STUDENT}:
         return STUDENT
     if roles == {STAFF}:

@@ -141,9 +141,20 @@ class BookingAccessTests(TestCase):
         self.assertIsNotNone(cancelled_at)
         self.assertEqual(self.own.status, Booking.Status.CANCELLED)
         self.assertContains(self.client.get(self.history), "Cancelled")
-        self.assertContains(self.client.post(url), "Only a reserved booking", status_code=409)
+        self.assertRedirects(self.client.post(url), detail)
         self.own.refresh_from_db()
         self.assertEqual(self.own.cancelled_at, cancelled_at)
+
+    def test_past_bookings_are_paged_and_current_ones_stay_visible(self):
+        Booking.objects.bulk_create([
+            Booking(slot=self.own.slot, student=self.owner, status=Booking.Status.CANCELLED) for _ in range(16)
+        ])
+        for page, count in ((1, 15), (2, 1)):
+            with self.subTest(page=page):
+                response = self.client.get(self.history, {"page": page})
+                self.assertEqual(response.context["active_bookings"], [self.own])
+                self.assertEqual(len(response.context["past_bookings"]), count)
+                self.assertContains(response, f"Page {page} of 2")
 
     def test_owner_cannot_cancel_a_started_or_checked_in_booking(self):
         room = self.own.slot.room

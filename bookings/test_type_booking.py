@@ -145,12 +145,12 @@ class TypeBookingTests(TestCase):
         self.assertEqual(self.client.post(self.url, criteria).status_code, 302)
         self.assertEqual(Booking.objects.get(student=self.student).slot_id, squad.pk)
 
-    def test_legacy_slot_link_still_assigns_by_category_not_room_id(self):
-        response = self.client.post(
-            reverse("bookings:reserve", args=[self.second.pk]), {"party_size": 6},
-        )
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(Booking.objects.get(student=self.student).slot_id, self.first.pk)
+    def test_removed_slot_links_cannot_book_without_a_confirmation_token(self):
+        for action in ("reserve", "claim"):
+            with self.subTest(action=action):
+                response = self.client.post(f"/bookings/slots/{self.first.pk}/{action}/", {"party_size": 6})
+                self.assertEqual(response.status_code, 404)
+        self.assertFalse(Booking.objects.exists())
 
     def test_last_slot_claim_preserves_original_end_and_release(self):
         slot = self.create_slot("ML-02", 2, self.start.replace(hour=17))

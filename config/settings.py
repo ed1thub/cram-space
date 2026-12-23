@@ -24,9 +24,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-akr451*quo%4$lwla-6-fo9dn$2q%4=*^7b2ou-acok)fuh9jr'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = environ.get('CRAM_SPACE_DEBUG') != '0'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['.localhost', '127.0.0.1', '[::1]']
+
+# Django logs tracebacks to the console only while DEBUG is on.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {'debug_off': {'()': 'django.utils.log.RequireDebugFalse'}},
+    'handlers': {'errors': {'class': 'logging.StreamHandler', 'level': 'ERROR', 'filters': ['debug_off']}},
+    'loggers': {'django.request': {'handlers': ['errors']}},
+}
 
 
 # Application definition

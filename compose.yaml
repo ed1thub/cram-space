@@ -4,6 +4,7 @@ services:
     init: true
     environment:
       CRAM_SPACE_SQLITE_PATH: /data/db.sqlite3
+      CRAM_SPACE_DEBUG: ${CRAM_SPACE_DEBUG:-0}
     ports:
       - "127.0.0.1:${CRAM_SPACE_PORT:-8000}:8000"
     volumes:

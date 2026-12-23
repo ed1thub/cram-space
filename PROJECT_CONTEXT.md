@@ -2,13 +2,27 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## QA low-severity corrections
+
+T-21/T-22 and FR-01 to FR-04, FR-06 to FR-09, QR-02 and QR-04: the ten Low findings from the AI-assisted QA audit are corrected.
+
+- Room search opens on the next day with an open slot. Past bookings are paged 15 at a time.
+- The unused `/bookings/slots/<id>/reserve/` and `/claim/` routes are removed. Every booking now goes through the confirmation route and its replay token.
+- Repeating a completed cancellation, check-in, pickup cancellation or book return shows the saved result instead of an error, without a second event.
+- An ISBN can belong to only one title, in either its 10 or 13 digit form. New inventory codes are stored in upper case, and checkout ignores case. Existing records are not changed.
+- No-show reasons are limited to 500 characters. Catalogue queries no longer grow with the waiting list.
+- Compose runs with Django's debug pages off by default (`CRAM_SPACE_DEBUG`). The unused `/admin/` route is removed.
+- CI also runs on pushes to `main` and seeds the sample books.
+
+All 231 automated tests passed, along with the Django system and migration drift checks. The staged replay passed all eleven FRs and 30 browser/JSON comparisons with debug off. No model or migration changes.
+
 ## QA error handling and README corrections
 
 T-21/T-22, QR-01, FR-06 and FR-11: an AI-assisted QA audit of `a94ac6b` found three Medium issues, corrected here. A write that outlasts SQLite's lock timeout now returns a styled HTTP 503 retry page instead of HTTP 500. Denied access returns a styled, non-cacheable HTTP 403 page with a dashboard link, or sign-out for accounts without exactly one role. The README now documents the `circulation` app and its tests.
 
 All 223 automated tests passed, including four new error-page tests, along with the Django system and migration drift checks. The staged replay passed all eleven FRs and 30 browser/JSON comparisons. A real eight-second database lock returned HTTP 503 for cancellation, a book request and staff expiry. Check-in and staff release were tested with a simulated lock.
 
-Follow-up: ten Low findings remain for the lead to prioritize. Export and verify a new source ZIP after merge, because the frozen archive predates these corrections. Independent teammate QR-04 verification is still outstanding.
+Follow-up: the ten Low findings are corrected in the entry above. Export and verify a new source ZIP after merge, because the frozen archive predates these corrections. Independent teammate QR-04 verification is still outstanding.
 
 ## Current technical handoff (23 December 2026)
 

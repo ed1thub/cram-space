@@ -62,7 +62,7 @@ def serve():
         patch("rooms.availability.now", read_clock),
         patch.object(Now, "as_sqlite", sqlite_now),
     ):
-        call_command("runserver", "0.0.0.0:8000", use_reloader=False)
+        call_command("runserver", "0.0.0.0:8000", use_reloader=False, insecure_serving=True)
 
 
 def main():

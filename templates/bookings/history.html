@@ -31,6 +31,11 @@
         {% endfor %}
     </div>
     {% include 'components/shadcn/card_end.html' %}
+    {% if past_bookings.has_other_pages %}<nav class="form-actions" aria-label="Booking history pages">
+        {% if past_bookings.has_previous %}<a class="btn secondary" href="{% querystring page=past_bookings.previous_page_number %}">Previous</a>{% endif %}
+        <span>Page {{ past_bookings.number }} of {{ past_bookings.paginator.num_pages }}</span>
+        {% if past_bookings.has_next %}<a class="btn secondary" href="{% querystring page=past_bookings.next_page_number %}">Next</a>{% endif %}
+    </nav>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

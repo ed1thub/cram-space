@@ -24,6 +24,14 @@ from .library_policy import CAMPUS_NAMES, ROOM_CAPACITIES, is_library_slot, libr
 from .models import Room, Slot
 
 
+def next_search_date():
+    """Return the first day with an open slot that has not ended, or today when there is none."""
+    slot = Slot.objects.filter(
+        room__library_code__in=library_codes("M"), is_blocked=False, ends_at__gt=timezone.now(),
+    ).order_by("starts_at").first()
+    return localdate(slot and slot.starts_at)
+
+
 @never_cache
 @login_required
 @require_safe
@@ -33,7 +41,7 @@ def room_search(request):
 
     form = RoomSearchForm(
         request.GET or None,
-        initial={"date": localdate(), "party_size": 1},
+        initial={"date": next_search_date(), "party_size": 1},
     )
     slots = search_slots(**form.cleaned_data, student=request.user) if form.is_valid() else None
 

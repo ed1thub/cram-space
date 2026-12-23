@@ -39,7 +39,7 @@ def token_value(value):
 def eligible_waiting(title_id, campus, at):
     holds = BookHold.objects.filter(
         title_id=title_id, campus=campus, status=BookHold.Status.WAITING, student__is_active=True
-    ).select_related("student", "booking__slot__room")
+    ).select_related("student", "booking__slot__room").prefetch_related("student__groups")
     for hold in holds:
         if application_role(hold.student) != STUDENT:
             continue
@@ -202,6 +202,8 @@ def mark_hold_ready(staff, hold_id, copy_id, *, at):
 def cancel_hold(student, hold_id, *, at):
     require_role(student, STUDENT)
     hold = BookHold.objects.get(pk=hold_id, student=student)
+    if hold.status == BookHold.Status.CANCELLED:
+        return hold
     return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Student cancelled pickup.")
 
 
@@ -285,7 +287,9 @@ def renew_loan(actor, loan_id, *, at):
 def return_loan(staff, loan_id, *, at):
     require_role(staff, STAFF)
     loan = BookLoan.objects.select_related("copy").get(pk=loan_id)
-    if loan.returned_at is not None or loan.copy.status != BookCopy.Status.ON_LOAN:
+    if loan.returned_at is not None:
+        return loan
+    if loan.copy.status != BookCopy.Status.ON_LOAN:
         raise CirculationError("Only an active physical loan can be returned.")
     if at < loan.checked_out_at:
         raise CirculationError("Return time cannot precede checkout.")
