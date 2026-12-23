@@ -2,6 +2,14 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## QA error handling and README corrections
+
+T-21/T-22, QR-01, FR-06 and FR-11: an AI-assisted QA audit of `a94ac6b` found three Medium issues, corrected here. A write that outlasts SQLite's lock timeout now returns a styled HTTP 503 retry page instead of HTTP 500. Denied access returns a styled, non-cacheable HTTP 403 page with a dashboard link, or sign-out for accounts without exactly one role. The README now documents the `circulation` app and its tests.
+
+All 223 automated tests passed, including four new error-page tests, along with the Django system and migration drift checks. The staged replay passed all eleven FRs and 30 browser/JSON comparisons. A real eight-second database lock returned HTTP 503 for cancellation, a book request and staff expiry. Check-in and staff release were tested with a simulated lock.
+
+Follow-up: ten Low findings remain for the lead to prioritize. Export and verify a new source ZIP after merge, because the frozen archive predates these corrections. Independent teammate QR-04 verification is still outstanding.
+
 ## Current technical handoff (23 December 2026)
 
 PRs #37–40 are merged. The frozen application baseline is `d9193de32fbdd6cc16a61b65201e2f2b1a247332`. The final assessed-source candidate was exported from that revision and verified from a clean extraction: 219 tests, 30 browser/JSON comparisons, all eleven FRs, frontend regeneration, fresh migrations, repeat seed, six reserve/block probes and SQLite persistence/integrity passed. A subsequent local full-project audit rebuilt the same frozen archive and again passed 219 tests, 30 browser/JSON comparisons and the staged persistence checks. See [final technical verification](docs/VERIFICATION_STATUS.md#final-merged-source-and-technical-closure).
@@ -132,7 +140,7 @@ On 5 December 2026 (Melbourne time), the team confirmed the [benchmark compariso
 
 ## Shared rules
 
-- Use Django apps `accounts`, `rooms` and `bookings`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Use the proposal and team backlog to scope shared work.
+- Use Django apps `accounts`, `rooms`, `bookings` and `circulation`, templates for browser pages, and SQLite. Run the major assignment and class demonstration locally in Docker Compose. Use the proposal and team backlog to scope shared work.
 - Use fixed 60-minute slots in the selected campus's local time with timezone-aware timestamps. Keep at most one active booking per slot. Reserved and Checked In are the active statuses.
 - Before a slot starts, a student can reserve an open, unreserved slot and cancel their own Reserved booking. Staff can block or reopen eligible unreserved future slots.
 - The booking owner can check in from the slot start up to, but excluding, 15 minutes after the start.

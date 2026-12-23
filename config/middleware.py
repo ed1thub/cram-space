@@ -1,15 +1,24 @@
+from django.core.exceptions import PermissionDenied
+from django.db import OperationalError
 from django.http import Http404
 from django.shortcuts import render
 from django.utils.cache import add_never_cache_headers
 from django.utils.deprecation import MiddlewareMixin
 
 
-class ApplicationNotFoundMiddleware(MiddlewareMixin):
+class ApplicationErrorMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         if isinstance(exception, Http404) and request.resolver_match.namespace in (
             "rooms", "bookings", "circulation",
         ):
-            response = render(request, "404.html", status=404)
-            add_never_cache_headers(response)
-            return response
-        return None
+            status = 404
+        elif isinstance(exception, PermissionDenied):
+            status = 403
+        elif isinstance(exception, OperationalError) and "database is locked" in str(exception).lower():
+            # Another writer outlasted SQLite's busy timeout; the transaction rolled back.
+            status = 503
+        else:
+            return None
+        response = render(request, f"{status}.html", status=status)
+        add_never_cache_headers(response)
+        return response
