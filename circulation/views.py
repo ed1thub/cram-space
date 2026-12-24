@@ -18,6 +18,7 @@ from accounts.identity import member_number_for, person_label, person_match
 from accounts.roles import STAFF, MEMBER, application_role, role_required, visitor_or_member
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
+from shop.models import SaleItem
 
 from .catalogue import inventory_titles, search_titles, title_match
 from .forms import CatalogueForm, CheckoutForm, CopyBatchForm, CopyForm, HoldRequestForm, LinkedPickupForm, ReadyForm, TitleForm
@@ -43,7 +44,10 @@ def catalogue(request):
             requested_titles = set(BookHold.objects.filter(
                 student=request.user, campus=campus, status__in=services.ACTIVE_HOLDS,
             ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).values_list("title_id", flat=True))
+        for_sale = {item.title_id: item for item in SaleItem.objects.filter(
+            campus=campus, stock__gt=0, title__in=[book.pk for book in page])}
         for book in page:
+            book.sale_item = for_sale.get(book.pk)
             book.has_active_request = book.pk in requested_titles
             book.request_token = uuid4()
             book.waiting_count = sum(1 for _ in services.eligible_waiting(book.pk, campus, at))

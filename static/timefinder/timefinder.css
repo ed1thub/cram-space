@@ -394,6 +394,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .icon-control:hover { border-color: var(--text); }
 }
 
+/* Shop */
+.shop-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px 120px; align-items: center; gap: 8px 24px; padding-block: 22px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.shop-row .btn { width: 100%; }
+.checkout-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 32px 64px; }
+.checkout-layout > section { align-content: start; }
+.checkout-notice { padding: 12px 14px; border-radius: var(--radius-control); background: var(--soft); font-weight: 550; }
+
 @media (max-width: 1100px) {
   .search-results { grid-template-columns: minmax(0, 1fr) 320px; gap: 28px 36px; }
   .room-offer { grid-template-columns: 180px minmax(0, 1fr); gap: 22px; }
@@ -449,7 +456,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .next-room .btn { width: 100%; }
   .room-cards { grid-template-columns: minmax(0, 1fr); }
   .books-strip { align-items: flex-start; flex-direction: column; }
-  .guest-bar { padding-inline: 16px; }
+  .guest-bar { flex-wrap: wrap; height: auto; min-height: 64px; column-gap: 16px; padding: 4px 16px; }
   .guest-nav { gap: 14px; }
   .room-offer { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .room-offer .room-photo { aspect-ratio: 2.4; }
@@ -464,6 +471,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .booking-record .booking-actions { justify-content: flex-start; margin-top: 6px; }
   .booking-record:not(:has(.room-photo)) { grid-template-columns: minmax(0, 1fr); }
   .catalogue-search { grid-template-columns: minmax(0, 1fr); }
+  .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+  .shop-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .shop-row > :first-child { grid-column: 1 / -1; }
+  .shop-row .btn { min-width: 110px; }
   .catalogue-row { grid-template-columns: minmax(0, 1fr); }
   .staff-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staff-filters .field:first-of-type { grid-column: 1 / -1; }

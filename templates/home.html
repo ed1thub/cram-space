@@ -26,4 +26,11 @@
     </div>
     <a class="btn secondary" href="{% url 'circulation:catalogue' %}">Find books</a>
 </section>
+<section class="books-strip" aria-labelledby="shop-title">
+    <div>
+        <h2 id="shop-title">Buy a book</h2>
+        <p>Members buy books online and pick them up at the library.</p>
+    </div>
+    <a class="btn secondary" href="{% url 'shop:list' %}">Visit the shop</a>
+</section>
 {% endblock %}

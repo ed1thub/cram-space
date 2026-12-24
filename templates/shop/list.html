@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Book shop{% endblock %}
+{% block content %}
+<div class="catalogue-page">
+    <header class="page-heading">
+        <div><h1>Book shop</h1><p class="muted">Buy online, pick up at the library. Prices are in AUD and include GST.</p></div>
+    </header>
+    <form class="search-bar catalogue-search" method="get" action="{% url 'shop:list' %}">
+        <div class="field catalogue-autocomplete"><label for="shop-query">Title, author or subject</label><input id="shop-query" name="q" value="{{ query }}" maxlength="200" type="search"></div>
+        <div class="field"><label for="shop-campus">Library</label><select id="shop-campus" name="campus">{% for code, name in campuses %}<option value="{{ code }}"{% if code == campus %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+        <button class="btn" type="submit">Search</button>
+    </form>
+    <div class="catalogue-heading">
+        <div><h2>{{ campus_name }} shop</h2><p class="muted">{{ page.paginator.count }} matching title{{ page.paginator.count|pluralize }}.</p></div>
+    </div>
+    <div>
+    {% for item in page %}
+        <article class="shop-row">
+            <div><h3>{{ item.title.title }}</h3><p class="muted">{{ item.title.author }}, {{ item.title.subject }}</p></div>
+            <p><strong>${{ item.price }}</strong><br><span class="muted">{% if item.stock %}{{ item.stock }} left{% else %}Sold out{% endif %}</span></p>
+            <div>{% if item.stock %}<a class="btn" href="{% url 'shop:checkout' item.pk %}?quantity=1" aria-label="Buy {{ item.title.title }}">Buy</a>{% endif %}</div>
+        </article>
+    {% empty %}
+        <div class="ledger-empty empty-catalogue"><p>No matching books for sale.</p>{% if query %}<a class="btn secondary" href="?campus={{ campus }}">Clear search</a>{% endif %}</div>
+    {% endfor %}
+    </div>
+    {% if page.has_other_pages %}
+        <nav class="form-actions" aria-label="Shop pages">
+            {% if page.has_previous %}<a class="btn secondary" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a class="btn secondary" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}
