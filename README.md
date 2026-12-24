@@ -240,7 +240,7 @@ python manage.py seed_shop
 
 `seed_shop` puts the four demonstration titles on sale at both libraries. Run it after `seed_books`; reruns leave existing prices and stock unchanged.
 
-The command provisions the configured development catalogue of 20 rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
+`seed_rooms` provisions the configured development catalogue of 20 rooms per library, using `ML-01`–`ML-20` in Melbourne and `SL-01`–`SL-20` in Sydney.
 
 | Room type | Numbers in each library | Party size |
 | --- | --- | --- |

@@ -464,7 +464,10 @@ Headless Chrome 159.0.8154.113 against the local development server with `CRAM_S
 
 - Passed: visitor home, shop, **Buy**, join, member number, return to the checkout, expired-card failure (card number and CVC not sent back), receipt, log out, log in by number, three bookings and the refusal of a fourth, a book request, Staff collection and Staff refund, and the member seeing the refunded order. Staff logged in with a capitalised email.
 - Passed: checkout by Tab, typing and Enter with visible focus on the card fields and **Pay**; dismissing the cancel-request, collect and member-refund confirmations; and quantity update and payment with JavaScript off.
-- No horizontal overflow: sign-up at 390, 768 and 1440 px; login at 320 and 390 px; welcome at 390 and 768 px; booking limit, checkout, failed checkout and receipt at 320, 390, 768 and 1440 px.
+
+**Width checks**
+
+A separate run of headless Chrome on a second fresh temporary database with one Paid, one Collected and one Refunded order. No page had horizontal overflow at 320, 390, 768 or 1440 px: home, shop list, sign-up, login, welcome, account, My orders, checkout, failed checkout, receipt, booking limit, Staff orders (to collect, collected and refunded) and Staff stock. Width was measured against the page area beside the reserved scrollbar space, and a deliberately wide element was reported as overflow. Screenshots of each page were looked at at 320 and 1440 px. On the account page at 320 px a long email address wraps in the middle of a word.
 - The only console errors were the missing `favicon.ico` (404) and the expected 400 and 409 responses.
 
-**Not checked:** Docker, Python 3.14.3, Linux, Safari, Firefox, a physical phone, a screen reader, the production settings check, the staged T-19 replay, the account page, Staff stock forms and Staff circulation checkout and return in the browser, and keyboard-only use outside the checkout.
+**Not checked:** Docker, Python 3.14.3, Linux, Safari, Firefox, a physical phone, a screen reader, the production settings check, the staged T-19 replay, screenshots at 390 and 768 px in the width checks, submitting the account and Staff stock forms, Staff circulation checkout and return in the browser, and keyboard-only use outside the checkout.
