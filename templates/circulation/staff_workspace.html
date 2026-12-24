@@ -107,6 +107,11 @@
                         <p>{{ loan.student|person_label }}, {{ loan.copy.get_campus_display }}</p>
                         <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong> {% if loan.due_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                         <p>Renewals used: {{ loan.renewal_count }} of 1</p>
+                        {% if loan.due_at <= at %}
+                        <p>Email: {{ loan.student.email|default:"Not given" }}</p>
+                        <p>Phone: {{ loan.student.profile.phone|default:"Not given" }}</p>
+                        <p>Address: {{ loan.student.profile.address|default:"Not given" }}</p>
+                        {% endif %}
                     </div>
                     <div class="form-actions">
                         {% if loan.renewal_count == 0 and loan.due_at > at %}

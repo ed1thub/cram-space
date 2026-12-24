@@ -32,7 +32,7 @@
             <section class="flow-content" aria-labelledby="card-title">
                 <h2 id="card-title">Pay by card</h2>
                 <p class="checkout-notice" id="demo-notice">Demo checkout. Do not enter a real card. Any 16 digits, a future expiry date and any 3-digit CVC will work. No money is taken.</p>
-                <form method="post" action="{% url 'shop:checkout' item.pk %}" class="field-form" autocomplete="off" aria-describedby="demo-notice" data-checkout>
+                <form method="post" action="{% url 'shop:checkout' item.pk %}" class="field-form" autocomplete="off" aria-describedby="demo-notice" data-checkout data-submit-once>
                     {% csrf_token %}
                     <input type="hidden" name="quantity" value="{{ quantity }}">
                     <input type="hidden" name="checkout_token" value="{{ token }}">
@@ -46,4 +46,4 @@
     {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script src="{% static 'timefinder/checkout.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'timefinder/checkout.js' %}" defer></script><script src="{% static 'timefinder/submit-once.js' %}" defer></script>{% endblock %}

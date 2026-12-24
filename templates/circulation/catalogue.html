@@ -53,7 +53,7 @@
                         <button class="btn" type="submit">{% if book.available_count and not book.waiting_count %}Request book{% else %}Join waitlist{% endif %}</button>
                     </form>
                 {% endif %}
-                {% if book.sale_item %}<a class="btn secondary" href="{% url 'shop:checkout' book.sale_item.pk %}?quantity=1">Buy for ${{ book.sale_item.price }}</a>{% endif %}
+                {% if book.sale_item %}<a class="btn secondary" href="{% url 'shop:checkout' book.sale_item.pk %}?quantity=1" aria-label="Buy for ${{ book.sale_item.price }}: {{ book.title }}">Buy for ${{ book.sale_item.price }}</a>{% endif %}
                 </div>
             </article>
         {% empty %}

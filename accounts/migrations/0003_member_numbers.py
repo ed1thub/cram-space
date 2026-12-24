@@ -39,6 +39,8 @@ class Migration(migrations.Migration):
     operations = [
         # Old usernames are gone once converted, so reversing leaves accounts as they are.
         migrations.RunPython(number_accounts, migrations.RunPython.noop),
+        # SQLite table rebuilds recreate only indexes Django knows, so a future migration
+        # that alters auth_user must recreate this index.
         migrations.RunSQL(
             "CREATE UNIQUE INDEX accounts_user_email_ci ON auth_user (LOWER(email)) WHERE email <> ''",
             "DROP INDEX accounts_user_email_ci",

@@ -11,7 +11,7 @@
             <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}"{% if not signing_up %} aria-current="page"{% endif %}>Log in</a>
             <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}"{% if signing_up %} aria-current="page"{% endif %}>Sign up</a>
         </nav>
-        <form method="post" class="field-form">
+        <form method="post" class="field-form"{% if signing_up %} data-submit-once{% endif %}>
             {% csrf_token %}
             {% include 'components/form_fields.html' %}
             {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
@@ -20,3 +20,4 @@
     </section>
 </div>
 {% endblock %}
+{% block scripts %}{% if signing_up %}<script src="{% static 'timefinder/submit-once.js' %}" defer></script>{% endif %}{% endblock %}

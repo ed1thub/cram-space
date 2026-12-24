@@ -14,12 +14,12 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 | Member (free) | Everything above, plus book rooms, borrow books and buy books. |
 | Staff | Run rooms, lending, shop stock and order collection. |
 
-**Join** on the site creates a Member account. It asks for first name, last name, email, address, an optional phone number and a password. Each account gets an 8-digit member number and logs in with that number or its email. **My account** shows the number and edits the address and phone. Staff accounts come only from `seed_accounts`. There is no email verification, forgotten-password email or login rate limit.
+**Join** on the site creates a Member account. It asks for first name, last name, email, address, an optional phone number and a password. Each account gets an 8-digit member number and logs in with that number or its email. **My account** shows the number and edits the address and phone. Staff accounts come only from `seed_accounts`. There is no email verification, forgotten-password email or login rate limit. Members cannot change their own email.
 
 ## Fair-use limits
 
 - A member can hold at most 3 upcoming bookings, and never two at the same time. Claiming released time is not stopped by the limit of 3.
-- A member with an overdue loan cannot borrow another book until it is returned.
+- A member with an overdue loan cannot request or borrow another book until it is returned.
 - A member can have at most five active loans.
 
 ## Book shop
@@ -76,9 +76,9 @@ The [T-19 results](docs/SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-fr
 
 ## Library circulation
 
-Visitors and members use **Find books** to filter the fictional catalogue by title, author, subject and library, and members use **My library** to view current requests, active loans and their own request and return history. In Staff **Circulation**, choose **Books** to find and manage a book's information, physical copies, or activity history. Add a book with its initial copies or add more copies later. Automatically assigned book references are stable across repeated submissions; a repeated new-title submission is rejected, while repeat submissions of additional copy batches return the original registration. ISBN format and checksum are validated when entered. Use the hold queue and active loans tabs to confirm pickups, checkout, return and eligible renewals; each can filter by library.
+Visitors and members use **Find books** to filter the fictional catalogue by title, author, subject and library, and members use **My library** to view current requests, active loans and their own request and return history. In Staff **Circulation**, choose **Books** to find and manage a book's information, physical copies, or activity history. Add a book with its initial copies or add more copies later. Automatically assigned book references are stable across repeated submissions; a repeated new-title submission is rejected, while repeat submissions of additional copy batches return the original registration. ISBN format and checksum are validated when entered. Use the hold queue and active loans tabs to confirm pickups, checkout, return and eligible renewals; each can filter by library. Overdue loans also show the member's email, phone and address so staff can contact them.
 
-A loan lasts 14 calendar days in the lending campus timezone, with at most five active loans across both campuses and one 14-day renewal when no other eligible member is waiting. A member with an overdue loan cannot borrow another book. Ordinary ready pickups expire after 48 elapsed hours. From a confirmed eligible study booking, a Member may opt in to a same-campus pickup within 24 hours of the start. Uncollected linked pickups end by the original slot end or when the room reservation is cancelled or released after a confirmed no-show. Physical loans remain outstanding until staff record their return.
+A loan lasts 14 calendar days in the lending campus timezone, with at most five active loans across both campuses and one 14-day renewal when no other eligible member is waiting. A member with an overdue loan cannot request or borrow another book. Ordinary ready pickups expire after 48 elapsed hours. From a confirmed eligible study booking, a Member may opt in to a same-campus pickup within 24 hours of the start. Uncollected linked pickups end by the original slot end or when the room reservation is cancelled or released after a confirmed no-show. Physical loans remain outstanding until staff record their return.
 
 The fictional bibliography and 16 copies are loaded with `seed_books`; repeat runs preserve existing metadata and status. Expiry is reconciled during circulation writes or through the Staff workspace. For explicit processing in Docker, run:
 

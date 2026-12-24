@@ -3,8 +3,12 @@ from uuid import uuid4
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+
+from accounts.models import MemberProfile
 
 from . import services
 from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
@@ -163,6 +167,42 @@ class StaffWorkspaceTests(CirculationTestCase):
             self.assertEqual(list(page(sort="alphabetical").context["page"]), [new, old])
             self.assertContains(page(), 'class="status-warning"')
             self.assertNotContains(page(filter="current"), 'class="status-warning"')
+
+    def overdue_loan(self, student, code, days=-1):
+        now = timezone.now()
+        copy = BookCopy.objects.create(title=self.title, code=code, campus="M", location="Shelf")
+        return BookLoan.objects.create(student=student, copy=copy, checked_out_at=now - timedelta(days=20),
+                                       due_at=now + timedelta(days=days))
+
+    def test_overdue_loan_rows_show_contact_details(self):
+        User.objects.filter(pk=self.student.pk).update(email="late@example.com")
+        MemberProfile.objects.create(user=self.student, address="9 <Late> Street", phone="0400 111 222")
+        loan = self.overdue_loan(self.student, "M-LATE")
+        page = self.client.get(self.workspace, {"tab": "loans"})
+        for text in ("Email: late@example.com", "Phone: 0400 111 222", "Address: 9 &lt;Late&gt; Street"):
+            self.assertContains(page, text)
+        for tab in ("holds", "books"):
+            self.assertNotContains(self.client.get(self.workspace, {"tab": tab}), "late@example.com")
+        BookLoan.objects.filter(pk=loan.pk).update(due_at=timezone.now() + timedelta(days=5))
+        current = self.client.get(self.workspace, {"tab": "loans"})
+        for text in ("late@example.com", "0400 111 222", "Late&gt; Street", "Address:"):
+            self.assertNotContains(current, text)
+
+    def test_overdue_contact_without_profile_and_no_query_per_row(self):
+        self.overdue_loan(self.student, "M-LATE-1")
+
+        def queries():
+            with CaptureQueriesContext(connection) as context:
+                response = self.client.get(self.workspace, {"tab": "loans"})
+            for text in ("Email: Not given", "Phone: Not given", "Address: Not given"):
+                self.assertContains(response, text)
+            return len(context.captured_queries)
+
+        one = queries()
+        MemberProfile.objects.create(user=self.other, address="2 Other Street")
+        self.overdue_loan(self.other, "M-LATE-2")
+        self.overdue_loan(self.other, "M-LATE-3")
+        self.assertEqual(queries(), one)
 
     def test_audit_requires_title_and_includes_all_its_event_types(self):
         other_title = self.create_title("OTHER", "Other secret title")

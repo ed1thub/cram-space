@@ -119,6 +119,26 @@ class CheckoutTests(PageTestCase):
         self.assert_no_card_secrets(response)
         self.assertFalse(Order.objects.exists())
 
+    def test_card_error_says_why_the_total_changed(self):
+        price = "The price changed to $30.00 each. Check the new total before paying."
+        stock = "Only 1 copy left. Check the new total before paying."
+        response = self.pay(card_name="")
+        for text in ("price changed", "copy left"):
+            self.assertNotContains(response, text, status_code=400)
+        SaleItem.objects.filter(pk=self.item.pk).update(stock=1)
+        response = self.pay(card_name="")
+        self.assertContains(response, stock, status_code=400)
+        self.assertNotContains(response, "price changed", status_code=400)
+        SaleItem.objects.filter(pk=self.item.pk).update(stock=5, price="30.00")
+        response = self.pay(card_name="")
+        self.assertContains(response, price, status_code=400)
+        self.assertNotContains(response, "copy left", status_code=400)
+        SaleItem.objects.filter(pk=self.item.pk).update(stock=1)
+        response = self.pay(card_name="")
+        self.assertContains(response, "Only 1 copy left.", status_code=400)
+        self.assertContains(response, price, status_code=400)
+        self.assert_no_card_secrets(response)
+
     def test_card_details_are_not_saved(self):
         self.pay()
         order = Order.objects.get()
@@ -234,7 +254,7 @@ class CatalogueBuyLinkTests(PageTestCase):
         BookCopy.objects.create(title=self.title, campus="S", code="BC-S", location="Shelf")
         sold_out = self.add_title(1, 0)
         response = self.client.get(reverse("circulation:catalogue"))
-        self.assertContains(response, f'href="{self.url}?quantity=1">Buy for $24.95</a>')
+        self.assertContains(response, f'href="{self.url}?quantity=1" aria-label="Buy for $24.95: Database Workshop">Buy for $24.95</a>')
         self.assertNotContains(response, reverse("shop:checkout", args=[sold_out.pk]))
         self.assertNotContains(self.client.get(reverse("circulation:catalogue"), {"campus": "S"}), "Buy for")
 

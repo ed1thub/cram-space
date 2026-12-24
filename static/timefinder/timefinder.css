@@ -293,7 +293,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ledger-row:first-child { padding-top: 0; border-top: 0; }
 .ledger-row:last-child { padding-bottom: 0; }
 .ledger-row > div:first-child { min-width: 0; }
-.ledger-row p { margin-top: 4px; color: var(--muted); font-size: 15px; }
+.ledger-row p { margin-top: 4px; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
 .ledger-row p strong { color: var(--text); font-weight: 600; }
 
 /* Staff room schedule */

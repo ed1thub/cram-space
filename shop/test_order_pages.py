@@ -149,6 +149,11 @@ class StaffOrderPageTests(OrderPageTestCase):
             self.assertContains(page, text)
         self.assertIn("no-store", page.headers["Cache-Control"])
 
+    def test_empty_search_points_to_the_other_status_tabs(self):
+        self.assertContains(self.client.get(self.url, {"q": "nobody"}),
+                            "No orders match your filters. Try the other status tabs.")
+        self.assertNotContains(self.client.get(self.url), "Try the other status tabs.")
+
     def test_names_are_escaped_in_the_dialog_text(self):
         User.objects.filter(pk=self.member.pk).update(first_name='"><script>')
         self.order()

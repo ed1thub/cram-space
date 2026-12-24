@@ -439,18 +439,18 @@ The team lead authorised single-member technical verification, with testing and 
 
 ## 24 December 2026 public membership and book shop
 
-Branch `feature/public-membership`, application code at `95f77bf`. Run on Windows 11 with Python 3.13.14 and Node 24.15.0. All accounts, books and card numbers were made up.
+Branch `feature/public-membership`. The migration, browser walk and width checks below ran against the code at `95f77bf`. Run on Windows 11 with Python 3.13.14 and Node 24.15.0. All accounts, books and card numbers were made up.
 
 **Automated checks**
 
-- Each app ran in its own process: `accounts` 39, `rooms` 65, `bookings` 71, `circulation` 88, `shop` 74 and `config` 10 tests, 347 in total. 346 passed. The one failure is the known Windows failure `circulation.test_models.PolicyTests.test_guarded_clock`.
+- Each app ran in its own process: `accounts` 41, `rooms` 65, `bookings` 71, `circulation` 91, `shop` 76 and `config` 10 tests, 354 in total. 353 passed. The one failure is the known Windows failure `circulation.test_models.PolicyTests.test_guarded_clock`.
 - On a fresh temporary database, `seed_shop` created 8 sale items and a rerun created 0; `seed_accounts` created 4 accounts and a rerun skipped all 4.
 - `python manage.py check` reported no issues. `python manage.py makemigrations --check --dry-run` detected no changes.
 - `npm run typecheck --prefix frontend` and `npm run build:reui --prefix frontend` passed. The rebuild left no content change; only line endings differed in the generated templates.
 
 **Migration of an existing database**
 
-A temporary database was built with the code of `origin/main` (`825ab78`): one booking, one loan from a fulfilled request, one self-signed-up account with an email, three `seed_accounts` Student accounts and one Staff account. This branch's `migrate` ran on a copy.
+A temporary database was built with the code of `origin/main` (`825ab78`): one booking, one loan from a fulfilled request, one self-signed-up account with an email (set through the model, because the old sign-up form had no email field), three `seed_accounts` Student accounts and one Staff account. This branch's `migrate` ran on a copy.
 
 - Before and after: 5 users, 2 groups, 1 booking, 1 loan, 1 request, 3 circulation events, 16 copies, 40 rooms and 2,520 slots. The booking and loan rows were unchanged, and password hashes were unchanged.
 - Student became Member. Each account had one role and an 8-digit number. Accounts without an email received one; the existing email was kept.
@@ -462,11 +462,25 @@ A temporary database was built with the code of `origin/main` (`825ab78`): one b
 
 Headless Chrome 159.0.8154.113 against the local development server with `CRAM_SPACE_DEBUG=0` and a fresh temporary database. The Staff account was a second sign-up changed to Staff in that database.
 
-- Passed: visitor home, shop, **Buy**, join, member number, return to the checkout, expired-card failure (card number and CVC not sent back), receipt, log out, log in by number, three bookings and the refusal of a fourth, a book request, Staff collection and Staff refund, and the member seeing the refunded order. Staff logged in with a capitalised email.
+- Passed: visitor home, shop, **Buy**, join, member number, return to the checkout, expired-card failure (card number and CVC not sent back), receipt, log out, log in by number, three bookings and the refusal of a fourth, a book request, Staff collection and Staff refund, the member seeing the refunded order, and the member refunding their own order. Staff logged in with a capitalised email.
 - Passed: checkout by Tab, typing and Enter with visible focus on the card fields and **Pay**; dismissing the cancel-request, collect and member-refund confirmations; and quantity update and payment with JavaScript off.
 - The only console errors were the missing `favicon.ico` (404) and the expected 400 and 409 responses.
 
 **Width checks**
 
 A separate run of headless Chrome on a second fresh temporary database with one Paid, one Collected and one Refunded order. No page had horizontal overflow at 320, 390, 768 or 1440 px: home, shop list, sign-up, login, welcome, account, My orders, checkout, failed checkout, receipt, booking limit, Staff orders (to collect, collected and refunded) and Staff stock. Width was measured against the page area beside the reserved scrollbar space, and a deliberately wide element was reported as overflow. Screenshots of each page were looked at at 320 and 1440 px. On the account page at 320 px a long email address wraps in the middle of a word.
+
 **Not checked:** Docker, Python 3.14.3, Linux, Safari, Firefox, a physical phone, a screen reader, the production settings check, the staged T-19 replay, screenshots at 390 and 768 px in the width checks, submitting the account and Staff stock forms, Staff circulation checkout and return in the browser, and keyboard-only use outside the checkout.
+
+**Rechecked after later fixes**
+
+The later fixes cover requests while overdue, staff contact details on overdue loans, the missing-name message, the checkout total message after a card error, repeated sign-up clicks and Buy link names. Rerun after them: all automated tests (counts above), `check` and `makemigrations --check --dry-run`. The migration, width checks, TypeScript and ReUI builds and the seed commands were not rerun.
+
+A separate headless Chrome run on a new temporary database passed:
+
+- An overdue member's book request was refused with the overdue message.
+- The overdue loan row showed email, phone and address at 320 and 1440 px.
+- The dashboard asked a member with no name to add it, at 320 and 1440 px.
+- A double click on **Create free account** sent one request and reached the welcome page. With the new script blocked, the same clicks sent two and showed the false email error.
+- A double click on **Pay** created one order.
+- An expired card after a price change showed both the card error and the new price.

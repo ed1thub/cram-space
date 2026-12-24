@@ -54,6 +54,22 @@ class LoanTests(CirculationTestCase):
         services.return_loan(self.staff, loan.pk)
         self.checkout(self.sydney)
 
+    def test_overdue_loan_blocks_a_book_request(self):
+        earlier, token = uuid4(), uuid4()
+        first = services.request_hold(self.student, self.title.pk, "S", request_token=earlier)
+        loan = self.checkout()
+        self.clock.return_value = loan.due_at
+        message = "You have an overdue loan. Return it before requesting another book."
+        with self.assertRaisesMessage(services.CirculationError, message):
+            services.request_hold(self.student, self.title.pk, "M", request_token=token)
+        # A repeated request still reports the first one.
+        self.assertEqual(services.request_hold(self.student, self.title.pk, "S", request_token=earlier).pk, first.pk)
+        self.client.force_login(self.student)
+        response = self.client.post(self.url("request-hold", self.title.pk), {"campus": "M", "request_token": token})
+        self.assertContains(response, message, status_code=409)
+        services.return_loan(self.staff, loan.pk)
+        services.request_hold(self.student, self.title.pk, "M", request_token=token)
+
     def test_duplicate_checkout_token_returns_same_loan(self):
         token = uuid4()
         loan = self.checkout(token=token)

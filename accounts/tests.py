@@ -216,7 +216,9 @@ class MembershipTests(TestCase):
                  ("first_name", "last_name", "email", "address", "password1", "password2")]
         cases += [("email", {"email": "ANA@Example.com"}), ("phone", {"phone": "call me"}),
                   ("password2", {"password1": "mei.chen@example.com", "password2": "mei.chen@example.com"}),
-                  ("password2", {"first_name": "Bartholomew", "password1": "Bartholomew1", "password2": "Bartholomew1"})]
+                  ("password2", {"first_name": "Bartholomew", "password1": "Bartholomew1", "password2": "Bartholomew1"}),
+                  ("password2", {"password2": "Different!Shelf482"}),
+                  ("password2", {"password1": "password123", "password2": "password123"})]
         for field, change in cases:
             with self.subTest(change=change):
                 response = self.client.post(reverse("signup"), self.details(**change))
@@ -311,6 +313,22 @@ class MembershipTests(TestCase):
         self.member.refresh_from_db()
         self.assertEqual(self.member.get_full_name(), "Ana Lima")
         self.assertEqual(list(self.client.get(url).context["form"].fields), ["address", "phone"])
+
+    def test_dashboard_asks_for_a_missing_name(self):
+        self.client.force_login(self.member)
+        url = reverse("member_dashboard")
+        self.assertNotContains(self.client.get(url), "Add your name")
+        for blank in ({"first_name": ""}, {"last_name": ""}):
+            with self.subTest(blank=blank):
+                User.objects.filter(pk=self.member.pk).update(**{"first_name": "Ana", "last_name": "Silva", **blank})
+                page = self.client.get(url)
+                self.assertContains(page, f'Add your name in <a href="{reverse("account")}">My account</a>')
+                self.assertContains(page, "Staff match it to your photo ID.")
+
+    def test_sign_up_form_disables_its_button_once_sent(self):
+        self.assertContains(self.client.get(reverse("signup")), "data-submit-once")
+        self.assertContains(self.client.get(reverse("signup")), "submit-once.js")
+        self.assertNotContains(self.client.get(reverse("login")), "data-submit-once")
 
     def test_account_menu_and_member_only_pages(self):
         for name in ("welcome", "account"):

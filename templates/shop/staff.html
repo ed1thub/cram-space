@@ -51,7 +51,7 @@
             </div>
             {% endif %}
         </div>
-    {% empty %}<p class="ledger-empty">{% if query or campus_filter %}No orders match your filters.{% elif status == 'collected' %}No collected orders.{% elif status == 'refunded' %}No refunded orders.{% else %}No orders to collect.{% endif %}</p>{% endfor %}
+    {% empty %}<p class="ledger-empty">{% if query or campus_filter %}No orders match your filters. Try the other status tabs.{% elif status == 'collected' %}No collected orders.{% elif status == 'refunded' %}No refunded orders.{% else %}No orders to collect.{% endif %}</p>{% endfor %}
     {% include 'components/shadcn/card_end.html' %}
     {% else %}
     {% if failed_form %}

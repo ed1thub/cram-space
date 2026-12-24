@@ -205,7 +205,7 @@ def staff_workspace(request):
             loan_filter = "all"
         if sort not in dict(LOAN_SORTS):
             sort = "earliest"
-        rows = staff_loans(campus, loan_filter, at).select_related("student", "copy__title")
+        rows = staff_loans(campus, loan_filter, at).select_related("student__profile", "copy__title")
         rows = rows.filter(person_match("student", query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
         order = {"earliest": ("due_at", "pk"), "latest": ("-due_at", "-pk"), "alphabetical": (Lower("copy__title__title"), "due_at", "pk")}
         rows = rows.order_by(*order[sort])

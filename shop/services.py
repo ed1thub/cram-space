@@ -20,6 +20,14 @@ class ShopError(ValueError):
     pass
 
 
+def only_left(item):
+    return f"Only {item.stock} {'copy' if item.stock == 1 else 'copies'} left."
+
+
+def price_changed(item):
+    return f"The price changed to ${item.price} each. Check the new total before paying."
+
+
 @transaction.atomic
 def save_sale_item(staff, *, title_id, campus, price, stock_change, token=None):
     """Create or reprice a sale item and add stock_change to its current stock."""
@@ -74,9 +82,9 @@ def place_order(member, item_id, *, quantity, expected_total, card_last4, checko
     if item.stock == 0:
         raise ShopError("This book is sold out.")
     if quantity > item.stock:
-        raise ShopError(f"Only {item.stock} {'copy' if item.stock == 1 else 'copies'} left.")
+        raise ShopError(only_left(item))
     if expected_total != item.price * quantity:
-        raise ShopError(f"The price changed to ${item.price} each. Check the new total before paying.")
+        raise ShopError(price_changed(item))
     if not re.fullmatch(r"[0-9]{4}", str(card_last4)):
         raise ShopError("Enter the last 4 digits of the card.")
 

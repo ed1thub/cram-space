@@ -52,6 +52,10 @@ def eligible_waiting(title_id, campus, at):
         yield hold
 
 
+def has_overdue_loan(student, at):
+    return BookLoan.objects.filter(student=student, returned_at__isnull=True, due_at__lte=at).exists()
+
+
 def renewal_block_reason(loan, at):
     if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
         return "Only a current, not-yet-due loan can be renewed once."
@@ -147,6 +151,8 @@ def request_hold(student, title_id, campus, *, request_token, booking_id=None, a
         if (existing.title_id, existing.campus, existing.booking_id) != (title_id, campus, booking_id):
             raise CirculationError("This request token was already used for a different request.")
         return existing
+    if has_overdue_loan(student, at):
+        raise CirculationError("You have an overdue loan. Return it before requesting another book.")
 
     if campus not in CAMPUS_NAMES:
         raise CirculationError("Choose a valid pickup library.")
@@ -219,7 +225,7 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
     student = get_user_model().objects.get(pk=student_id)
     if not student.is_active or application_role(student) != MEMBER:
         raise CirculationError("Select an active Member account.")
-    if BookLoan.objects.filter(student=student, returned_at__isnull=True, due_at__lte=at).exists():
+    if has_overdue_loan(student, at):
         raise CirculationError("This member has an overdue loan. Return it before borrowing another book.")
     if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
         raise CirculationError("The member already has five active loans.")

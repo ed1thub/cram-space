@@ -20,7 +20,8 @@ from rooms.library_policy import CAMPUS_NAMES
 
 from .forms import CardForm, CheckoutOrderForm, SaleItemForm, StockForm
 from .models import Order, SaleItem
-from .services import ShopError, collect_order, place_order, refund_order, save_sale_item
+from .services import (ShopError, collect_order, only_left, place_order, price_changed, refund_order,
+                       save_sale_item)
 
 ORDER_FILTERS = (("paid", "To collect"), ("collected", "Collected"), ("refunded", "Refunded"))
 
@@ -59,8 +60,15 @@ def checkout(request, pk):
     data = order_form.cleaned_data
     card = CardForm(request.POST)
     if not card.is_valid():
+        error = "No payment was taken. Check the card details below."
+        if 0 < item.stock < data["quantity"]:
+            error += f" {only_left(item)}"
+        if data["expected_total"] != item.price * data["quantity"]:
+            error += f" {price_changed(item)}"
+        elif item.stock < data["quantity"]:
+            error += " Check the new total before paying."
         return checkout_page(request, item, data["quantity"], data["checkout_token"], card,
-                             error="No payment was taken. Check the card details below.", status=400)
+                             error=error, status=400)
     try:
         # No stock or price check here: a repeated POST must reach the first order.
         order = place_order(request.user, item.pk, card_last4=card.last4, **data)
