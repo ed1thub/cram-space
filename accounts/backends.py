@@ -1,5 +1,6 @@
 from django.contrib.auth.backends import ModelBackend
-from django.contrib.auth.models import User
+
+from .identity import member_number_for
 
 
 class NumberOrEmailBackend(ModelBackend):
@@ -7,9 +8,6 @@ class NumberOrEmailBackend(ModelBackend):
 
     def authenticate(self, request, username=None, password=None, **kwargs):
         if username is not None:
-            username = "".join(username.split())
-            if "@" in username:
-                found = User.objects.filter(email__iexact=username).values_list("username", flat=True)
-                # An unknown value goes through unchanged, so Django still hashes the password.
-                username = found.first() or username
+            # An unknown value goes through unchanged, so Django still hashes the password.
+            username = member_number_for(username)
         return super().authenticate(request, username=username, password=password, **kwargs)

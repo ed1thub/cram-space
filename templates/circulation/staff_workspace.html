@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load account_roles static %}
 {% block title %}Staff circulation{% endblock %}
 {% block content %}
 <div class="flow-content staff-circulation">
@@ -85,7 +85,7 @@
             {% for hold in page %}
                 <div class="section-heading ledger-row">
                     <div><h3>{{ hold.title.title }}</h3>
-                        <p>{{ hold.student.username }}, {{ hold.get_campus_display }}, {% if hold.expires_at and hold.expires_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% elif hold.status == 'ready' %}<span class="copy-state" data-state="available">Ready for pickup</span>{% else %}<span class="copy-state">{{ hold.get_status_display }}</span>{% endif %}</p>
+                        <p>{{ hold.student|person_label }}, {{ hold.get_campus_display }}, {% if hold.expires_at and hold.expires_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Pickup expired</span>{% elif hold.status == 'ready' %}<span class="copy-state" data-state="available">Ready for pickup</span>{% else %}<span class="copy-state">{{ hold.get_status_display }}</span>{% endif %}</p>
                         <p>Requested {{ hold.requested_at|date:"d M Y, H:i T" }}</p>
                         {% if hold.booking_id %}<p>Linked to room {{ hold.booking.slot.room.display_name }}.</p>{% endif %}
                         {% if hold.copy %}<p>Copy {{ hold.copy.code }}</p>{% endif %}
@@ -104,16 +104,16 @@
             {% for loan in page %}
                 <div class="section-heading ledger-row">
                     <div><h3>{{ loan.copy.title.title }}, {{ loan.copy.code }}</h3>
-                        <p>{{ loan.student.username }}, {{ loan.copy.get_campus_display }}</p>
+                        <p>{{ loan.student|person_label }}, {{ loan.copy.get_campus_display }}</p>
                         <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong> {% if loan.due_at <= at %}<span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                         <p>Renewals used: {{ loan.renewal_count }} of 1</p>
                     </div>
                     <div class="form-actions">
                         {% if loan.renewal_count == 0 and loan.due_at > at %}
                             {% if loan.renewal_block_reason %}<span class="muted">{{ loan.renewal_block_reason }}</span>
-                            {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}" data-confirm="Renew {{ loan.copy.title.title }} for {{ loan.student.username }} by 14 days? This uses their one permitted renewal.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn secondary">Renew</button></form>{% endif %}
+                            {% else %}<form method="post" action="{% url 'circulation:renew-loan' loan.pk %}" data-confirm="Renew {{ loan.copy.title.title }} for {{ loan.student|person_label }} by 14 days? This uses their one permitted renewal.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn secondary">Renew</button></form>{% endif %}
                         {% endif %}
-                        <form method="post" action="{% url 'circulation:staff-return' loan.pk %}" data-confirm="Has {{ loan.student.username }} physically returned copy {{ loan.copy.code }} ({{ loan.copy.title.title }})? Confirm only if the book is in your custody.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn">Confirm physical return</button></form>
+                        <form method="post" action="{% url 'circulation:staff-return' loan.pk %}" data-confirm="Has {{ loan.student|person_label }} physically returned copy {{ loan.copy.code }} ({{ loan.copy.title.title }})? Confirm only if the book is in your custody.">{% csrf_token %}{% include 'circulation/staff_return_fields.html' %}<button class="btn">Confirm physical return</button></form>
                     </div>
                 </div>
             {% empty %}<p class="ledger-empty">{% if query or campus_filter or loan_filter != 'all' %}No active loans match these filters.{% else %}No active loans.{% endif %}</p>{% endfor %}
@@ -151,9 +151,9 @@
                 <div class="section-heading ledger-row">
                     <div>
                         <h3>{% if event.kind == 'requested' %}Book requested{% elif event.kind == 'ready' %}Ready for pickup{% elif event.kind == 'checkout' %}Book checked out{% elif event.kind == 'returned' %}Book returned{% elif event.kind == 'renewed' %}Loan renewed{% elif event.kind == 'copy_status' and event.reason == 'Physical copy registered as available.' %}Copy registered{% elif event.kind == 'copy_status' and event.reason == 'available' %}Copy made available{% elif event.kind == 'copy_status' and event.reason == 'unavailable' %}Copy marked unavailable{% elif event.kind == 'copy_status' %}Copy availability changed{% elif event.kind == 'room_closed' %}Linked room booking closed{% else %}{{ event.get_kind_display }}{% endif %}</h3>
-                        <p>{{ event.at|date:"d M Y, H:i T" }}, Recorded by {% if event.actor %}{{ event.actor.username }}{% else %}system{% endif %}</p>
+                        <p>{{ event.at|date:"d M Y, H:i T" }}, Recorded by {% if event.actor %}{{ event.actor|person_label }}{% else %}system{% endif %}</p>
                         {% if event.copy %}<p>Copy {{ event.copy.code }}, {{ event.copy.get_campus_display }}</p>{% endif %}
-                        {% if event.hold %}<p>Hold #{{ event.hold_id }}, Member {{ event.hold.student.username }}{% if event.loan %}, Loan #{{ event.loan_id }}{% endif %}</p>{% elif event.loan %}<p>Loan #{{ event.loan_id }}, Member {{ event.loan.student.username }}</p>{% endif %}
+                        {% if event.hold %}<p>Hold #{{ event.hold_id }}, Member {{ event.hold.student|person_label }}{% if event.loan %}, Loan #{{ event.loan_id }}{% endif %}</p>{% elif event.loan %}<p>Loan #{{ event.loan_id }}, Member {{ event.loan.student|person_label }}</p>{% endif %}
                         {% if event.reason and event.reason != 'available' and event.reason != 'unavailable' %}<p>{{ event.reason }}</p>{% endif %}
                     </div>
                 </div>

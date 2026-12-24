@@ -117,8 +117,9 @@ class StaffReleaseTests(TestCase):
         self.assertEqual(event.released_by, self.staff)
         self.assertEqual(event.released_at, self.grace_end)
         self.assertEqual(event.reason, "Vacant on inspection.")
+        User.objects.filter(pk=self.staff.pk).update(first_name="Sam", last_name="Desk")
         audit = self.client.get(self.release_url)
-        self.assertContains(audit, self.staff.username)
+        self.assertContains(audit, f"Sam Desk ({self.staff.username})")
         self.assertContains(audit, event.reason)
         self.assertContains(audit, "10:15")
 

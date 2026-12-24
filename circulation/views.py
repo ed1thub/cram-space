@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.identity import member_number_for, person_label, person_match
 from accounts.roles import STAFF, MEMBER, application_role, role_required
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
@@ -143,7 +144,7 @@ def staff_suggestions(request):
     tab = request.GET.get("tab", "holds")
     if tab == "loans":
         rows = staff_loans(campus, request.GET.get("filter", "all"), clock.now())
-        fields = (("copy__title__title", "Book"), ("student__username", "Member"), ("copy__code", "Inventory code"))
+        fields = (("copy__title__title", "Book"), ("copy__code", "Inventory code"))
     elif tab == "books" and request.GET.get("title"):
         try:
             rows = BookCopy.objects.filter(title_id=int(request.GET["title"]))
@@ -158,12 +159,16 @@ def staff_suggestions(request):
                   ("catalogue_code", "Book reference"), ("copies__code", "Inventory code"), ("copies__location", "Shelf"))
     else:
         rows = staff_holds(campus)
-        fields = (("title__title", "Book"), ("student__username", "Member"), ("copy__code", "Inventory code"))
+        fields = (("title__title", "Book"), ("copy__code", "Inventory code"))
     suggestions = []
     if query:
         for field, label in fields:
             values = rows.filter(**{f"{field}__icontains": query}).order_by(field).values_list(field, flat=True).distinct()[:8]
             suggestions += [{"title": value, "detail": label} for value in values]
+        if tab != "books":
+            matched = rows.filter(person_match("student", query)).values("student_id")
+            members = get_user_model().objects.filter(pk__in=matched).order_by("first_name", "last_name", "username")[:8]
+            suggestions += [{"title": person_label(member), "detail": "Member"} for member in members]
         suggestions.sort(key=lambda item: not item["title"].lower().startswith(query.lower()))
     return JsonResponse({"suggestions": suggestions[:8]})
 
@@ -186,7 +191,7 @@ def staff_workspace(request):
 
     if tab == "holds":
         rows = staff_holds(campus).select_related("title", "student", "copy", "booking__slot__room")
-        rows = rows.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
+        rows = rows.filter(Q(title__title__icontains=query) | person_match("student", query) | Q(copy__code__icontains=query))
     elif tab == "loans":
         loan_filter = request.GET.get("filter", "all")
         sort = request.GET.get("sort", "earliest")
@@ -195,7 +200,7 @@ def staff_workspace(request):
         if sort not in dict(LOAN_SORTS):
             sort = "earliest"
         rows = staff_loans(campus, loan_filter, at).select_related("student", "copy__title")
-        rows = rows.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
+        rows = rows.filter(person_match("student", query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
         order = {"earliest": ("due_at", "pk"), "latest": ("-due_at", "-pk"), "alphabetical": (Lower("copy__title__title"), "due_at", "pk")}
         rows = rows.order_by(*order[sort])
         context.update(loan_filter=loan_filter, loan_filters=LOAN_FILTERS, sort=sort, loan_sorts=LOAN_SORTS, sort_label=dict(LOAN_SORTS)[sort])
@@ -419,7 +424,7 @@ def staff_ready(request, pk):
                 return redirect(staff_tab_url("holds", request))
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm ready copy", "submit": "Confirm in custody",
-        "description": f"{hold.title} · {hold.student.username} · {hold.get_campus_display()}",
+        "description": f"{hold.title} · {person_label(hold.student)} · {hold.get_campus_display()}",
         "back_url": staff_tab_url("holds", request),
         "return_campus": request.POST.get("campus") or request.GET.get("campus"),
     }, status=status)
@@ -445,12 +450,12 @@ def staff_checkout(request):
         status = 400
         if form.is_valid():
             data = form.cleaned_data
-            student = get_user_model().objects.filter(username=data["student"]).first()
+            student = get_user_model().objects.filter(username=member_number_for(data["student"])).first()
             copies = list(BookCopy.objects.filter(code__iexact=data["copy_code"]))
             # Older codes may differ only by case, so an inexact match must be the only one.
             copy = next((item for item in copies if item.code == data["copy_code"]), copies[0] if len(copies) == 1 else None)
             if not student or not copy:
-                form.add_error(None, "Select a valid member username and inventory code.")
+                form.add_error(None, "Select a valid member number or email and inventory code.")
             else:
                 try:
                     services.checkout(request.user, student.pk, copy.pk,
@@ -459,11 +464,11 @@ def staff_checkout(request):
                     form.add_error(None, str(error) if isinstance(error, CirculationError) else "Pickup request not found.")
                     status = 409
                 else:
-                    messages.success(request, "Physical checkout confirmed.")
+                    messages.success(request, f"Physical checkout confirmed for {person_label(student)}.")
                     return redirect(staff_tab_url("loans"))
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
-        "description": "Verify the member's identity and the inventory code on the physical book before confirming.",
+        "description": "Check photo ID against the member's name, then check the inventory code on the book.",
         "back_url": staff_tab_url(return_tab, request), "return_tab": return_tab,
         "return_campus": source.get("campus", ""), "return_filter": source.get("filter", ""), "return_sort": source.get("sort", ""),
     }, status=status)

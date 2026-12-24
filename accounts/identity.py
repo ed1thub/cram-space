@@ -25,6 +25,14 @@ def create_account(user, role, *, address=None, phone=""):
     return user
 
 
+def member_number_for(identifier):
+    """Member number for a typed number or email. An unknown value comes back, spaces removed."""
+    identifier = "".join(identifier.split())
+    if "@" in identifier:
+        return User.objects.filter(email__iexact=identifier).values_list("username", flat=True).first() or identifier
+    return identifier
+
+
 def person_label(user):
     name = user.get_full_name()
     return f"{name} ({user.username})" if name else user.username
