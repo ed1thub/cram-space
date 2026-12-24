@@ -12,7 +12,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView
 
 from .forms import SignUpForm
-from .roles import STAFF, STUDENT, application_role, role_required
+from .roles import STAFF, MEMBER, application_role, role_required
 
 
 @login_required
@@ -20,14 +20,14 @@ def home(request):
     role = application_role(request.user)
     if role == STAFF:
         return redirect("staff_dashboard")
-    if role == STUDENT:
-        return redirect("student_dashboard")
+    if role == MEMBER:
+        return redirect("member_dashboard")
     raise PermissionDenied
 
 
 @method_decorator([sensitive_post_parameters(), never_cache], name="dispatch")
 class SignUpView(RedirectURLMixin, FormView):
-    """Self sign-up always creates a Student. Staff accounts are made with seed_accounts."""
+    """Self sign-up always creates a Member. Staff accounts are made with seed_accounts."""
 
     template_name = "accounts/login.html"
     form_class = SignUpForm
@@ -44,14 +44,14 @@ class SignUpView(RedirectURLMixin, FormView):
     def form_valid(self, form):
         with transaction.atomic():
             user = form.save()
-            user.groups.add(Group.objects.get_or_create(name=STUDENT)[0])
+            user.groups.add(Group.objects.get_or_create(name=MEMBER)[0])
         login(self.request, user)
         return super().form_valid(form)
 
 
 @never_cache
-@role_required(STUDENT)
-def student_dashboard(request):
+@role_required(MEMBER)
+def member_dashboard(request):
     from bookings.models import Booking
     from bookings.views import prepare_booking
     from rooms.availability import library_slots, summarize_availability, with_availability
@@ -72,7 +72,7 @@ def student_dashboard(request):
     for row in summarize_availability(with_availability(library_slots(day, "M")), "M"):
         if row["reserve_count"]:
             free_rooms.setdefault(row["room_type"], row)
-    return render(request, "accounts/student_dashboard.html", {
+    return render(request, "accounts/member_dashboard.html", {
         "booking": booking, "room_day": day, "free_rooms": free_rooms, "room_timezone": library_timezone("M"),
         "form": RoomSearchForm(initial={"date": day, "party_size": 1}),
     })

@@ -20,9 +20,9 @@ urlpatterns = [
     ),
 
     path(
-        "student/dashboard/",
-        views.student_dashboard,
-        name="student_dashboard",
+        "member/dashboard/",
+        views.member_dashboard,
+        name="member_dashboard",
     ),
 
     path(

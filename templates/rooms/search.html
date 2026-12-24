@@ -66,7 +66,7 @@
         </div>
         {% endtimezone %}
     {% elif not form.is_bound %}
-        <h2 class="room-types-intro">Choose a campus, date and party size, or start with a room</h2>
+        <h2 class="room-types-intro">Choose a library, date and party size, or start with a room</h2>
         {% include 'rooms/room_types.html' with room_day=form.initial.date %}
     {% else %}
         <div class="search-results">{% include 'components/reui/alert.html' with tone='destructive' message='Check the highlighted filters and search again.' %}</div>

@@ -102,7 +102,7 @@ class ReadyForm(forms.Form):
 
 
 class CheckoutForm(forms.Form):
-    student = forms.CharField(max_length=150, label="Student username")
+    student = forms.CharField(max_length=150, label="Member username")
     copy_code = forms.CharField(max_length=40, label="Physical inventory code")
     hold_id = forms.IntegerField(min_value=1, required=False, widget=forms.HiddenInput)
     confirmation_token = forms.UUIDField(widget=forms.HiddenInput)

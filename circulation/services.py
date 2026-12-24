@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 
-from accounts.roles import STAFF, STUDENT, application_role
+from accounts.roles import STAFF, MEMBER, application_role
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
@@ -41,7 +41,7 @@ def eligible_waiting(title_id, campus, at):
         title_id=title_id, campus=campus, status=BookHold.Status.WAITING, student__is_active=True
     ).select_related("student", "booking__slot__room").prefetch_related("student__groups")
     for hold in holds:
-        if application_role(hold.student) != STUDENT:
+        if application_role(hold.student) != MEMBER:
             continue
         if hold.booking_id and (
             hold.expires_at <= at
@@ -56,7 +56,7 @@ def renewal_block_reason(loan, at):
     if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
         return "Only a current, not-yet-due loan can be renewed once."
     if any(hold.student_id != loan.student_id for hold in eligible_waiting(loan.copy.title_id, loan.copy.campus, at)):
-        return "Another student is waiting for this title at the lending library."
+        return "Another member is waiting for this title at the lending library."
     return ""
 
 
@@ -140,7 +140,7 @@ def set_copy_unavailable(copy_id, staff, unavailable, *, at):
 
 @circulation_write
 def request_hold(student, title_id, campus, *, request_token, booking_id=None, at):
-    require_role(student, STUDENT)
+    require_role(student, MEMBER)
     token = token_value(request_token)
     existing = BookHold.objects.filter(student=student, request_token=token).first()
     if existing:
@@ -200,11 +200,11 @@ def mark_hold_ready(staff, hold_id, copy_id, *, at):
 
 @circulation_write
 def cancel_hold(student, hold_id, *, at):
-    require_role(student, STUDENT)
+    require_role(student, MEMBER)
     hold = BookHold.objects.get(pk=hold_id, student=student)
     if hold.status == BookHold.Status.CANCELLED:
         return hold
-    return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Student cancelled pickup.")
+    return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Member cancelled pickup.")
 
 
 @circulation_write
@@ -217,10 +217,10 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
             raise CirculationError("This checkout token belongs to a different checkout.")
         return existing
     student = get_user_model().objects.get(pk=student_id)
-    if not student.is_active or application_role(student) != STUDENT:
-        raise CirculationError("Select an active Student account.")
+    if not student.is_active or application_role(student) != MEMBER:
+        raise CirculationError("Select an active Member account.")
     if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
-        raise CirculationError("The student already has five active loans.")
+        raise CirculationError("The member already has five active loans.")
     copy = BookCopy.objects.get(pk=copy_id)
     if copy.loans.filter(returned_at__isnull=True).exists():
         raise CirculationError("This copy is already on loan.")
@@ -266,11 +266,11 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
 @circulation_write
 def renew_loan(actor, loan_id, *, at):
     role = application_role(actor)
-    if role not in (STAFF, STUDENT):
+    if role not in (STAFF, MEMBER):
         raise PermissionDenied
     require_role(actor, role)
     loans = BookLoan.objects.select_related("copy")
-    if role == STUDENT:
+    if role == MEMBER:
         loans = loans.filter(student=actor)
     loan = loans.get(pk=loan_id)
     reason = renewal_block_reason(loan, at)

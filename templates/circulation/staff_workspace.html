@@ -55,7 +55,7 @@
             <input type="hidden" name="tab" value="{{ tab }}">
             {% if tab == 'loans' %}<input type="hidden" name="filter" value="{{ loan_filter }}"><input type="hidden" name="sort" value="{{ sort }}">{% endif %}
             {% if selected_title %}<input type="hidden" name="title" value="{{ selected_title.pk }}"><input type="hidden" name="view" value="copies"><input type="hidden" name="book_q" value="{{ book_query }}"><input type="hidden" name="book_page" value="{{ book_page }}">{% endif %}
-            <div class="field catalogue-autocomplete"><label for="inventory-query">{% if tab == 'holds' or tab == 'loans' %}Search by title, inventory code or student{% elif selected_title %}Find a copy by inventory code or shelf{% else %}Search by book title, author, ISBN or inventory code{% endif %}</label>
+            <div class="field catalogue-autocomplete"><label for="inventory-query">{% if tab == 'holds' or tab == 'loans' %}Search by title, inventory code or member{% elif selected_title %}Find a copy by inventory code or shelf{% else %}Search by book title, author, ISBN or inventory code{% endif %}</label>
             <input id="inventory-query" name="q" value="{{ query }}" maxlength="200" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="catalogue-options">
             <ul id="catalogue-options" class="catalogue-options" role="listbox" aria-label="Search suggestions" hidden></ul>
             <span id="catalogue-suggestion-status" class="visually-hidden" role="status"></span></div>
@@ -153,7 +153,7 @@
                         <h3>{% if event.kind == 'requested' %}Book requested{% elif event.kind == 'ready' %}Ready for pickup{% elif event.kind == 'checkout' %}Book checked out{% elif event.kind == 'returned' %}Book returned{% elif event.kind == 'renewed' %}Loan renewed{% elif event.kind == 'copy_status' and event.reason == 'Physical copy registered as available.' %}Copy registered{% elif event.kind == 'copy_status' and event.reason == 'available' %}Copy made available{% elif event.kind == 'copy_status' and event.reason == 'unavailable' %}Copy marked unavailable{% elif event.kind == 'copy_status' %}Copy availability changed{% elif event.kind == 'room_closed' %}Linked room booking closed{% else %}{{ event.get_kind_display }}{% endif %}</h3>
                         <p>{{ event.at|date:"d M Y, H:i T" }}, Recorded by {% if event.actor %}{{ event.actor.username }}{% else %}system{% endif %}</p>
                         {% if event.copy %}<p>Copy {{ event.copy.code }}, {{ event.copy.get_campus_display }}</p>{% endif %}
-                        {% if event.hold %}<p>Hold #{{ event.hold_id }}, Student {{ event.hold.student.username }}{% if event.loan %}, Loan #{{ event.loan_id }}{% endif %}</p>{% elif event.loan %}<p>Loan #{{ event.loan_id }}, Student {{ event.loan.student.username }}</p>{% endif %}
+                        {% if event.hold %}<p>Hold #{{ event.hold_id }}, Member {{ event.hold.student.username }}{% if event.loan %}, Loan #{{ event.loan_id }}{% endif %}</p>{% elif event.loan %}<p>Loan #{{ event.loan_id }}, Member {{ event.loan.student.username }}</p>{% endif %}
                         {% if event.reason and event.reason != 'available' and event.reason != 'unavailable' %}<p>{{ event.reason }}</p>{% endif %}
                     </div>
                 </div>

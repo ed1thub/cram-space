@@ -3,9 +3,9 @@
     <a class="brand" href="{% url 'home' %}">cram space</a>
     <nav class="app-nav" aria-label="Main navigation">
         {% include 'components/shadcn/sidebar_menu_start.html' %}
-        {% if role == 'Student' %}
-            {% url 'student_dashboard' as dashboard_url %}
-            {% if current == 'student_dashboard' %}
+        {% if role == 'Member' %}
+            {% url 'member_dashboard' as dashboard_url %}
+            {% if current == 'member_dashboard' %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' active=True %}
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' %}

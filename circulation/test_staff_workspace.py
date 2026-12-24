@@ -79,7 +79,7 @@ class StudentSearchTests(CirculationTestCase):
             self.client.force_login(user)
             blocked = self.client.get(url)
             self.assertNotContains(blocked, self.url("renew-loan", loan.pk))
-            self.assertContains(blocked, "Another student is waiting")
+            self.assertContains(blocked, "Another member is waiting")
         services.cancel_hold(self.other, hold.pk)
         self.assertContains(self.client.get(self.url("staff-workspace"), {"tab": "loans"}), self.url("renew-loan", loan.pk))
 

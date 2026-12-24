@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import STAFF, STUDENT, application_role, role_required
+from accounts.roles import STAFF, MEMBER, application_role, role_required
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
@@ -26,7 +26,7 @@ from . import clock, policy, services
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_safe
 def catalogue(request):
     form = CatalogueForm({"q": request.GET.get("q", ""), "campus": request.GET.get("campus", "M")})
@@ -51,7 +51,7 @@ def catalogue(request):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_safe
 def catalogue_suggestions(request):
     form = CatalogueForm({"q": request.GET.get("q", ""), "campus": request.GET.get("campus", "M")})
@@ -68,7 +68,7 @@ def catalogue_suggestions(request):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_safe
 def my_library(request):
     holds = BookHold.objects.filter(student=request.user).select_related("title", "copy", "booking")
@@ -143,7 +143,7 @@ def staff_suggestions(request):
     tab = request.GET.get("tab", "holds")
     if tab == "loans":
         rows = staff_loans(campus, request.GET.get("filter", "all"), clock.now())
-        fields = (("copy__title__title", "Book"), ("student__username", "Student"), ("copy__code", "Inventory code"))
+        fields = (("copy__title__title", "Book"), ("student__username", "Member"), ("copy__code", "Inventory code"))
     elif tab == "books" and request.GET.get("title"):
         try:
             rows = BookCopy.objects.filter(title_id=int(request.GET["title"]))
@@ -158,7 +158,7 @@ def staff_suggestions(request):
                   ("catalogue_code", "Book reference"), ("copies__code", "Inventory code"), ("copies__location", "Shelf"))
     else:
         rows = staff_holds(campus)
-        fields = (("title__title", "Book"), ("student__username", "Student"), ("copy__code", "Inventory code"))
+        fields = (("title__title", "Book"), ("student__username", "Member"), ("copy__code", "Inventory code"))
     suggestions = []
     if query:
         for field, label in fields:
@@ -371,7 +371,7 @@ def action_error(request, error, back_name, status=409, *, back_url=None):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_POST
 def request_hold(request, pk):
     get_object_or_404(BookTitle, pk=pk)
@@ -387,7 +387,7 @@ def request_hold(request, pk):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_POST
 def cancel_hold(request, pk):
     get_object_or_404(BookHold, pk=pk, student=request.user)
@@ -450,7 +450,7 @@ def staff_checkout(request):
             # Older codes may differ only by case, so an inexact match must be the only one.
             copy = next((item for item in copies if item.code == data["copy_code"]), copies[0] if len(copies) == 1 else None)
             if not student or not copy:
-                form.add_error(None, "Select a valid student username and inventory code.")
+                form.add_error(None, "Select a valid member username and inventory code.")
             else:
                 try:
                     services.checkout(request.user, student.pk, copy.pk,
@@ -463,7 +463,7 @@ def staff_checkout(request):
                     return redirect(staff_tab_url("loans"))
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
-        "description": "Verify the student's identity and the inventory code on the physical book before confirming.",
+        "description": "Verify the member's identity and the inventory code on the physical book before confirming.",
         "back_url": staff_tab_url(return_tab, request), "return_tab": return_tab,
         "return_campus": source.get("campus", ""), "return_filter": source.get("filter", ""), "return_sort": source.get("sort", ""),
     }, status=status)
@@ -474,19 +474,19 @@ def staff_checkout(request):
 @require_POST
 def renew_loan(request, pk):
     role = application_role(request.user)
-    if role not in (STUDENT, STAFF):
+    if role not in (MEMBER, STAFF):
         raise PermissionDenied
     loans = BookLoan.objects.all()
-    if role == STUDENT:
+    if role == MEMBER:
         loans = loans.filter(student=request.user)
     get_object_or_404(loans, pk=pk)
-    back = "circulation:my-library" if role == STUDENT else "circulation:staff-workspace"
+    back = "circulation:my-library" if role == MEMBER else "circulation:staff-workspace"
     try:
         services.renew_loan(request.user, pk)
     except CirculationError as error:
         return action_error(request, error, back, back_url=staff_tab_url("loans", request) if role == STAFF else None)
     messages.success(request, "Loan renewed for another 14 calendar days.")
-    return redirect(back if role == STUDENT else staff_tab_url("loans", request))
+    return redirect(back if role == MEMBER else staff_tab_url("loans", request))
 
 
 @never_cache
@@ -514,7 +514,7 @@ def staff_expire(request):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_http_methods(["GET", "HEAD", "POST"])
 def linked_pickup(request, booking_id):
     booking = get_object_or_404(

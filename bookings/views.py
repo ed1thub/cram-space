@@ -11,7 +11,7 @@ from django.utils.timezone import localdate, now
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import STAFF, STUDENT, role_required
+from accounts.roles import STAFF, MEMBER, role_required
 from circulation.models import CirculationEvent
 from circulation.policy import session_window
 from circulation.services import ACTIVE_HOLDS, close_session_holds
@@ -48,7 +48,7 @@ def prepare_booking(booking, current_time):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_safe
 def booking_history(request):
     current_time = now()
@@ -67,14 +67,14 @@ def booking_history(request):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_safe
 def booking_detail(request, booking_id):
     return render_booking(request, booking_id)
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_http_methods(["GET", "HEAD", "POST"])
 def confirm_type_booking(request):
     form = RoomTypeBookingForm(request.POST if request.method == "POST" else request.GET)
@@ -171,7 +171,7 @@ def already_in_state(request, booking_id, status):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_POST
 def cancel_booking(request, booking_id):
     try:
@@ -198,7 +198,7 @@ def cancel_booking(request, booking_id):
 
 
 @never_cache
-@role_required(STUDENT)
+@role_required(MEMBER)
 @require_POST
 def check_in_booking(request, booking_id):
     bookings = Booking.objects.for_student(request.user).select_related("slot__room")

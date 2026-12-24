@@ -11,7 +11,7 @@ def title_match(query):
 
 def search_titles(query, campus):
     if campus not in CAMPUS_NAMES:
-        raise ValueError("Unknown library campus.")
+        raise ValueError("Unknown library.")
     copy_filter = Q(copies__campus=campus)
     return BookTitle.objects.filter(title_match(query), copies__campus=campus).annotate(
         available_count=Count("copies", filter=copy_filter & Q(copies__status=BookCopy.Status.AVAILABLE), distinct=True),

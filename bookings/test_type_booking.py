@@ -16,7 +16,7 @@ from .models import Booking, ReleaseEvent
 class TypeBookingTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user(username="time_finder_student")
         cls.other = User.objects.create_user(username="time_finder_other")

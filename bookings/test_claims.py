@@ -16,7 +16,7 @@ from .models import Booking, ReleaseEvent
 class RemainingTimeClaimTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         cls.original = User.objects.create_user(username="original_no_show")
         cls.claimant = User.objects.create_user(username="eligible_claimant")

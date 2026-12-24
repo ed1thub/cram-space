@@ -10,7 +10,7 @@ from django.core.management.base import CommandError
 class AuthenticationTests(TestCase):
 
     def setUp(self):
-        self.student_group = Group.objects.create(name="Student")
+        self.student_group = Group.objects.create(name="Member")
         self.staff_group = Group.objects.create(name="Staff")
 
         self.password = "LocalTestPassword!123"
@@ -41,7 +41,7 @@ class AuthenticationTests(TestCase):
 
         self.assertRedirects(response, "/", fetch_redirect_response=False)
         user = User.objects.get(username="new_reader")
-        self.assertEqual([group.name for group in user.groups.all()], ["Student"])
+        self.assertEqual([group.name for group in user.groups.all()], ["Member"])
         self.assertFalse(user.is_staff or user.is_superuser)
         self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
         self.assertRedirects(self.client.get(reverse("signup")), "/", fetch_redirect_response=False)
@@ -56,9 +56,9 @@ class AuthenticationTests(TestCase):
         response = self.client.post(reverse("signup"), {**good, "next": "https://example.com/"})
         self.assertRedirects(response, "/", fetch_redirect_response=False)
 
-    def test_student_dashboard_showcases_room_types(self):
+    def test_member_dashboard_showcases_room_types(self):
         self.client.force_login(self.student)
-        response = self.client.get(reverse("student_dashboard"))
+        response = self.client.get(reverse("member_dashboard"))
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("no-store", response.headers["Cache-Control"])
@@ -75,7 +75,7 @@ class AuthenticationTests(TestCase):
 
     def test_student_workspace_uses_one_sidebar_destination_and_two_record_tabs(self):
         self.client.force_login(self.student)
-        overview = self.client.get(reverse("student_dashboard"))
+        overview = self.client.get(reverse("member_dashboard"))
         self.assertContains(overview, "My workspace", count=1)
         self.assertNotContains(overview, f'href="{reverse("circulation:my-library")}"')
         self.assertContains(overview, 'data-slot="sidebar-menu-button"')
@@ -104,7 +104,7 @@ class AuthenticationTests(TestCase):
 
         self.assertRedirects(
             response,
-            reverse("student_dashboard"),
+            reverse("member_dashboard"),
         )
         self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
@@ -145,11 +145,11 @@ class AuthenticationTests(TestCase):
 
         self.assertEqual(response.status_code, 403)
 
-    def test_staff_cannot_access_student_dashboard(self):
+    def test_staff_cannot_access_member_dashboard(self):
         self.client.force_login(self.staff)
 
         response = self.client.get(
-            reverse("student_dashboard")
+            reverse("member_dashboard")
         )
 
         self.assertEqual(response.status_code, 403)
@@ -174,13 +174,13 @@ class AuthenticationTests(TestCase):
         self.assertNotIn("_auth_user_id", self.client.session)
 
         response = self.client.get(
-            reverse("student_dashboard")
+            reverse("member_dashboard")
         )
 
         self.assertRedirects(
             response,
             reverse("login") + "?next=" +
-            reverse("student_dashboard"),
+            reverse("member_dashboard"),
         )
 
 class SeedAccountsTests(TestCase):
@@ -191,9 +191,9 @@ class SeedAccountsTests(TestCase):
     def test_fresh_database_and_safe_rerun(self, mock_getpass):
         mock_getpass.return_value = "FictionalTest!482"
         expected_roles = {
-            "student_demo": "Student",
-            "student_demo_2": "Student",
-            "student_demo_3": "Student",
+            "student_demo": "Member",
+            "student_demo_2": "Member",
+            "student_demo_3": "Member",
             "staff_demo": "Staff",
         }
 
@@ -220,7 +220,7 @@ class SeedAccountsTests(TestCase):
     )
     def test_unexpected_username_collision(self, mock_getpass):
 
-        student_group = Group.objects.create(name="Student")
+        student_group = Group.objects.create(name="Member")
         staff_group = Group.objects.create(name="Staff")
 
         existing_user = User.objects.create_user(
@@ -277,7 +277,7 @@ class SeedAccountsTests(TestCase):
     )
     def test_additional_collision_cases(self, mock_getpass):
 
-        student_group = Group.objects.create(name="Student")
+        student_group = Group.objects.create(name="Member")
         staff_group = Group.objects.create(name="Staff")
 
         for username in ("student_demo", "student_demo_2", "student_demo_3"):

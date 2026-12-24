@@ -75,7 +75,7 @@ class ProductionSettingsTests(TestCase):
     def test_secure_redirect_headers_and_authentication_cookies(self):
         password = secrets.token_urlsafe(24)
         user = User.objects.create_user(username="production_student", password=password)
-        user.groups.add(Group.objects.create(name="Student"))
+        user.groups.add(Group.objects.create(name="Member"))
         login_url = reverse("login")
         with override_settings(**self.production_overrides()):
             redirect = self.client.get(login_url, HTTP_HOST=self.host)

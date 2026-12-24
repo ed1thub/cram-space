@@ -15,7 +15,7 @@ from .models import Booking, ReleaseEvent
 class StaffReleaseTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student_role = Group.objects.create(name="Student")
+        student_role = Group.objects.create(name="Member")
         staff_role = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user(username="no_show_student")
         cls.staff = User.objects.create_user(username="release_staff")

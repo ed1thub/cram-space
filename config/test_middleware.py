@@ -17,7 +17,7 @@ from rooms.models import Room, Slot
 class ApplicationErrorPageTests(TransactionTestCase):
     # Real autocommit: a failed write must leave the connection usable for the page.
     def setUp(self):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         self.student = User.objects.create_user("error_student")
         self.student.groups.add(students)

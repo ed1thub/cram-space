@@ -15,7 +15,7 @@ from django.utils.timezone import localdate
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from accounts.roles import STAFF, is_student, role_required
+from accounts.roles import STAFF, is_member, role_required
 from bookings.models import CHECK_IN_WINDOW, Booking, release_eligibility
 
 from .availability import library_slots, search_slots, summarize_availability
@@ -48,7 +48,7 @@ def group_by_room_type(rows):
 @login_required
 @require_safe
 def room_search(request):
-    if not is_student(request.user):
+    if not is_member(request.user):
         raise PermissionDenied
 
     form = RoomSearchForm(

@@ -17,7 +17,7 @@ class StaffScheduleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         staff_group = Group.objects.create(name="Staff")
-        student_group = Group.objects.create(name="Student")
+        student_group = Group.objects.create(name="Member")
         cls.staff = User.objects.create_user(username="schedule_staff")
         cls.staff.groups.add(staff_group)
         cls.student = User.objects.create_user(username="schedule_student")

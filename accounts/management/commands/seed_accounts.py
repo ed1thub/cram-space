@@ -9,16 +9,16 @@ from django.db import transaction
 
 class Command(BaseCommand):
 
-    help = "Create fictional Student and Staff accounts safely."
+    help = "Create fictional Member and Staff accounts safely."
 
     def handle(self, *args, **options):
 
         collisions = []
 
         for username, role in [
-            ("student_demo", "Student"),
-            ("student_demo_2", "Student"),
-            ("student_demo_3", "Student"),
+            ("student_demo", "Member"),
+            ("student_demo_2", "Member"),
+            ("student_demo_3", "Member"),
             ("staff_demo", "Staff"),
         ]:
 

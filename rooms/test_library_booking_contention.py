@@ -56,7 +56,7 @@ class LibraryBookingContentionTests(SimpleTestCase):
 def prove_pod_cancellation_wins():
     check = Assertions()
     call_command("migrate", verbosity=0, interactive=False)
-    students, _ = Group.objects.get_or_create(name="Student")
+    students, _ = Group.objects.get_or_create(name="Member")
     holder = User.objects.create_user(username="contention_pod_holder")
     claimant = User.objects.create_user(username="contention_squad_claimant")
     holder.groups.add(students)
@@ -138,7 +138,7 @@ def concurrent_posts(requests):
 def prove_grouped_booking_contention():
     check = Assertions()
     call_command("migrate", verbosity=0, interactive=False)
-    students = Group.objects.create(name="Student")
+    students = Group.objects.create(name="Member")
     staff = Group.objects.create(name="Staff")
     users = [User.objects.create_user(username=f"type_contention_{index}") for index in range(3)]
     for user in users:

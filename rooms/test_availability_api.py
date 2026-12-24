@@ -18,7 +18,7 @@ SYDNEY = ZoneInfo("Australia/Sydney")
 class AvailabilityAPITests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student_group, _ = Group.objects.get_or_create(name="Student")
+        student_group, _ = Group.objects.get_or_create(name="Member")
         staff_group, _ = Group.objects.get_or_create(name="Staff")
         cls.student = User.objects.create_user(username="availability_student")
         cls.student.groups.add(student_group)
