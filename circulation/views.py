@@ -115,6 +115,59 @@ def staff_tab_url(tab, request=None, **params):
     return reverse("circulation:staff-workspace", query={"tab": tab, **params})
 
 
+def staff_holds(campus):
+    rows = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS)
+    return rows.filter(campus=campus) if campus else rows
+
+
+def staff_loans(campus, loan_filter, at):
+    rows = BookLoan.objects.filter(returned_at__isnull=True)
+    if campus:
+        rows = rows.filter(copy__campus=campus)
+    if loan_filter == "overdue":
+        rows = rows.filter(due_at__lte=at)
+    elif loan_filter == "current":
+        rows = rows.filter(due_at__gt=at)
+    return rows
+
+
+@never_cache
+@role_required(STAFF)
+@require_safe
+def staff_suggestions(request):
+    """Predict searches for the open staff tab, using only records that tab can show."""
+    query = request.GET.get("q", "").strip()[:200]
+    campus = request.GET.get("campus", "")
+    if campus not in CAMPUS_NAMES:
+        campus = ""
+    tab = request.GET.get("tab", "holds")
+    if tab == "loans":
+        rows = staff_loans(campus, request.GET.get("filter", "all"), clock.now())
+        fields = (("copy__title__title", "Book"), ("student__username", "Student"), ("copy__code", "Inventory code"))
+    elif tab == "books" and request.GET.get("title"):
+        try:
+            rows = BookCopy.objects.filter(title_id=int(request.GET["title"]))
+        except (ValueError, OverflowError):
+            return JsonResponse({"suggestions": []}, status=400)
+        if campus:
+            rows = rows.filter(campus=campus)
+        fields = (("code", "Inventory code"), ("location", "Shelf"))
+    elif tab == "books":
+        rows = BookTitle.objects.all()
+        fields = (("title", "Book"), ("author", "Author"), ("subject", "Subject"), ("isbn", "ISBN"),
+                  ("catalogue_code", "Book reference"), ("copies__code", "Inventory code"), ("copies__location", "Shelf"))
+    else:
+        rows = staff_holds(campus)
+        fields = (("title__title", "Book"), ("student__username", "Student"), ("copy__code", "Inventory code"))
+    suggestions = []
+    if query:
+        for field, label in fields:
+            values = rows.filter(**{f"{field}__icontains": query}).order_by(field).values_list(field, flat=True).distinct()[:8]
+            suggestions += [{"title": value, "detail": label} for value in values]
+        suggestions.sort(key=lambda item: not item["title"].lower().startswith(query.lower()))
+    return JsonResponse({"suggestions": suggestions[:8]})
+
+
 @never_cache
 @role_required(STAFF)
 @require_safe
@@ -132,10 +185,8 @@ def staff_workspace(request):
     page_number = request.GET.get("page") or request.GET.get(f"{'events' if requested_tab == 'audit' else requested_tab}_page")
 
     if tab == "holds":
-        rows = BookHold.objects.filter(status__in=services.ACTIVE_HOLDS).select_related("title", "student", "copy", "booking__slot__room")
+        rows = staff_holds(campus).select_related("title", "student", "copy", "booking__slot__room")
         rows = rows.filter(Q(title__title__icontains=query) | Q(student__username__icontains=query) | Q(copy__code__icontains=query))
-        if campus:
-            rows = rows.filter(campus=campus)
     elif tab == "loans":
         loan_filter = request.GET.get("filter", "all")
         sort = request.GET.get("sort", "earliest")
@@ -143,14 +194,8 @@ def staff_workspace(request):
             loan_filter = "all"
         if sort not in dict(LOAN_SORTS):
             sort = "earliest"
-        rows = BookLoan.objects.filter(returned_at__isnull=True).select_related("student", "copy__title")
+        rows = staff_loans(campus, loan_filter, at).select_related("student", "copy__title")
         rows = rows.filter(Q(student__username__icontains=query) | Q(copy__code__icontains=query) | Q(copy__title__title__icontains=query))
-        if campus:
-            rows = rows.filter(copy__campus=campus)
-        if loan_filter == "overdue":
-            rows = rows.filter(due_at__lte=at)
-        elif loan_filter == "current":
-            rows = rows.filter(due_at__gt=at)
         order = {"earliest": ("due_at", "pk"), "latest": ("-due_at", "-pk"), "alphabetical": (Lower("copy__title__title"), "due_at", "pk")}
         rows = rows.order_by(*order[sort])
         context.update(loan_filter=loan_filter, loan_filters=LOAN_FILTERS, sort=sort, loan_sorts=LOAN_SORTS, sort_label=dict(LOAN_SORTS)[sort])

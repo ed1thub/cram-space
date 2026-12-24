@@ -1,0 +1,21 @@
+{% url 'rooms:search' as search_url %}
+<div class="room-cards">
+    <article class="room-card" data-room-type="pod">
+        <div class="photo-frame">{% include 'rooms/photo.html' with kind='pod' %}</div>
+        <h3><a href="{{ search_url }}?campus=M&amp;date={{ room_day|date:'Y-m-d' }}&amp;party_size=1">Pod</a></h3>
+        <p>1–2 people. Solo study, online calls or one-to-one sessions.</p>
+        {% if show_free %}{% include 'rooms/room_free.html' with free=free_rooms.pod %}{% endif %}
+    </article>
+    <article class="room-card" data-room-type="squad">
+        <div class="photo-frame">{% include 'rooms/photo.html' with kind='squad' %}</div>
+        <h3><a href="{{ search_url }}?campus=M&amp;date={{ room_day|date:'Y-m-d' }}&amp;party_size=3">Squad</a></h3>
+        <p>3–4 people. Groups of 1–2 may book when all seven Pods are booked for the selected library and time.</p>
+        {% if show_free %}{% include 'rooms/room_free.html' with free=free_rooms.squad %}{% endif %}
+    </article>
+    <article class="room-card" data-room-type="max">
+        <div class="photo-frame">{% include 'rooms/photo.html' with kind='max' %}</div>
+        <h3><a href="{{ search_url }}?campus=M&amp;date={{ room_day|date:'Y-m-d' }}&amp;party_size=5">Max</a></h3>
+        <p>3–6 people. Larger group projects and exam study.</p>
+        {% if show_free %}{% include 'rooms/room_free.html' with free=free_rooms.max %}{% endif %}
+    </article>
+</div>

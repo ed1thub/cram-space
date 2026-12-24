@@ -292,3 +292,39 @@ class StaffWorkspaceTests(CirculationTestCase):
         response = self.client.get(self.workspace, {"tab": "holds"})
         self.assertNotContains(response, self.url("staff-ready", first.pk))
         self.assertContains(response, "Waiting for an available copy.")
+
+
+class StaffSuggestionTests(CirculationTestCase):
+    def suggest(self, **params):
+        return [item["title"] for item in self.client.get(self.url("staff-suggestions"), params).json()["suggestions"]]
+
+    def test_only_staff_can_read_suggestions(self):
+        self.client.force_login(self.student)
+        self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "books", "q": "a"}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "books", "q": "a"}).status_code, 302)
+
+    def test_hold_and_loan_suggestions_follow_the_open_tab_and_library(self):
+        self.client.force_login(self.staff)
+        name = self.student.username
+        self.assertEqual(self.suggest(tab="holds", q=name), [])
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.assertEqual(self.suggest(tab="holds", q=name), [name])
+        self.assertEqual(self.suggest(tab="holds", q=name, campus="S"), [])
+        self.assertEqual(self.suggest(tab="loans", q=name), [])
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+        self.assertEqual(self.suggest(tab="holds", q=name), [])
+        self.assertEqual(self.suggest(tab="loans", q=name), [name])
+        self.assertEqual(self.suggest(tab="loans", q=self.title.title[:4]), [self.title.title])
+        self.assertEqual(self.suggest(tab="loans", q=name, filter="overdue"), [])
+
+    def test_book_and_copy_suggestions_return_results_when_searched(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.suggest(tab="books", q=""), [])
+        for value in (self.title.title, self.title.author, self.copy.code):
+            self.assertIn(value, self.suggest(tab="books", q=value[:-1]))
+            results = self.client.get(self.url("staff-workspace"), {"tab": "books", "q": value})
+            self.assertIn(self.title, list(results.context["page"]))
+        self.assertEqual(self.suggest(tab="books", title=self.title.pk, q=self.copy.code), [self.copy.code])
+        self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "books", "title": "x", "q": "a"}).status_code, 400)

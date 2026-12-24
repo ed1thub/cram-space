@@ -1,0 +1,8 @@
+<form class="search-bar" method="get" action="{% url 'rooms:search' %}" aria-label="Search study rooms">
+    {% for field in form %}
+        {% if field.name != 'start_hour' or show_start_hour %}
+            <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>
+        {% endif %}
+    {% endfor %}
+    <button class="btn" type="submit">Search</button>
+</form>

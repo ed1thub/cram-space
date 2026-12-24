@@ -5,6 +5,7 @@
 <section class="panel">
     {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
+        {% include 'rooms/photo.html' with kind=booking_request.room_type %}
         <h1>{% if booking_request.action == "claim" %}Confirm remaining time{% else %}Confirm booking{% endif %}</h1>
         <p>Confirm the room type and time for your group.</p>
         {% timezone starts_at.tzinfo %}

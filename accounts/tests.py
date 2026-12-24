@@ -31,7 +31,30 @@ class AuthenticationTests(TestCase):
     def test_login_page_loads(self):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "/static/timefinder/sketch/study-kit.webp")
+        self.assertContains(response, "/static/timefinder/room-types/max.webp")
+
+    def test_sign_up_creates_a_signed_in_student_only(self):
+        details = {"username": "new_reader", "password1": "Quiet!Shelf482", "password2": "Quiet!Shelf482",
+                   "groups": self.staff_group.pk, "is_staff": "on", "is_superuser": "on"}
+        self.assertContains(self.client.get(reverse("login")), f'href="{reverse("signup")}"')
+        response = self.client.post(reverse("signup"), details)
+
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        user = User.objects.get(username="new_reader")
+        self.assertEqual([group.name for group in user.groups.all()], ["Student"])
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+        self.assertRedirects(self.client.get(reverse("signup")), "/", fetch_redirect_response=False)
+
+    def test_sign_up_rejects_bad_details_and_outside_redirects(self):
+        good = {"username": "new_reader", "password1": "Quiet!Shelf482", "password2": "Quiet!Shelf482"}
+        for change in ({"username": "TEST_student"}, {"password2": "different"}, {"password1": "12345678", "password2": "12345678"}):
+            with self.subTest(change=change):
+                response = self.client.post(reverse("signup"), {**good, **change})
+                self.assertContains(response, "errorlist")
+        self.assertFalse(User.objects.filter(username="new_reader").exists())
+        response = self.client.post(reverse("signup"), {**good, "next": "https://example.com/"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
 
     def test_student_dashboard_showcases_room_types(self):
         self.client.force_login(self.student)
@@ -43,7 +66,7 @@ class AuthenticationTests(TestCase):
             with self.subTest(room_type=room_type):
                 self.assertContains(response, f'data-room-type="{room_type}"', count=1)
                 self.assertContains(response, capacity)
-        self.assertContains(response, "/static/timefinder/sketch/study-planner-editorial.webp")
+        self.assertContains(response, "/static/timefinder/room-types/pod.webp")
         self.assertContains(response, "all seven Pods are booked for the selected library and time.")
         self.assertContains(response, f'href="{reverse("rooms:search")}"')
         self.assertContains(response, f'href="{reverse("bookings:history")}"')

@@ -6,6 +6,7 @@
     {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
         <a class="back-link" href="{% url 'bookings:history' %}">My bookings</a>
+        {% include 'rooms/photo.html' with kind=booking.slot.room.library_type %}
         <h1>{% if booking.presentation_state == 'reserved' %}Booking confirmed{% else %}Booking details{% endif %}</h1>
         {% for message in messages %}
             {% include 'components/reui/alert.html' with tone='success' message=message %}
@@ -13,7 +14,7 @@
         <div class="booking-summary">
             <div>
                 <p class="assigned-room">{{ booking.slot.room.display_name }}</p>
-                <p class="room-meta">{{ booking.slot.room.location }}{% if booking.slot.room.library_type %} · {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>
+                <p class="room-meta">{{ booking.slot.room.location }}{% if booking.slot.room.library_type %}, {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>
             </div>
             <div class="booking-status">{% include 'components/reui/badge.html' with state=booking.presentation_state label=booking.presentation_label %}</div>
         </div>

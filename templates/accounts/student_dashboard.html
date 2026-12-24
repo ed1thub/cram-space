@@ -1,64 +1,46 @@
 {% extends "base.html" %}
-{% load static %}
-{% block title %}Student Dashboard{% endblock %}
-{% block body_class %}student-shell{% endblock %}
+{% load slot_times tz %}
+{% block title %}Home{% endblock %}
 {% block content %}
-<div class="overview-page">
-    <header class="sketch-hero">
-        <div class="hero-copy">
-            <h1>Study rooms<br>and <span class="heading-mark">library books</span></h1>
-            <p>Reserve a study room, find a book or pick up where you left off.</p>
+<header class="home-hero">
+    <h1>Find your space to study</h1>
+    {% include 'rooms/search_bar.html' %}
+</header>
+{% if booking %}
+<section class="home-section" aria-labelledby="next-room-title">
+    <h2 id="next-room-title">{% if booking.status == 'checked_in' %}Your room now{% else %}Your next room{% endif %}</h2>
+    {% timezone booking.slot.room.library_timezone_name %}
+    <div class="next-room">
+        {% include 'rooms/photo.html' with kind=booking.slot.room.library_type|default:'pod' %}
+        <div>
+            <h3>{{ booking.slot.room.display_name }}</h3>
+            <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
+            <p>
+                {{ booking.slot.room.location }}.
+                {% if booking.status == 'checked_in' %}You’re checked in.
+                {% elif booking.can_check_in %}Check in before {{ booking.check_in_deadline|slot_time }}.
+                {% elif booking.can_cancel and booking.check_in_deadline %}Check in from {{ booking.slot.starts_at|date:'g:i' }} to {{ booking.check_in_deadline|date:'g:i A' }}.
+                {% elif booking.check_in_deadline %}Check-in has closed.{% endif %}
+            </p>
         </div>
-        <figure class="hero-sketch campus-art">
-            <img src="{% static 'timefinder/sketch/study-planner-editorial.webp' %}" width="1536" height="1024" alt="">
-        </figure>
-    </header>
-    <div class="overview-section-heading"><h2>Plan your visit</h2></div>
-    <section class="overview-actions" aria-label="Study and library services">
-        {% include 'components/shadcn/card_start.html' %}
-        <article class="service-card">
-            <span class="service-icon">{% include 'components/shadcn/icon.html' with name='rooms' %}</span>
-            <div>
-                <h3>Study rooms</h3>
-                <p>Find a space that fits your group, at the time you need it.</p>
-            </div>
-            <div class="service-meta"><strong>9 AM – 6 PM</strong><span>Campus-local booking hours</span></div>
-            {% url 'rooms:search' as action_url %}
-            {% include 'components/shadcn/action_link.html' with action_url=action_url action_label='Find study times' %}
-        </article>
-        {% include 'components/shadcn/card_end.html' %}
-        {% include 'components/shadcn/card_start.html' %}
-        <article class="service-card">
-            <span class="service-icon">{% include 'components/shadcn/icon.html' with name='books' %}</span>
-            <div>
-                <h3>Library books</h3>
-                <p>Search the catalogue and request a physical copy to collect.</p>
-            </div>
-            <div class="service-meta"><strong>14 days</strong><span>Standard loan period</span></div>
-            {% url 'circulation:catalogue' as action_url %}
-            {% include 'components/shadcn/action_link.html' with action_url=action_url action_label='Find books' %}
-        </article>
-        {% include 'components/shadcn/card_end.html' %}
-    </section>
-    <section class="room-notes" aria-labelledby="room-types-title">
-        <div class="overview-section-heading"><h2 id="room-types-title">Choose your room</h2></div>
-        <div class="room-note-grid">
-            <article class="room-note" data-room-type="pod">
-                <div class="room-note-seats" aria-hidden="true"><span></span><span></span></div>
-                <h3>Pod <span>1–2 people</span></h3>
-                <p>Solo study, online calls or one-to-one sessions.</p>
-            </article>
-            <article class="room-note" data-room-type="squad">
-                <div class="room-note-seats" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-                <h3>Squad <span>3–4 people</span></h3>
-                <p>Groups of 1–2 may book when all seven Pods are booked for the selected library and time.</p>
-            </article>
-            <article class="room-note" data-room-type="max">
-                <div class="room-note-seats" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-                <h3>Max <span>3–6 people</span></h3>
-                <p>Larger group projects. Squad appears first for parties of 3–4.</p>
-            </article>
-        </div>
-    </section>
-</div>
+        {% if booking.can_check_in %}
+            <form method="post" action="{% url 'bookings:check-in' booking.id %}">{% csrf_token %}<button class="btn" type="submit">Check in</button></form>
+        {% else %}
+            <a class="btn secondary" href="{% url 'bookings:detail' booking.id %}">View booking</a>
+        {% endif %}
+    </div>
+    {% endtimezone %}
+</section>
+{% endif %}
+<section class="home-section" aria-labelledby="room-types-title">
+    <h2 id="room-types-title">Rooms at Melbourne, {{ room_day|date:'l j F' }}</h2>
+    {% include 'rooms/room_types.html' with show_free=True %}
+</section>
+<section class="books-strip" aria-labelledby="books-title">
+    <div>
+        <h2 id="books-title">Need a book too?</h2>
+        <p>Request a copy from either library and keep it for 14 days.</p>
+    </div>
+    <a class="btn secondary" href="{% url 'circulation:catalogue' %}">Find books</a>
+</section>
 {% endblock %}

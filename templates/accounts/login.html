@@ -1,28 +1,30 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Sign in{% endblock %}
-{% block body_class %}login-shell{% if form.errors %} login-error{% endif %}{% endblock %}
+{% block title %}Log in{% endblock %}
 {% block content %}
 <div class="login-layout">
-    <section class="login-welcome" aria-labelledby="welcome-title">
-        <div class="login-intro">
-            <h1 id="welcome-title">Your space<br>to study<span class="brand-period">.</span></h1>
-            <p>Book a library room for solo revision, online meetings and group projects.</p>
-        </div>
-        <figure class="login-sketch campus-art"><img src="{% static 'timefinder/sketch/study-kit.webp' %}" width="1536" height="1024" alt=""></figure>
-        <p class="login-campus">Melbourne &amp; Sydney libraries</p>
-    </section>
-    <section class="login-form-panel" aria-labelledby="signin-title">
-        <div class="flow-content">
-            <h2 id="signin-title">Sign in to Cram Space</h2>
-            <p class="muted">Manage study rooms and library books.</p>
-            <form method="post" class="field-form">
-                {% csrf_token %}
-                {{ form.as_p }}
-                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-                <button type="submit" class="btn">Sign in</button>
-            </form>
-        </div>
+    <img class="room-photo login-photo" src="{% static 'timefinder/room-types/max.webp' %}" width="1200" height="800" alt="">
+    <section class="login-form-panel">
+        <h1>Your space to study</h1>
+        <p>Book a study room or borrow a book at the Melbourne and Sydney libraries.</p>
+        <nav class="auth-tabs" aria-label="Account access">
+            <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}"{% if not signing_up %} aria-current="page"{% endif %}>Log in</a>
+            <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}"{% if signing_up %} aria-current="page"{% endif %}>Sign up</a>
+        </nav>
+        <form method="post" class="field-form">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}<span class="helptext" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</span>{% endif %}
+                    {{ field.errors }}
+                </div>
+            {% endfor %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button type="submit" class="btn">{% if signing_up %}Create student account{% else %}Log in{% endif %}</button>
+        </form>
     </section>
 </div>
 {% endblock %}

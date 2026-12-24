@@ -2,6 +2,20 @@
 
 Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task map](docs/TASK_MAP.md) for dependencies, and [Project history](docs/PROJECT_HISTORY.md) for earlier decisions, merges and verification.
 
+## Interface redesign, search predictions and student sign-up
+
+T-21/T-22, FR-01, FR-02 and FR-05 to FR-11: the browser interface is redesigned, and two features are added.
+
+- A top bar replaces the side rail, with a bottom bar on phones. The account circle opens a menu with the username, role and log out.
+- Student home shows the next booking, a room search and free room types. Room pages use the room type photos. The font is Figtree, stored locally with its licence.
+- The student catalogue and the staff Hold queue, Active loans and Books searches predict queries while typing. The staff predictions come from `/library/staff/suggestions/`, which only Staff can read and which follows the open tab, library and loan filter.
+- The login page has Log in and Sign up tabs. Sign-up always creates a Student account. Staff accounts still come only from `seed_accounts`.
+- The sketch artwork, its fonts and the unused side rail components are removed.
+
+No model or migration changes. 237 of 238 automated tests passed on Windows. `test_guarded_clock` fails there and was already failing before this work. The component typecheck, regeneration and migration drift checks passed. Pages were checked in Chromium at 320, 390, 768 and 1440 px, along with keyboard use of the search predictions and account menu.
+
+Follow-up: sign-up has no email verification, password reset or rate limit, so it suits the demonstration only. Safari, Firefox and a physical phone are not checked. The staged FR-01 to FR-11 replay was not rerun, and its scripts may need the new labels. Update the screenshots in the report and export a new source ZIP after merge.
+
 ## QA low-severity corrections
 
 T-21/T-22 and FR-01 to FR-04, FR-06 to FR-09, QR-02 and QR-04: the ten Low findings from the AI-assisted QA audit are corrected.
