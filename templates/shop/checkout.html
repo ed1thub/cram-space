@@ -6,10 +6,10 @@
     <a class="back-link" href="{% url 'shop:list' %}?campus={{ item.campus }}">Back to the shop</a>
     <h1>Checkout</h1>
     {% if invalid %}
-        <p role="alert">This checkout form could not be read. No payment was taken.</p>
+        <p role="alert" tabindex="-1" autofocus>This checkout form could not be read. No payment was taken.</p>
         <a class="btn" href="{% url 'shop:checkout' item.pk %}">Start the checkout again</a>
     {% else %}
-        {% if error %}<p role="alert" class="status-warning">{{ error }}</p>{% endif %}
+        {% if error %}<p role="alert" tabindex="-1" autofocus class="status-warning">{{ error }}</p>{% endif %}
         <div class="checkout-layout">
             <section class="flow-content" aria-labelledby="order-title">
                 <h2 id="order-title">{{ item.title.title }}</h2>
@@ -25,7 +25,7 @@
                     <dt>Total, GST included</dt><dd>${{ total }}</dd>
                 </dl>
                 {% else %}
-                <p role="alert">This book is sold out.</p>
+                <p role="alert" tabindex="-1" autofocus>This book is sold out.</p>
                 {% endif %}
             </section>
             {% if item.stock %}

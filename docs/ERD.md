@@ -231,7 +231,7 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 | Member | Home → Find rooms | Filter by campus, date, party size and optional hour. Book a future slot or claim released time, then see the assigned room. The Member-only availability endpoint uses the same filters and eligibility rules. |
 | Member | My workspace → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. An eligible member may opt in to a linked book pickup from the booking detail. |
 | Member | Find books → request; My workspace → My library | Request a title/campus, view own requests and loans, cancel uncollected pickups or renew eligible loans. View own closed request and return history. |
-| Member | Shop → checkout → receipt; My workspace → My orders; account menu → My account | Buy 1 to 5 copies with the mock card payment, refund an uncollected order, edit address and phone. |
+| Member | Shop → checkout → receipt; My workspace → My orders; account menu → My account | Buy 1 to 5 copies with the mock card payment, refund an uncollected order, edit email, address and phone. |
 | Staff | Book shop → Orders to collect, Stock | Collect or refund orders; put titles on sale and change price and stock. |
 | Staff | Room schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
 | Staff | Room schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows staff actor, release time, reason and affected linked pickups. |
@@ -382,5 +382,5 @@ erDiagram
 - One sale item per title and campus. Price is above zero and stock is never negative. Sale stock is separate from `BOOK_COPY`, so a sale never changes what can be borrowed.
 - A stock submission token stops a repeated form from adding stock twice.
 - An order keeps the title, campus and unit price as paid. Quantity is 1 to 5. The checkout token is unique per member.
-- Status is `paid`, then `collected` or `refunded`; a collected order can still be refunded by Staff. Refunding an uncollected order returns its copies to stock.
+- Status is `paid`, then `collected` or `refunded`; a collected order can still be refunded by Staff. The database accepts only matching timestamps: none for `paid`, only `collected_at` for `collected`, and `refunded_at` for `refunded`. Refunding an uncollected order returns its copies to stock.
 - Only the last 4 card digits are stored. Payment is a mock and nothing is charged.

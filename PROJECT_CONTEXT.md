@@ -7,13 +7,14 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 FR-12 and FR-13, with changes to FR-02 and FR-09: the university-only application is now a not-for-profit public library in Melbourne and Sydney. This entry describes the current application; earlier entries keep the wording of their revisions.
 
 - Visitors see the home page, lending catalogue and shop. Joining is free. The Student role is now Member.
-- Accounts have an 8-digit member number and a unique email, and log in with either. Migration converts existing accounts; see [upgrading](README.md#upgrading-an-existing-database).
-- Members hold at most 3 upcoming bookings, never two at the same time, and cannot borrow while a loan is overdue.
-- A new `shop` app sells books for pickup from stock kept apart from lending copies. Payment is a mock: nothing is charged and only the last 4 card digits are stored. Staff collect and refund orders and manage stock.
+- Accounts have an 8-digit member number and a unique email, and log in with either. Members edit their email, address and phone; a new email needs the current password. Migration converts existing accounts; see [upgrading](README.md#upgrading-an-existing-database).
+- Members hold at most 3 upcoming bookings, never two at the same time, and cannot request or borrow a book while a loan is overdue.
+- A new `shop` app sells books for pickup from stock kept apart from lending copies. Payment is a mock: nothing is charged and only the last 4 card digits are stored. Staff collect and refund orders and manage stock. Restocking from an old page keeps a newer price.
+- A button pressed after the session ended leads to login and then to a page that says nothing was changed.
 
-Checks run for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop).
+Checks run for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop), with the latest results in the [25 December follow-up](docs/VERIFICATION_STATUS.md#25-december-2026-membership-and-shop-follow-up): 361 of 362 tests passed, and the one failure is the known Windows failure `test_guarded_clock`.
 
-Follow-up: no email verification, forgotten-password email or login rate limit, and no child accounts or guardian consent. These are needed before a real launch. Update the report screenshots and export a new source ZIP after merge. The staged FR-01 to FR-11 replay was not rerun.
+Follow-up: no email verification, forgotten-password email or login rate limit, and no child accounts or guardian consent. These are needed before a real launch. Update the report screenshots and export a new source ZIP after merge. Docker, Python 3.14.3 and the staged FR-01 to FR-11 replay were not rerun.
 
 ## Interface redesign, search predictions and student sign-up
 

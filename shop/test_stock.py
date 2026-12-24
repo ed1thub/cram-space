@@ -33,10 +33,11 @@ class ShopTestCase(TestCase):
             title=title or self.title, campus=campus, price=Decimal(price), stock=stock
         )
 
-    def save(self, *, price="20.00", stock_change=0, campus="M", title_id=None, staff=None, token=None):
+    def save(self, *, price="20.00", stock_change=0, campus="M", title_id=None, staff=None, token=None, shown_price=None):
         return save_sale_item(
             staff or self.staff, title_id=title_id or self.title.pk, campus=campus,
             price=Decimal(price), stock_change=stock_change, token=token,
+            shown_price=shown_price and Decimal(shown_price),
         )
 
 
@@ -78,12 +79,28 @@ class StockServiceTests(ShopTestCase):
         self.assertEqual(self.save(stock_change=-2, token=token).stock, 0)
 
     def test_price_must_be_positive(self):
-        for price in ("0", "-1", "10000.00", "1.005"):
+        for price in ("0", "-1", "10000.00", "1.005", "NaN", "Infinity", "1e999"):
             with self.subTest(price=price), self.assertRaises(ShopError):
                 self.save(price=price, stock_change=1)
         self.assertFalse(SaleItem.objects.exists())
         with self.assertRaises(IntegrityError), transaction.atomic():
             self.put_on_sale(price="0")
+
+    def test_stock_change_must_be_a_whole_number_in_range(self):
+        for stock_change in (1.5, Decimal("2.5"), 10001, -10001, 10**30):
+            with self.subTest(stock_change=stock_change), self.assertRaisesMessage(ShopError, "whole number"):
+                self.save(stock_change=stock_change)
+        self.assertFalse(SaleItem.objects.exists())
+        self.assertEqual(self.save(stock_change=10000).stock, 10000)
+
+    def test_price_left_as_shown_keeps_a_newer_price(self):
+        item = self.put_on_sale(stock=5, price="30.00")
+        token = uuid4()
+        for _ in range(2):
+            self.save(price="20.00", shown_price="20.00", stock_change=1, token=token)
+        item.refresh_from_db()
+        self.assertEqual((item.price, item.stock), (Decimal("30.00"), 6))
+        self.assertEqual(self.save(price="25.00", shown_price="20.00").price, Decimal("25.00"))
 
     def test_unknown_library_and_missing_title_are_rejected(self):
         for kwargs in ({"campus": "X"}, {"title_id": self.title.pk + 100}):
@@ -151,6 +168,17 @@ class StaffShopPageTests(ShopTestCase):
         item.refresh_from_db()
         self.assertEqual((item.stock, item.price), (3, Decimal("25.00")))
         self.assertEqual(self.client.get(reverse("shop:staff-item", args=[item.pk])).status_code, 405)
+
+    def test_restock_from_an_old_page_keeps_the_newer_price(self):
+        item = self.put_on_sale(price="20.00")
+        page = self.client.get(self.url, {"tab": "stock"})
+        form = page.context["page"][0].form
+        self.assertContains(page, 'name="shown_price" value="20.00"')
+        SaleItem.objects.filter(pk=item.pk).update(price=Decimal("30.00"))
+        self.client.post(reverse("shop:staff-item", args=[item.pk]),
+                         self.data(price=form["price"].value(), shown_price=form["shown_price"].value()))
+        item.refresh_from_db()
+        self.assertEqual((item.price, item.stock), (Decimal("30.00"), 8))
 
     def test_rejected_changes_show_why_and_save_nothing(self):
         item = self.put_on_sale(stock=2)

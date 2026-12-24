@@ -417,6 +417,20 @@ class PeopleIdentityTests(CirculationTestCase):
         self.lend()
         self.assertEqual(suggest("loans", "ana reid"), expected)
 
+    def test_suggestions_put_matching_names_first_and_keep_room_for_books(self):
+        members = self.student.groups.get()
+        for number in range(10):
+            title = BookTitle.objects.create(catalogue_code=f"REI-{number}", title=f"Reid {number}", author="A", subject="S")
+            person = User.objects.create_user(f"5000000{number}", first_name="Aaron", last_name=f"Mcreid{number}")
+            person.groups.add(members)
+            BookHold.objects.create(title=title, student=person, campus="M", requested_at=timezone.now(),
+                                    request_token=uuid4())
+        services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        rows = self.client.get(self.url("staff-suggestions"), {"tab": "holds", "q": "reid"}).json()["suggestions"]
+        self.assertEqual(rows[0], {"title": self.label, "detail": "Member"})
+        self.assertEqual([row["detail"] for row in rows], ["Member"] + ["Book"] * 7)
+        self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "holds", "q": "("}).json(), {"suggestions": []})
+
     def test_staff_screens_show_name_and_number(self):
         hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
         self.assertContains(self.client.get(self.workspace, {"tab": "holds"}), self.label)

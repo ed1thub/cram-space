@@ -9,7 +9,6 @@
         <dl class="confirmation-info">
             <dt>Member number</dt><dd>{{ request.user.username }}</dd>
             {% if request.user.get_full_name %}<dt>Name</dt><dd>{{ request.user.get_full_name }}</dd>{% endif %}
-            <dt>Email</dt><dd>{{ request.user.email }}</dd>
         </dl>
         <form method="post" class="field-form">
             {% csrf_token %}

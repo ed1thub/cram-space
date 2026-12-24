@@ -6,7 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Case, Exists, OuterRef, Q, When
 from django.db.models.functions import Lower
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -170,13 +170,18 @@ def staff_suggestions(request):
     if query:
         for field, label in fields:
             values = rows.filter(**{f"{field}__icontains": query}).order_by(field).values_list(field, flat=True).distinct()[:8]
-            suggestions += [{"title": value, "detail": label} for value in values]
+            suggestions += [(not value.lower().startswith(query.lower()), value, label) for value in values]
         if tab != "books":
             matched = rows.filter(person_match("student", query)).values("student_id")
-            members = get_user_model().objects.filter(pk__in=matched).order_by("first_name", "last_name", "username")[:8]
-            suggestions += [{"title": person_label(member), "detail": "Member"} for member in members]
-        suggestions.sort(key=lambda item: not item["title"].lower().startswith(query.lower()))
-    return JsonResponse({"suggestions": suggestions[:8]})
+            starts = Q(first_name__istartswith=query) | Q(last_name__istartswith=query) | Q(username__startswith=query)
+            members = get_user_model().objects.filter(pk__in=matched).annotate(
+                rank=Case(When(starts, then=0), default=1),
+            ).order_by("rank", "first_name", "last_name", "username")[:8]
+            people = [(member.rank, person_label(member), "Member") for member in members]
+            # Half the list goes to people first, so neither people nor books crowd out the other.
+            suggestions = people[:4] + suggestions + people[4:]
+        suggestions.sort(key=lambda item: item[0])
+    return JsonResponse({"suggestions": [{"title": title, "detail": label} for _, title, label in suggestions[:8]]})
 
 
 @never_cache
@@ -443,12 +448,14 @@ def staff_checkout(request):
     source = request.POST if request.method == "POST" else request.GET
     return_tab = "loans" if source.get("tab") == "loans" else "holds"
     initial = {"confirmation_token": uuid4()}
+    hold = None
     if request.method != "POST" and request.GET.get("hold"):
         try:
             hold_id = int(request.GET["hold"])
         except ValueError:
             return HttpResponseBadRequest("Invalid pickup request.")
-        hold = get_object_or_404(BookHold, pk=hold_id, status=BookHold.Status.READY)
+        hold = get_object_or_404(BookHold.objects.select_related("student", "copy"),
+                                 pk=hold_id, status=BookHold.Status.READY)
         initial.update(student=hold.student.username, copy_code=hold.copy.code, hold_id=hold.pk)
     form = CheckoutForm(request.POST if request.method == "POST" else None, initial=initial)
     status = 200
@@ -473,11 +480,11 @@ def staff_checkout(request):
                     messages.success(request, f"Checkout recorded for {person_label(student)}. Match this name to photo ID before handing over the book.")
                     return redirect(staff_tab_url("loans"))
     description = "Check photo ID against the member's name, then check the inventory code on the book."
-    hold_id = form.cleaned_data.get("hold_id") if form.is_bound else initial.get("hold_id")
-    if hold_id:
-        hold = BookHold.objects.select_related("student").filter(pk=hold_id, status=BookHold.Status.READY).first()
-        if hold:
-            description = f"Collecting: {person_label(hold.student)}. {description}"
+    if form.is_bound and form.cleaned_data.get("hold_id"):
+        hold = BookHold.objects.select_related("student").filter(
+            pk=form.cleaned_data["hold_id"], status=BookHold.Status.READY).first()
+    if hold:
+        description = f"Collecting: {person_label(hold.student)}. {description}"
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
         "description": description,

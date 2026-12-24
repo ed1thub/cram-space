@@ -78,6 +78,14 @@ class ApplicationErrorPageTests(TransactionTestCase):
         self.assertEqual(self.booking.status, Booking.Status.RESERVED)
         self.assertFalse(BookHold.objects.exists())
 
+    def test_button_address_opened_after_login_explains_itself(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("circulation:request-hold", args=[self.title.pk]))
+        self.assertContains(response, "Nothing was changed.", status_code=405)
+        self.assertContains(response, "Return to dashboard", status_code=405)
+        self.assertEqual(response.headers["Allow"], "POST")
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
     def test_other_database_errors_are_not_hidden(self):
         self.client.force_login(self.student)
         with patch("bookings.views.render_booking", side_effect=OperationalError("no such table")):

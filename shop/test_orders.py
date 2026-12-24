@@ -89,6 +89,10 @@ class PlaceOrderTests(OrderTestCase):
         self.assert_stock(5)
 
     def test_quantity_limits(self):
+        SaleItem.objects.filter(pk=self.item.pk).update(stock=10)
+        self.assertEqual(self.buy(quantity=5).quantity, 5)
+        self.assert_stock(5)
+        Order.objects.all().delete()
         for quantity in (0, 6, -1):
             self.assert_rejected("from 1 to 5", quantity=quantity)
         self.assert_stock(5)
@@ -154,7 +158,7 @@ class CollectAndRefundTests(OrderTestCase):
         with self.assertRaisesMessage(ShopError, "Give a reason"):
             refund_order(self.staff, order.pk)
         self.assert_stock(4)
-        order = refund_order(self.staff, order.pk, reason="Damaged in store")
+        order = refund_order(self.staff, order.pk, reason="x" * 200)
         self.assertEqual((order.status, order.handled_by), (Order.Status.REFUNDED, self.staff))
         self.assert_stock(5)
 
@@ -209,6 +213,7 @@ class OrderModelTests(OrderTestCase):
             {"status": "lost"}, {"quantity": 0}, {"quantity": 6}, {"unit_price": Decimal("0")},
             {"campus": "X"}, {"status": "collected"}, {"status": "refunded"},
             {"collected_at": AT}, {"refunded_at": AT},
+            {"status": "collected", "collected_at": AT, "refunded_at": AT},
         ):
             with self.subTest(changes), self.assertRaises(IntegrityError), transaction.atomic():
                 Order.objects.filter(pk=order.pk).update(**changes)

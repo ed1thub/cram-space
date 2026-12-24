@@ -484,3 +484,43 @@ A separate headless Chrome run on a new temporary database passed:
 - A double click on **Create free account** sent one request and reached the welcome page. With the new script blocked, the same clicks sent two and showed the false email error.
 - A double click on **Pay** created one order.
 - An expired card after a price change showed both the card error and the new price.
+
+## 25 December 2026 membership and shop follow-up
+
+Follow-up to the review points left open on 24 December, on the same branch, starting from `7e1e02d`. Run on Windows 11 with Python 3.13.14 and Node 24.15.0. All accounts, books and card numbers were made up.
+
+**Changes**
+
+| Area | Change |
+| --- | --- |
+| Accounts | Members can change their email with their current password. Invalid fields have a red border. A phone number needs at least 8 digits. Email login ignores case beyond plain English letters. Only a real duplicate is reported as a used email. |
+| Staff circulation | Member suggestions put matching names first and share the list with books. A search of only brackets finds nobody. Checkout from a hold reads the hold once. |
+| Shop | Restocking from an old page keeps a newer price. Focus moves to the checkout error. A sold-out book returns 409 even with a bad card. A refund error highlights **My workspace**. Direct stock calls reject prices that are not numbers and stock changes that are not whole numbers from -10,000 to 10,000. |
+| Database | `shop/0003` stops a collected order from also carrying a refund time. |
+| Pages | The three **My workspace** tabs fit on one row at 320 px. A button pressed after the session ended leads, after login, to a page that says nothing was changed. It was a blank page before. |
+
+**Automated checks**
+
+- Each app ran in its own process: `accounts` 44, `rooms` 65, `bookings` 71, `circulation` 92, `shop` 79 and `config` 11 tests, 362 in total. 361 passed. The one failure is the known Windows failure `circulation.test_models.PolicyTests.test_guarded_clock`.
+- `python manage.py check` reported no issues. `python manage.py makemigrations --check --dry-run` detected no changes.
+- `npm run typecheck --prefix frontend` and `npm run build:reui --prefix frontend` passed. The rebuild changed line endings only.
+- With temporary production values, `check --deploy` gave only the two optional HSTS warnings (`security.W005` and `security.W021`), and a `collectstatic` dry run completed.
+
+**Migration**
+
+- `shop/0003` applied to a database that already held demonstration data.
+- On a temporary database with two emails differing only in case, `accounts/0003` stopped with the same `IntegrityError` as before. The two repair commands in the [README](../README.md#upgrading-an-existing-database) listed the accounts and fixed one, and `migrate` then completed.
+
+**Browser walk**
+
+Headless Chromium against the local development server with `CRAM_SPACE_DEBUG=0` and a temporary copy of the demonstration database. The Staff session was created directly in that database.
+
+- Passed: sign-up with a refused phone number and a red border on that field only; an email change refused without the password, then saved with it; saving a new address; login with the new email in upper case.
+- Passed: focus on the checkout error; payment; Back after a payment, with **Pay** enabled and the card number and CVC empty.
+- Passed: a refund of an order that Staff had just collected, with **My workspace** highlighted on the error page; a request button pressed after the session ended.
+- Passed as Staff: a price change in one tab followed by a restock from an older tab, which kept the new price; checkout by member email, a member suggestion and a physical return.
+- No horizontal overflow at 320, 390, 768 or 1440 px on My account, My orders and Staff stock, or at 320 and 1440 px on the new error page. The workspace tabs stayed on one row at all four widths. My account and My workspace were looked at at 320 px.
+- After a failed payment followed by a successful one, Back reaches the failed form and Chromium shows its own resubmission page. This is normal browser behaviour, and the first order is kept.
+- One script reading of the email field straight after a save did not match the new address. Login with the new address worked, and five repeats matched, so this is recorded as a fault in the timing of the script.
+
+**Not checked:** Docker, including the Compose form of the repair commands; Python 3.14.3; Linux; Safari; Firefox; a physical phone; a screen reader; the staged T-19 replay; and a deployed production service.

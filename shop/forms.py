@@ -8,7 +8,7 @@ from django.utils import timezone
 from circulation import clock
 from circulation.models import CAMPUS_CHOICES, BookTitle
 
-from .services import MAX_PRICE
+from .services import MAX_PRICE, MAX_STOCK_CHANGE
 
 
 class StockForm(forms.Form):
@@ -16,13 +16,15 @@ class StockForm(forms.Form):
         label="Price in AUD, GST included", min_value=Decimal("0.01"), max_value=MAX_PRICE, decimal_places=2,
     )
     stock_change = forms.IntegerField(
-        label="Add or remove copies", initial=0, min_value=-10000, max_value=10000,
+        label="Add or remove copies", initial=0, min_value=-MAX_STOCK_CHANGE, max_value=MAX_STOCK_CHANGE,
         help_text="Use a negative number to remove copies.",
     )
     token = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
+    shown_price = forms.DecimalField(widget=forms.HiddenInput, required=False)
 
 
 class SaleItemForm(StockForm):
+    shown_price = None
     title = forms.ModelChoiceField(queryset=BookTitle.objects.all(), label="Book")
     campus = forms.ChoiceField(label="Library", choices=(("", "Choose a library"), *CAMPUS_CHOICES))
     field_order = ("title", "campus", "price", "stock_change")
@@ -43,17 +45,13 @@ class SecretInput(forms.TextInput):
         return None
 
 
-def card_attrs(autocomplete="off", **attrs):
-    return {"autocomplete": autocomplete, **attrs}
-
-
 class CardForm(forms.Form):
     """Mock card details: checked for shape only, never saved."""
 
-    card_number = forms.CharField(label="Card number", widget=SecretInput(attrs=card_attrs(inputmode="numeric")))
-    expiry = forms.CharField(label="Expiry (MM/YY)", widget=forms.TextInput(attrs=card_attrs()))
-    cvc = forms.CharField(label="CVC", widget=SecretInput(attrs=card_attrs(inputmode="numeric")))
-    card_name = forms.CharField(label="Name on card", max_length=100, widget=forms.TextInput(attrs=card_attrs()))
+    card_number = forms.CharField(label="Card number", widget=SecretInput(attrs={"autocomplete": "off", "inputmode": "numeric"}))
+    expiry = forms.CharField(label="Expiry (MM/YY)", widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    cvc = forms.CharField(label="CVC", widget=SecretInput(attrs={"autocomplete": "off", "inputmode": "numeric"}))
+    card_name = forms.CharField(label="Name on card", max_length=100, widget=forms.TextInput(attrs={"autocomplete": "off"}))
 
     def clean_card_number(self):
         number = re.sub(r"[ -]", "", self.cleaned_data["card_number"])

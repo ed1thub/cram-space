@@ -29,7 +29,8 @@ def member_number_for(identifier):
     """Member number for a typed number or email. An unknown value comes back, spaces removed."""
     identifier = "".join(identifier.split())
     if "@" in identifier:
-        return User.objects.filter(email__iexact=identifier).values_list("username", flat=True).first() or identifier
+        # Forms save emails in lower case; SQLite ignores case only for ASCII letters.
+        return User.objects.filter(email__iexact=identifier.lower()).values_list("username", flat=True).first() or identifier
     return identifier
 
 
@@ -42,7 +43,10 @@ def person_match(prefix, query):
     """Every word of the query must appear in the number, a name or the email."""
     path = f"{prefix}__" if prefix else ""
     match = Q()
-    for word in query.replace("(", " ").replace(")", " ").split():
+    words = query.replace("(", " ").replace(")", " ").split()
+    if query.strip() and not words:
+        return Q(**{f"{path}pk__in": []})
+    for word in words:
         any_field = Q()
         for field in ("username", "first_name", "last_name", "email"):
             any_field |= Q(**{f"{path}{field}__icontains": word})

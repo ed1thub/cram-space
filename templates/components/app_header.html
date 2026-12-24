@@ -23,13 +23,13 @@
                 {% include 'components/shadcn/sidebar_link.html' with item_url=catalogue_url label='Books' icon='books' %}
             {% endif %}
             {% url 'shop:list' as shop_url %}
-            {% if namespace == 'shop' and current != 'my-orders' %}
+            {% if namespace == 'shop' and current != 'my-orders' and current != 'refund' %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Shop' icon='shop' active=True %}
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Shop' icon='shop' %}
             {% endif %}
             {% url 'bookings:history' as activity_url %}
-            {% if current == 'history' or current == 'detail' or current == 'my-library' or current == 'my-orders' or current == 'linked-pickup' or current == 'cancel' or current == 'check-in' or current == 'cancel-hold' or current == 'renew-loan' %}
+            {% if current == 'history' or current == 'detail' or current == 'my-library' or current == 'my-orders' or current == 'refund' or current == 'linked-pickup' or current == 'cancel' or current == 'check-in' or current == 'cancel-hold' or current == 'renew-loan' %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' active=True %}
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' %}

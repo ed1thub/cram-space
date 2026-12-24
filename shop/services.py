@@ -14,6 +14,7 @@ from rooms.library_policy import CAMPUS_NAMES
 from .models import Order, SaleItem, StockSubmission
 
 MAX_PRICE = Decimal("9999.99")
+MAX_STOCK_CHANGE = 10000
 
 
 class ShopError(ValueError):
@@ -29,15 +30,20 @@ def price_changed(item):
 
 
 @transaction.atomic
-def save_sale_item(staff, *, title_id, campus, price, stock_change, token=None):
-    """Create or reprice a sale item and add stock_change to its current stock."""
+def save_sale_item(staff, *, title_id, campus, price, stock_change, token=None, shown_price=None):
+    """Create or reprice a sale item and add stock_change to its current stock.
+
+    A price left as shown on the form keeps the current price, which may be newer.
+    """
     require_role(staff, STAFF)
     if campus not in CAMPUS_NAMES:
         raise ShopError("Choose a valid library.")
     if not BookTitle.objects.filter(pk=title_id).exists():
         raise ShopError("Choose a book from the catalogue.")
-    if not 0 < price <= MAX_PRICE or price != price.quantize(Decimal("0.01")):
+    if not price.is_finite() or not 0 < price <= MAX_PRICE or price != price.quantize(Decimal("0.01")):
         raise ShopError(f"Enter a price from 0.01 to {MAX_PRICE} with at most two decimals.")
+    if not isinstance(stock_change, int) or abs(stock_change) > MAX_STOCK_CHANGE:
+        raise ShopError(f"Add or remove a whole number of copies, up to {MAX_STOCK_CHANGE}.")
 
     previous = StockSubmission.objects.select_related("item").filter(token=token).first() if token else None
     if previous:
@@ -51,7 +57,8 @@ def save_sale_item(staff, *, title_id, campus, price, stock_change, token=None):
     )
     if item.stock + stock_change < 0:
         raise ShopError("Stock cannot go below zero.")
-    item.price = price
+    if item.pk is None or price != shown_price:
+        item.price = price
     item.stock += stock_change
     item.save()
     if token:

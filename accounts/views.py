@@ -52,7 +52,9 @@ class SignUpView(RedirectURLMixin, FormView):
             user = create_account(form.save(commit=False), MEMBER,
                                   address=form.cleaned_data["address"], phone=form.cleaned_data["phone"])
         except IntegrityError:
-            # Another sign-up took the email between validation and saving.
+            if not form.email_used(form.cleaned_data["email"]):
+                raise
+            # Another account took the email between validation and saving.
             form.add_error("email", form.email_taken)
             return self.form_invalid(form)
         login(self.request, user)
@@ -74,9 +76,15 @@ def welcome(request):
 def account(request):
     form = ProfileForm(request.user, request.POST if request.method == "POST" else None)
     if form.is_valid():
-        form.save()
-        messages.success(request, "Your details were saved.")
-        return redirect("account")
+        try:
+            form.save()
+        except IntegrityError:
+            if not form.email_used(form.cleaned_data["email"]):
+                raise
+            form.add_error("email", form.email_taken)
+        else:
+            messages.success(request, "Your details were saved.")
+            return redirect("account")
     return render(request, "accounts/account.html", {"form": form})
 
 

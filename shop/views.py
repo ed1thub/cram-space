@@ -26,14 +26,16 @@ from .services import (ShopError, collect_order, only_left, place_order, price_c
 ORDER_FILTERS = (("paid", "To collect"), ("collected", "Collected"), ("refunded", "Refunded"))
 
 
+def list_filters(request, default_campus=""):
+    campus = request.GET.get("campus")
+    return request.GET.get("q", "").strip()[:200], campus if campus in CAMPUS_NAMES else default_campus
+
+
 @never_cache
 @visitor_or_member
 @require_safe
 def shop_list(request):
-    query = request.GET.get("q", "").strip()[:200]
-    campus = request.GET.get("campus", "M")
-    if campus not in CAMPUS_NAMES:
-        campus = "M"
+    query, campus = list_filters(request, "M")
     rows = SaleItem.objects.select_related("title").filter(
         campus=campus, title__in=BookTitle.objects.filter(title_match(query)))
     return render(request, "shop/list.html", {
@@ -68,7 +70,7 @@ def checkout(request, pk):
         elif item.stock < data["quantity"]:
             error += " Check the new total before paying."
         return checkout_page(request, item, data["quantity"], data["checkout_token"], card,
-                             error=error, status=400)
+                             error=error, status=400 if item.stock else 409)
     try:
         # No stock or price check here: a repeated POST must reach the first order.
         order = place_order(request.user, item.pk, card_last4=card.last4, **data)
@@ -159,10 +161,7 @@ def staff_url(request, tab):
 
 
 def orders_page(request):
-    query = request.GET.get("q", "").strip()[:200]
-    campus = request.GET.get("campus", "")
-    if campus not in CAMPUS_NAMES:
-        campus = ""
+    query, campus = list_filters(request)
     status = request.GET.get("status", "paid")
     if status not in dict(ORDER_FILTERS):
         status = "paid"
@@ -208,7 +207,8 @@ def save_and_redirect(request, form, title_id, campus, **failed):
     data = form.cleaned_data
     try:
         item = save_sale_item(request.user, title_id=title_id, campus=campus, price=data["price"],
-                              stock_change=data["stock_change"], token=data["token"])
+                              stock_change=data["stock_change"], token=data["token"],
+                              shown_price=data.get("shown_price"))
     except ShopError as error:
         form.add_error(None, str(error))
         return staff_page(request, status=409, **failed)
@@ -217,10 +217,7 @@ def save_and_redirect(request, form, title_id, campus, **failed):
 
 
 def staff_page(request, *, add_form=None, item=None, item_form=None, status=200):
-    query = request.GET.get("q", "").strip()[:200]
-    campus = request.GET.get("campus", "")
-    if campus not in CAMPUS_NAMES:
-        campus = ""
+    query, campus = list_filters(request)
     rows = SaleItem.objects.select_related("title").filter(title__title__icontains=query)
     if campus:
         rows = rows.filter(campus=campus)
@@ -229,7 +226,7 @@ def staff_page(request, *, add_form=None, item=None, item_form=None, status=200)
         if item and row.pk == item.pk:
             row.form = item_form
         else:
-            row.form = StockForm(initial={"price": row.price}, auto_id=f"id_item{row.pk}_%s")
+            row.form = StockForm(initial={"price": row.price, "shown_price": row.price}, auto_id=f"id_item{row.pk}_%s")
     return render(request, "shop/staff.html", {
         "tab": "stock", "page": page, "query": query, "campus_filter": campus, "campuses": CAMPUS_NAMES.items(),
         "add_form": add_form or SaleItemForm(), "failed_item": item, "failed_form": item_form,

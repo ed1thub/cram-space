@@ -82,6 +82,7 @@ class MyOrdersTests(OrderPageTestCase):
         collect_order(self.staff, collected.pk)
         response = self.refund(collected)
         self.assertContains(response, "This order was already collected.", status_code=409)
+        self.assertRegex(response.content.decode(), r'href="/bookings/[^>]*aria-current="page"')
         collected.refresh_from_db()
         self.assertEqual(collected.status, Order.Status.COLLECTED)
         self.assert_stock(4)

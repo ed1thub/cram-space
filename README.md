@@ -14,7 +14,7 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 | Member (free) | Everything above, plus book rooms, borrow books and buy books. |
 | Staff | Run rooms, lending, shop stock and order collection. |
 
-**Join** on the site creates a Member account. It asks for first name, last name, email, address, an optional phone number and a password. Each account gets an 8-digit member number and logs in with that number or its email. **My account** shows the number and edits the address and phone. Staff accounts come only from `seed_accounts`. There is no email verification, forgotten-password email or login rate limit. Members cannot change their own email.
+**Join** on the site creates a Member account. It asks for first name, last name, email, address, an optional phone number and a password. Each account gets an 8-digit member number and logs in with that number or its email. **My account** shows the number and edits the email, address and phone. Changing the email needs the current password. Staff accounts come only from `seed_accounts`. There is no email verification, forgotten-password email or login rate limit.
 
 ## Fair-use limits
 
@@ -32,7 +32,7 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 - An order is **Paid**, then **Collected** or **Refunded**. A member can refund their own order before collecting it. Staff can refund any order and must give a reason. Refunding an uncollected order returns its copies to stock; refunding a collected order does not.
 - A paid order older than 14 days is labelled **Not collected** in the Staff list. It is not refunded automatically.
 
-Staff use **Book shop** to work through **Orders to collect** and to add titles, prices and copies under **Stock**.
+Staff use **Book shop** to work through **Orders to collect** and to add titles, prices and copies under **Stock**. Adding copies from a page opened before a price change keeps the newer price.
 
 ## Upgrading an existing database
 
@@ -42,7 +42,21 @@ Back up the database, then run `python manage.py migrate` (Compose does this on 
 - Members and Staff log in with their email and old password. An account that had no email is given one made from the old username at `@cramspace.example`, with `student` changed to `member`: `student_demo` becomes `member_demo@cramspace.example`.
 - The Student role is renamed Member.
 - Everyone is signed out once, because the login method changed.
-- Migration `accounts/0003` stops with an `IntegrityError` if two accounts share an email, ignoring upper and lower case. Change the duplicate emails in the database and run `migrate` again.
+- Migration `accounts/0003` stops with an `IntegrityError` if two accounts share an email, ignoring upper and lower case. Nothing in that step is saved. Fix the duplicate as shown below.
+
+If two accounts share an email, list the accounts:
+
+```sh
+python manage.py shell -c "from django.contrib.auth.models import User; print(*User.objects.exclude(email='').values_list('pk', 'username', 'email'), sep='\n')"
+```
+
+Give one of them its own address, using its number from the first column in place of `2`, then run `python manage.py migrate` again:
+
+```sh
+python manage.py shell -c "from django.contrib.auth.models import User; User.objects.filter(pk=2).update(email='new@example.com')"
+```
+
+Under Compose the `web` container stops when the migration fails. Put `docker compose run --rm web` before each `python manage.py shell` command, then start it again with `docker compose up -d`.
 
 ## Quick start
 
@@ -157,7 +171,7 @@ The project dependencies are pinned in requirements.txt.
 
 ### Rebuild the frontend components
 
-The interface uses shadcn/ui base-nova Card, Button and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking and library records with two linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
+The interface uses shadcn/ui base-nova Card, Button and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking, library and order records with three linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
 
 ```sh
 npm ci --prefix frontend
@@ -165,7 +179,7 @@ npm run typecheck --prefix frontend
 npm run build:reui --prefix frontend
 ```
 
-Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The generated sign-in and student overview illustrations and the OFL-licensed Caveat font are served locally from `static/timefinder/sketch/`.
+Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The room photos and the Figtree font with its licence are served locally from `static/timefinder/`.
 
 ### Verify Installation
 

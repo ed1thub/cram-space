@@ -17,7 +17,7 @@
 | `circulation/` | Catalogue, copy inventory, hold and loan policy, physical custody, session linkage and operational audit. |
 | `shop/` | Sale stock, mock checkout, orders, refunds and staff collection. Sale stock is separate from lending copies. |
 | `templates/` and `static/` | Browser views and assets. |
-| `config/` | Django application settings and root URL routing. |
+| `config/` | Django application settings, root URL routing and error pages. |
 
 [Booking rules](docs/BOOKING_RULES.md) define timing, eligibility and privacy. The [ERD](docs/ERD.md) identifies shared models and constraints. Preserve the original slot and audit history across release and claim, use aware campus-local timestamps, and keep role and ownership enforcement on the server. Treat planned features and worked examples as such. Follow the unit’s rules for assisted coursework.
 

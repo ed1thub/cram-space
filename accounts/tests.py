@@ -9,6 +9,7 @@ from urllib.parse import quote, urlencode
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import IntegrityError
 
 from .models import MemberProfile
 
@@ -181,6 +182,9 @@ class MembershipTests(TestCase):
                 "address": "1 Example Street, Melbourne VIC 3000", "phone": "",
                 "password1": self.password, "password2": self.password, **changes}
 
+    def profile(self, **changes):
+        return {"email": "ana@example.com", "address": "2 New Street", "phone": "", "current_password": "", **changes}
+
     def log_in(self, value, password=None):
         return self.client.post(reverse("login"), {"username": value, "password": password or self.password})
 
@@ -214,7 +218,7 @@ class MembershipTests(TestCase):
         self.assertContains(page, "Create free account")
         cases = [(name, {name: ""}) for name in
                  ("first_name", "last_name", "email", "address", "password1", "password2")]
-        cases += [("email", {"email": "ANA@Example.com"}), ("phone", {"phone": "call me"}),
+        cases += [("email", {"email": "ANA@Example.com"}), ("phone", {"phone": "call me"}), ("phone", {"phone": "--------"}),
                   ("password2", {"password1": "mei.chen@example.com", "password2": "mei.chen@example.com"}),
                   ("password2", {"first_name": "Bartholomew", "password1": "Bartholomew1", "password2": "Bartholomew1"}),
                   ("password2", {"password2": "Different!Shelf482"}),
@@ -232,6 +236,20 @@ class MembershipTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("email", response.context["form"].errors)
         self.assertEqual(User.objects.count(), 1)
+
+    def test_other_database_conflicts_are_not_reported_as_a_used_email(self):
+        with patch("accounts.views.create_account", side_effect=IntegrityError("other")):
+            with self.assertRaisesMessage(IntegrityError, "other"):
+                self.client.post(reverse("signup"), self.details())
+        self.client.force_login(self.member)
+        with patch("accounts.forms.ProfileForm.save", side_effect=IntegrityError("other")):
+            with self.assertRaisesMessage(IntegrityError, "other"):
+                self.client.post(reverse("account"), self.profile())
+
+    def test_email_case_is_ignored_outside_ascii(self):
+        self.client.post(reverse("signup"), self.details(email="mei@BÜCHER.example"))
+        self.client.logout()
+        self.assertRedirects(self.log_in("MEI@BÜCHER.EXAMPLE"), "/", fetch_redirect_response=False)
 
     def test_login_accepts_number_or_email(self):
         self.assertContains(self.client.get(reverse("login")), "Member number or email")
@@ -274,7 +292,7 @@ class MembershipTests(TestCase):
         response = self.client.post(reverse("signup"), self.details(email="b@example.com", next="https://example.com/"))
         self.assertRedirects(response, reverse("welcome"), fetch_redirect_response=False)
 
-    def test_account_page_edits_only_own_address_and_phone(self):
+    def test_account_page_edits_only_own_details(self):
         other = self.make_member(username="59312048", email="o@example.com", first_name="O", last_name="Ther")
         MemberProfile.objects.create(user=other, address="Other address")
         self.client.force_login(self.member)
@@ -282,12 +300,12 @@ class MembershipTests(TestCase):
         page = self.client.get(url)
         for text in ("48201937", "Ana Silva", "ana@example.com", f'href="{url}"'):
             self.assertContains(page, text)
-        self.assertEqual(list(page.context["form"].fields), ["address", "phone"])
+        self.assertEqual(list(page.context["form"].fields), ["email", "address", "phone", "current_password"])
         self.assertIn("no-store", page.headers["Cache-Control"])
         self.assertFalse(MemberProfile.objects.filter(user=self.member).exists())
 
         posted = {"address": "2 New Street", "phone": "0400 000 000", "user": other.pk,
-                  "first_name": "Changed", "last_name": "Name", "email": "x@example.com", "username": "11111111"}
+                  "first_name": "Changed", "last_name": "Name", "email": "ana@example.com", "username": "11111111"}
         self.assertRedirects(self.client.post(url, posted), url, fetch_redirect_response=False)
         self.member.refresh_from_db()
         self.assertEqual((self.member.profile.address, self.member.profile.phone), ("2 New Street", "0400 000 000"))
@@ -296,23 +314,49 @@ class MembershipTests(TestCase):
         self.assertEqual(MemberProfile.objects.get(user=other).address, "Other address")
         self.assertContains(self.client.get(url), "Your details were saved.")
 
-        response = self.client.post(url, {"address": "", "phone": "nope"})
+        response = self.client.post(url, self.profile(address="", phone="nope"))
         self.assertEqual(set(response.context["form"].errors), {"address", "phone"})
         self.assertEqual(MemberProfile.objects.get(user=self.member).address, "2 New Street")
+
+    def test_changing_email_needs_the_password_and_a_free_address(self):
+        self.make_member(username="59312048", email="o@example.com")
+        self.client.force_login(self.member)
+        url = reverse("account")
+        for change, field in (({"email": "new@example.com"}, "current_password"),
+                              ({"email": "new@example.com", "current_password": "wrong"}, "current_password"),
+                              ({"email": "O@Example.com", "current_password": self.password}, "email"),
+                              ({"email": ""}, "email")):
+            with self.subTest(change=change):
+                response = self.client.post(url, self.profile(**change))
+                self.assertEqual(list(response.context["form"].errors), [field])
+                self.assertNotContains(response, self.password)
+                self.member.refresh_from_db()
+                self.assertEqual(self.member.email, "ana@example.com")
+        self.assertFalse(MemberProfile.objects.filter(user=self.member).exists())
+        with patch("accounts.forms.ProfileForm.clean_email", lambda form: form.cleaned_data["email"]):
+            response = self.client.post(url, self.profile(email="o@example.com", current_password=self.password))
+        self.assertEqual(list(response.context["form"].errors), ["email"])
+
+        data = self.profile(email="New@Example.com", current_password=self.password)
+        self.assertRedirects(self.client.post(url, data), url)
+        self.client.logout()
+        self.log_in("ana@example.com")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        self.assertRedirects(self.log_in("new@example.com"), "/", fetch_redirect_response=False)
 
     def test_account_page_asks_for_a_missing_name_once(self):
         User.objects.filter(pk=self.member.pk).update(last_name="")
         self.client.force_login(self.member)
         url = reverse("account")
         self.assertEqual(list(self.client.get(url).context["form"].fields),
-                         ["first_name", "last_name", "address", "phone"])
-        response = self.client.post(url, {"address": "2 New Street", "first_name": "", "last_name": ""})
+                         ["first_name", "last_name", "email", "address", "phone", "current_password"])
+        response = self.client.post(url, self.profile(first_name="", last_name=""))
         self.assertEqual(set(response.context["form"].errors), {"first_name", "last_name"})
-        self.client.post(url, {"address": "2 New Street", "first_name": "Ana", "last_name": "Lima"})
-        self.client.post(url, {"address": "2 New Street", "first_name": "Changed", "last_name": "Again"})
+        self.client.post(url, self.profile(first_name="Ana", last_name="Lima"))
+        self.client.post(url, self.profile(first_name="Changed", last_name="Again"))
         self.member.refresh_from_db()
         self.assertEqual(self.member.get_full_name(), "Ana Lima")
-        self.assertEqual(list(self.client.get(url).context["form"].fields), ["address", "phone"])
+        self.assertNotIn("first_name", self.client.get(url).context["form"].fields)
 
     def test_dashboard_asks_for_a_missing_name(self):
         self.client.force_login(self.member)
@@ -538,8 +582,10 @@ class HomeTests(TestCase):
         )
         self.assertContains(response, "Melbourne")
         self.assertContains(response, "Sydney")
-        for name in ("circulation:catalogue", "login", "signup"):
-            self.assertContains(response, f'href="{reverse(name)}"')
+        # The header links to these pages too, so look only at the page itself.
+        main = response.content.decode().split("<main", 1)[1]
+        for name in ("circulation:catalogue", "shop:list", "signup"):
+            self.assertIn(f'href="{reverse(name)}"', main)
         for role, dashboard in (("Member", "member_dashboard"), ("Staff", "staff_dashboard")):
             user = User.objects.create_user(username=f"home_{role}")
             user.groups.add(Group.objects.create(name=role))

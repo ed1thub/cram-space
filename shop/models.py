@@ -74,7 +74,7 @@ class Order(models.Model):
             models.CheckConstraint(condition=Q(campus__in=CAMPUS_NAMES), name="order_valid_campus"),
             models.CheckConstraint(
                 condition=Q(status="paid", collected_at__isnull=True, refunded_at__isnull=True)
-                | Q(status="collected", collected_at__isnull=False)
+                | Q(status="collected", collected_at__isnull=False, refunded_at__isnull=True)
                 | Q(status="refunded", refunded_at__isnull=False),
                 name="order_status_timestamps",
             ),

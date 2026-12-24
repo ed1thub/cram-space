@@ -84,7 +84,8 @@ class PersonTests(TestCase):
             with self.subTest(query=query):
                 self.assertEqual(self.found(query), ["48201937"])
         self.assertEqual(self.found("reid"), ["48201937", "55555555"])
-        self.assertEqual(self.found("Ana Smith"), [])
+        for query in ("Ana Smith", "(", "( )"):
+            self.assertEqual(self.found(query), [], query)
         self.assertEqual(self.found(""), ["48201937", "55555555"])
 
     def test_prefix_follows_a_relation(self):

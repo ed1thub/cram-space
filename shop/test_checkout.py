@@ -112,7 +112,8 @@ class CheckoutTests(PageTestCase):
     def test_failed_payment_page_does_not_repeat_card_number_or_cvc(self):
         response = self.pay(card_name="")
         self.assertContains(response, 'value="12 / 30"', status_code=400)
-        self.assertContains(response, "No payment was taken. Check the card details below.", status_code=400)
+        self.assertContains(response, '<p role="alert" tabindex="-1" autofocus class="status-warning">'
+                                      'No payment was taken. Check the card details below.</p>', status_code=400, html=True)
         self.assert_no_card_secrets(response)
         response = self.pay(expected_total="1.00")
         self.assertContains(response, 'value="Zed Testcard"', status_code=409)
@@ -196,7 +197,7 @@ class CheckoutTests(PageTestCase):
         self.assertContains(response, "Pay $30.00", status_code=409)
 
         SaleItem.objects.filter(pk=self.item.pk).update(stock=0)
-        for response in (self.client.get(self.url), self.pay()):
+        for response in (self.client.get(self.url), self.pay(), self.pay(card_name="")):
             self.assertContains(response, "This book is sold out.", status_code=409)
             self.assertNotContains(response, 'name="card_number"', status_code=409)
         self.assertFalse(Order.objects.exists())
