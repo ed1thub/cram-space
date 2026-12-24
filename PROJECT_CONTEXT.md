@@ -12,9 +12,9 @@ FR-12 and FR-13, with changes to FR-02 and FR-09: the university-only applicatio
 - A new `shop` app sells books for pickup from stock kept apart from lending copies. Payment is a mock: nothing is charged and only the last 4 card digits are stored. Staff collect and refund orders and manage stock. Restocking from an old page keeps a newer price.
 - A button pressed after the session ended leads to login and then to a page that says nothing was changed.
 
-Checks run for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop), with the latest results in the [25 December follow-up](docs/VERIFICATION_STATUS.md#25-december-2026-membership-and-shop-follow-up): 361 of 362 tests passed, and the one failure is the known Windows failure `test_guarded_clock`.
+Checks run for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop), with the latest results in the [25 December follow-up](docs/VERIFICATION_STATUS.md#25-december-2026-membership-and-shop-follow-up): all tests passed on Linux with Python 3.14.3, and the only failure on Windows is the known `test_guarded_clock`. Docker, the staged FR-01 to FR-11 replay, and Chrome, Edge, Firefox and WebKit passed. The Docker check found that the image left out the new `shop` app; this is fixed and has a test.
 
-Follow-up: no email verification, forgotten-password email or login rate limit, and no child accounts or guardian consent. These are needed before a real launch. Update the report screenshots and export a new source ZIP after merge. Docker, Python 3.14.3 and the staged FR-01 to FR-11 replay were not rerun.
+Follow-up: no email verification, forgotten-password email or login rate limit, and no child accounts or guardian consent. These are needed before a real launch. Safari on a Mac or iPhone, a physical phone and speech from a screen reader are not checked. New report screenshots and a candidate source ZIP are in the coursework evidence space. Export the ZIP again if the merged revision differs.
 
 ## Interface redesign, search predictions and student sign-up
 

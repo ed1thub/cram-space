@@ -1,13 +1,30 @@
 import os
 import runpy
 import secrets
+from unittest import skipUnless
 from unittest.mock import patch
 
+from django.apps import apps
+from django.conf import settings
 from django.contrib.auth.models import Group, User
 from django.core.checks import run_checks
 from django.core.exceptions import ImproperlyConfigured
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+
+
+DOCKER_FILES = settings.BASE_DIR / ".dockerignore"
+
+
+class DockerBuildTests(SimpleTestCase):
+    @skipUnless(DOCKER_FILES.exists(), "The Docker image does not contain .dockerignore.")
+    def test_every_project_app_is_copied_into_the_image(self):
+        # .dockerignore leaves out everything it does not name, so a new app must be added there.
+        copied = DOCKER_FILES.read_text(encoding="utf-8").splitlines()
+        for app in apps.get_app_configs():
+            if not app.name.startswith("django.") and (settings.BASE_DIR / app.name).is_dir():
+                with self.subTest(app=app.name):
+                    self.assertIn(f"!{app.name}/**", copied)
 
 
 class ProductionSettingsTests(TestCase):

@@ -523,4 +523,25 @@ Headless Chromium against the local development server with `CRAM_SPACE_DEBUG=0`
 - After a failed payment followed by a successful one, Back reaches the failed form and Chromium shows its own resubmission page. This is normal browser behaviour, and the first order is kept.
 - One script reading of the email field straight after a save did not match the new address. Login with the new address worked, and five repeats matched, so this is recorded as a fault in the timing of the script.
 
-**Not checked:** Docker, including the Compose form of the repair commands; Python 3.14.3; Linux; Safari; Firefox; a physical phone; a screen reader; the staged T-19 replay; and a deployed production service.
+### Docker, Linux, browsers and staged replay
+
+Run later the same day with software already on the computer: Docker Desktop, Python 3.14.3 on Debian 13, Chrome and Edge 159, and Playwright 1.66.1 with Firefox 162.0.1 and WebKit 27.2, the engine Safari uses.
+
+**Faults found and fixed**
+
+- Docker could not start the application: `No module named 'shop'`. `.dockerignore` lists what enters the image and did not name the new app. It does now, and a test fails if any project app is missing from it.
+- On phones, the **My workspace** label in the bottom bar touched the right edge of the screen in WebKit. The labels are now evenly spaced from 320 to 600 px in Chrome, Firefox and WebKit.
+
+**Results**
+
+- The image was built without a network from the project's `Dockerfile`. The Python base came from an earlier project image with the same pinned packages, so downloading the official base image was not repeated.
+- On Linux with Python 3.14.3, all tests passed, including `test_guarded_clock`, which fails only on Windows. The new `.dockerignore` test runs from a checkout and is skipped inside the image. The system check and migration drift check passed.
+- Compose: a database with two emails differing only in case stopped the `web` container. The README's Compose commands repaired it and the application started. The seeds created 40 rooms, 2,520 slots, 4 titles, 16 copies and 8 sale items, then nothing on a second run. The data was the same after the container was recreated.
+- Staged T-19 replay: FR-01 to FR-11 passed with 30 of 30 browser and JSON comparisons. Row hashes for 15 tables were identical after the container was recreated. The replay script was updated for email login, the two-step room choice, new labels and the public catalogue.
+- Browser walk: Chrome, Edge, Firefox, WebKit, an emulated iPhone 13 (WebKit) and an emulated Pixel 7 (Chrome) all passed sign-up and its errors, email change, room booking, book suggestions and request, checkout error focus, payment, Back after paying, My orders, the ended-session page, log out, and login by email and by member number. Chrome also passed sold-out focus and pasting a card number.
+- Accessibility: axe-core found no violations on 22 visitor, Member and Staff pages in Chrome. The names, roles and states that Chrome gives a screen reader were saved. The phone error is attached to its field, the chosen room time is announced as pressed, and the checkout error is an alert that takes focus.
+- Keyboard: opening the account menu and logging out worked in Chrome, Firefox and WebKit.
+
+The scripts, logs and new report screenshots are in the coursework evidence space.
+
+**Not checked:** Safari on a Mac or iPhone, a physical phone, speech from a real screen reader, and a deployed production service. WebKit, emulation and the saved accessibility tree are the nearest checks available on this computer.
