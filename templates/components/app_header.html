@@ -41,6 +41,12 @@
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=circulation_url label='Circulation' icon='circulation' %}
             {% endif %}
+            {% url 'shop:staff' as shop_url %}
+            {% if namespace == 'shop' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Book shop' icon='shop' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Book shop' icon='shop' %}
+            {% endif %}
         {% endif %}
         {% include 'components/shadcn/sidebar_menu_end.html' %}
     </nav>

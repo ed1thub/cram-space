@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Book shop stock{% endblock %}
+{% block content %}
+<div class="flow-content staff-circulation">
+    <header class="page-heading">
+        <div><h1>Book shop stock</h1><p class="muted">Set prices and copies for sale. Lending copies are not affected.</p></div>
+    </header>
+    {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    {% if failed_form %}
+        <div role="alert" class="flow-content">
+            <p class="status-warning">{{ failed_item }} was not saved.</p>
+            {{ failed_form.non_field_errors }}
+            {% for field in failed_form %}{% if field.errors %}<p>{% if not field.is_hidden %}{{ field.label }}: {% endif %}{{ field.errors|join:" " }}</p>{% endif %}{% endfor %}
+        </div>
+    {% endif %}
+
+    <details class="copy-filters"{% if add_form.is_bound %} open{% endif %}>
+        <summary>Put a title on sale</summary>
+        {% include 'components/shadcn/card_start.html' %}
+        <form method="post" action="{% url 'shop:staff' %}{% querystring %}" class="field-form">
+            {% csrf_token %}
+            {{ add_form.as_p }}
+            <p class="muted">A title already on sale at that library gets the new price, and the copies are added to its stock.</p>
+            <div class="form-actions"><button class="btn" type="submit">Put on sale</button></div>
+        </form>
+        {% include 'components/shadcn/card_end.html' %}
+    </details>
+
+    {% include 'components/shadcn/card_start.html' %}
+    <form method="get" action="{% url 'shop:staff' %}" class="field-form staff-circulation-filter has-campus">
+        <p><label for="shop-query">Search by book title</label><input id="shop-query" name="q" value="{{ query }}" maxlength="200" type="search"></p>
+        <p><label for="shop-campus">Library</label><select id="shop-campus" name="campus"><option value="">Both libraries</option>{% for code, name in campuses %}<option value="{{ code }}"{% if code == campus_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>
+        <div class="form-actions"><button class="btn" type="submit">Search</button>{% if query or campus_filter %}<a class="btn secondary" href="{% url 'shop:staff' %}">Clear</a>{% endif %}</div>
+    </form>
+    {% include 'components/shadcn/card_end.html' %}
+
+    {% include 'components/shadcn/card_start.html' %}
+    {% for item in page %}
+        <div class="section-heading ledger-row">
+            <div><h2>{{ item.title.title }}</h2>
+                <p>{{ item.get_campus_display }}</p>
+                <p><strong>${{ item.price }}</strong>, {{ item.stock }} in stock</p>
+            </div>
+            <form method="post" action="{% url 'shop:staff-item' item.pk %}{% querystring %}" class="field-form" aria-label="Change {{ item }}">
+                {% csrf_token %}
+                {{ item.form.as_p }}
+                <div class="form-actions"><button class="btn secondary" type="submit">Save</button></div>
+            </form>
+        </div>
+    {% empty %}<p class="ledger-empty">{% if query or campus_filter %}No sale items match your filters.{% else %}Nothing is on sale yet. Use Put a title on sale.{% endif %}</p>{% endfor %}
+    {% include 'components/shadcn/card_end.html' %}
+
+    {% if page.has_other_pages %}
+        <nav class="form-actions" aria-label="Result pages">
+            {% if page.has_previous %}<a class="btn secondary" href="{% url 'shop:staff' %}{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a class="btn secondary" href="{% url 'shop:staff' %}{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

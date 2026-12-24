@@ -9,7 +9,7 @@ from django.utils.deprecation import MiddlewareMixin
 class ApplicationErrorMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         if isinstance(exception, Http404) and request.resolver_match.namespace in (
-            "rooms", "bookings", "circulation",
+            "rooms", "bookings", "circulation", "shop",
         ):
             status = 404
         elif isinstance(exception, PermissionDenied):
