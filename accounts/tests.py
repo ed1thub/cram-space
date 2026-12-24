@@ -1,11 +1,16 @@
 from django.test import TestCase
+from django.contrib.auth import authenticate
 from django.contrib.auth.models import User, Group
 from django.urls import reverse
+from django.utils.html import escape
 from io import StringIO
 from unittest.mock import patch
+from urllib.parse import quote, urlencode
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
+
+from .models import MemberProfile
 
 class AuthenticationTests(TestCase):
 
@@ -32,29 +37,6 @@ class AuthenticationTests(TestCase):
         response = self.client.get(reverse("login"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "/static/timefinder/room-types/max.webp")
-
-    def test_sign_up_creates_a_signed_in_student_only(self):
-        details = {"username": "new_reader", "password1": "Quiet!Shelf482", "password2": "Quiet!Shelf482",
-                   "groups": self.staff_group.pk, "is_staff": "on", "is_superuser": "on"}
-        self.assertContains(self.client.get(reverse("login")), f'href="{reverse("signup")}"')
-        response = self.client.post(reverse("signup"), details)
-
-        self.assertRedirects(response, "/", fetch_redirect_response=False)
-        user = User.objects.get(username="new_reader")
-        self.assertEqual([group.name for group in user.groups.all()], ["Member"])
-        self.assertFalse(user.is_staff or user.is_superuser)
-        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
-        self.assertRedirects(self.client.get(reverse("signup")), "/", fetch_redirect_response=False)
-
-    def test_sign_up_rejects_bad_details_and_outside_redirects(self):
-        good = {"username": "new_reader", "password1": "Quiet!Shelf482", "password2": "Quiet!Shelf482"}
-        for change in ({"username": "TEST_student"}, {"password2": "different"}, {"password1": "12345678", "password2": "12345678"}):
-            with self.subTest(change=change):
-                response = self.client.post(reverse("signup"), {**good, **change})
-                self.assertContains(response, "errorlist")
-        self.assertFalse(User.objects.filter(username="new_reader").exists())
-        response = self.client.post(reverse("signup"), {**good, "next": "https://example.com/"})
-        self.assertRedirects(response, "/", fetch_redirect_response=False)
 
     def test_member_dashboard_showcases_room_types(self):
         self.client.force_login(self.student)
@@ -182,6 +164,174 @@ class AuthenticationTests(TestCase):
             reverse("login") + "?next=" +
             reverse("member_dashboard"),
         )
+
+class MembershipTests(TestCase):
+    password = "Quiet!Shelf482"
+
+    def setUp(self):
+        self.member = self.make_member(username="48201937", email="ana@example.com",
+                                       first_name="Ana", last_name="Silva")
+
+    def make_member(self, role="Member", **fields):
+        user = User.objects.create_user(password=self.password, **fields)
+        user.groups.add(Group.objects.get_or_create(name=role)[0])
+        return user
+
+    def details(self, **changes):
+        return {"first_name": "Mei", "last_name": "Chen", "email": "Mei.Chen@Example.com",
+                "address": "1 Example Street, Melbourne VIC 3000", "phone": "",
+                "password1": self.password, "password2": self.password, **changes}
+
+    def log_in(self, value, password=None):
+        return self.client.post(reverse("login"), {"username": value, "password": password or self.password})
+
+    def test_sign_up_creates_member_and_shows_number(self):
+        staff_group = Group.objects.create(name="Staff")
+        self.assertContains(self.client.get(reverse("login")), f'href="{reverse("signup")}"')
+        response = self.client.post(reverse("signup"), self.details(
+            groups=staff_group.pk, is_staff="on", is_superuser="on", username="chosen_name"))
+
+        self.assertRedirects(response, reverse("welcome"), fetch_redirect_response=False)
+        user = User.objects.get(email="mei.chen@example.com")
+        self.assertRegex(user.username, r"^[1-9][0-9]{7}$")
+        self.assertEqual((user.first_name, user.last_name, user.profile.address, user.profile.phone),
+                         ("Mei", "Chen", "1 Example Street, Melbourne VIC 3000", ""))
+        self.assertEqual([group.name for group in user.groups.all()], ["Member"])
+        self.assertFalse(user.is_staff or user.is_superuser)
+        self.assertTrue(user.check_password(self.password))
+        self.assertEqual(self.client.session["_auth_user_id"], str(user.pk))
+        welcome = self.client.get(response.url)
+        self.assertContains(welcome, f"Your member number is {user.username}. Use it or your email to log in.")
+        self.assertNotContains(welcome, self.member.username)
+        self.assertIn("no-store", welcome.headers["Cache-Control"])
+        self.assertRedirects(self.client.get(reverse("signup")), "/", fetch_redirect_response=False)
+
+    def test_sign_up_required_fields(self):
+        page = self.client.get(reverse("signup"))
+        self.assertEqual(list(page.context["form"].fields),
+                         ["first_name", "last_name", "email", "address", "phone", "password1", "password2"])
+        self.assertContains(page, "We use this to contact you about borrowed books.")
+        self.assertContains(page, "Phone number (optional)")
+        self.assertContains(page, "Create free account")
+        cases = [(name, {name: ""}) for name in
+                 ("first_name", "last_name", "email", "address", "password1", "password2")]
+        cases += [("email", {"email": "ANA@Example.com"}), ("phone", {"phone": "call me"}),
+                  ("password2", {"password1": "mei.chen@example.com", "password2": "mei.chen@example.com"}),
+                  ("password2", {"first_name": "Bartholomew", "password1": "Bartholomew1", "password2": "Bartholomew1"})]
+        for field, change in cases:
+            with self.subTest(change=change):
+                response = self.client.post(reverse("signup"), self.details(**change))
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(field, response.context["form"].errors)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_sign_up_email_taken_after_validation_is_a_field_error(self):
+        with patch("accounts.forms.SignUpForm.clean_email", lambda form: form.cleaned_data["email"].lower()):
+            response = self.client.post(reverse("signup"), self.details(email="ana@example.com"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("email", response.context["form"].errors)
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_login_accepts_number_or_email(self):
+        self.assertContains(self.client.get(reverse("login")), "Member number or email")
+        for value in ("48201937", "4820 1937", "ana@example.com", "ANA@EXAMPLE.COM"):
+            with self.subTest(value=value):
+                self.client.logout()
+                self.assertRedirects(self.log_in(value), "/", fetch_redirect_response=False)
+                self.assertEqual(self.client.session["_auth_user_id"], str(self.member.pk))
+        self.assertEqual(authenticate(username="4820 1937", password=self.password), self.member)
+        self.assertIsNone(authenticate(username=None, password=self.password))
+        self.assertIsNone(authenticate(username="48201937", password=None))
+
+    def test_login_failures_look_the_same(self):
+        self.make_member(username="59312048", email="gone@example.com", is_active=False)
+        errors = []
+        for value, password in (("nobody@example.com", None), ("48201937", "wrong-password"), ("gone@example.com", None)):
+            with self.subTest(value=value):
+                response = self.log_in(value, password)
+                self.assertNotIn("_auth_user_id", self.client.session)
+                errors.append(list(response.context["form"].non_field_errors()))
+        self.assertEqual(errors[0], errors[1])
+        self.assertEqual(errors[0], errors[2])
+        self.assertIn("member number or email", errors[0][0])
+
+    def test_welcome_keeps_safe_next_only(self):
+        checkout = "/shop/items/1/checkout/?quantity=2&campus=M"
+        query = "?" + urlencode({"next": checkout})
+        page = self.client.get(reverse("signup") + query)
+        self.assertContains(page, f'href="{reverse("login")}?next={quote(checkout)}"')
+        failed = self.client.post(reverse("signup"), self.details(first_name="", next=checkout))
+        self.assertContains(failed, f'name="next" value="{escape(checkout)}"')
+        response = self.client.post(reverse("signup"), self.details(next=checkout))
+        self.assertRedirects(response, reverse("welcome") + query, fetch_redirect_response=False)
+        self.assertContains(self.client.get(response.url), f'href="{escape(checkout)}"')
+        for next_url, kept in (("/shop/", "/shop/"), ("https://example.com/", "/"), ("//example.com/", "/")):
+            with self.subTest(next_url=next_url):
+                page = self.client.get(reverse("welcome"), {"next": next_url})
+                self.assertContains(page, f'<a class="btn" href="{kept}">Continue</a>', html=True)
+        self.client.logout()
+        response = self.client.post(reverse("signup"), self.details(email="b@example.com", next="https://example.com/"))
+        self.assertRedirects(response, reverse("welcome"), fetch_redirect_response=False)
+
+    def test_account_page_edits_only_own_address_and_phone(self):
+        other = self.make_member(username="59312048", email="o@example.com", first_name="O", last_name="Ther")
+        MemberProfile.objects.create(user=other, address="Other address")
+        self.client.force_login(self.member)
+        url = reverse("account")
+        page = self.client.get(url)
+        for text in ("48201937", "Ana Silva", "ana@example.com", f'href="{url}"'):
+            self.assertContains(page, text)
+        self.assertEqual(list(page.context["form"].fields), ["address", "phone"])
+        self.assertIn("no-store", page.headers["Cache-Control"])
+        self.assertFalse(MemberProfile.objects.filter(user=self.member).exists())
+
+        posted = {"address": "2 New Street", "phone": "0400 000 000", "user": other.pk,
+                  "first_name": "Changed", "last_name": "Name", "email": "x@example.com", "username": "11111111"}
+        self.assertRedirects(self.client.post(url, posted), url, fetch_redirect_response=False)
+        self.member.refresh_from_db()
+        self.assertEqual((self.member.profile.address, self.member.profile.phone), ("2 New Street", "0400 000 000"))
+        self.assertEqual((self.member.username, self.member.first_name, self.member.last_name, self.member.email),
+                         ("48201937", "Ana", "Silva", "ana@example.com"))
+        self.assertEqual(MemberProfile.objects.get(user=other).address, "Other address")
+        self.assertContains(self.client.get(url), "Your details were saved.")
+
+        response = self.client.post(url, {"address": "", "phone": "nope"})
+        self.assertEqual(set(response.context["form"].errors), {"address", "phone"})
+        self.assertEqual(MemberProfile.objects.get(user=self.member).address, "2 New Street")
+
+    def test_account_page_asks_for_a_missing_name_once(self):
+        User.objects.filter(pk=self.member.pk).update(last_name="")
+        self.client.force_login(self.member)
+        url = reverse("account")
+        self.assertEqual(list(self.client.get(url).context["form"].fields),
+                         ["first_name", "last_name", "address", "phone"])
+        response = self.client.post(url, {"address": "2 New Street", "first_name": "", "last_name": ""})
+        self.assertEqual(set(response.context["form"].errors), {"first_name", "last_name"})
+        self.client.post(url, {"address": "2 New Street", "first_name": "Ana", "last_name": "Lima"})
+        self.client.post(url, {"address": "2 New Street", "first_name": "Changed", "last_name": "Again"})
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.get_full_name(), "Ana Lima")
+        self.assertEqual(list(self.client.get(url).context["form"].fields), ["address", "phone"])
+
+    def test_account_menu_and_member_only_pages(self):
+        for name in ("welcome", "account"):
+            self.assertRedirects(self.client.get(reverse(name)), f"{reverse('login')}?next={reverse(name)}",
+                                 fetch_redirect_response=False)
+        self.client.force_login(self.member)
+        menu = self.client.get(reverse("account"))
+        self.assertContains(menu, 'aria-label="Account menu for Ana Silva"')
+        self.assertContains(menu, "My account")
+        User.objects.filter(pk=self.member.pk).update(first_name="", last_name="")
+        self.assertContains(self.client.get(reverse("account")), 'aria-label="Account menu for 48201937"')
+
+        self.client.force_login(self.make_member(role="Staff", username="59312048", first_name="Sam", last_name="Lee"))
+        for name in ("welcome", "account"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403)
+        page = self.client.get(reverse("staff_dashboard"))
+        self.assertContains(page, "Sam Lee")
+        self.assertContains(page, "59312048")
+        self.assertNotContains(page, "My account")
+
 
 class SeedAccountsTests(TestCase):
 

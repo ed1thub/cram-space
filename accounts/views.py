@@ -1,17 +1,20 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.models import Group
 from django.contrib.auth.views import RedirectURLMixin
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import IntegrityError
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.timezone import now
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView
 
-from .forms import SignUpForm
+from .forms import ProfileForm, SignUpForm
+from .identity import create_account
 from .roles import STAFF, MEMBER, application_role, role_required
 
 
@@ -31,7 +34,6 @@ class SignUpView(RedirectURLMixin, FormView):
 
     template_name = "accounts/login.html"
     form_class = SignUpForm
-    next_page = "home"
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
@@ -41,12 +43,41 @@ class SignUpView(RedirectURLMixin, FormView):
     def get_context_data(self, **kwargs):
         return super().get_context_data(signing_up=True, next=self.get_redirect_url(), **kwargs)
 
+    def get_success_url(self):
+        next_url = self.get_redirect_url()
+        return reverse("welcome") + (f"?{urlencode({'next': next_url})}" if next_url else "")
+
     def form_valid(self, form):
-        with transaction.atomic():
-            user = form.save()
-            user.groups.add(Group.objects.get_or_create(name=MEMBER)[0])
+        try:
+            user = create_account(form.save(commit=False), MEMBER,
+                                  address=form.cleaned_data["address"], phone=form.cleaned_data["phone"])
+        except IntegrityError:
+            # Another sign-up took the email between validation and saving.
+            form.add_error("email", form.email_taken)
+            return self.form_invalid(form)
         login(self.request, user)
         return super().form_valid(form)
+
+
+@never_cache
+@role_required(MEMBER)
+def welcome(request):
+    next_url = request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+        next_url = reverse("home")
+    return render(request, "accounts/welcome.html", {"next_url": next_url})
+
+
+@sensitive_post_parameters()
+@never_cache
+@role_required(MEMBER)
+def account(request):
+    form = ProfileForm(request.user, request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Your details were saved.")
+        return redirect("account")
+    return render(request, "accounts/account.html", {"form": form})
 
 
 @never_cache

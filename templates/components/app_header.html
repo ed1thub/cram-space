@@ -45,17 +45,20 @@
         {% include 'components/shadcn/sidebar_menu_end.html' %}
     </nav>
     <details class="icon-menu account">
-        <summary aria-label="Account menu for {{ request.user.username }}"><span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span></summary>
+        {% with number=request.user.username name=request.user.get_full_name %}
+        <summary aria-label="Account menu for {{ name|default:number }}"><span class="account-avatar" aria-hidden="true">{{ name|default:number|slice:":1"|upper }}</span></summary>
         <div class="icon-options">
             <div class="account-summary">
-                <span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span>
-                <div><strong>{{ request.user.username }}</strong><span>{{ role }}</span></div>
+                <span class="account-avatar" aria-hidden="true">{{ name|default:number|slice:":1"|upper }}</span>
+                <div><strong>{{ name|default:number }}</strong>{% if name %}<span>{{ number }}</span>{% endif %}<span>{{ role }}</span></div>
             </div>
+            {% if role == 'Member' %}<a href="{% url 'account' %}">My account</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 {% include 'components/shadcn/logout_button.html' %}
             </form>
         </div>
+        {% endwith %}
     </details>
 </header>
 {% endwith %}

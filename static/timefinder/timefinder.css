@@ -243,7 +243,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .confirmation-info dd, .audit dd { font-weight: 550; overflow-wrap: anywhere; }
 .assignment-next { color: var(--muted); font-size: 15px; }
 .login-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 88px); }
-.login-photo { height: min(620px, calc(100svh - 200px)); min-height: 440px; border-radius: 28px; }
+.login-photo { height: min(620px, calc(100svh - 200px)); min-height: 440px; border-radius: 28px; align-self: start; }
 .login-form-panel h1 { font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1.04; letter-spacing: -.045em; }
 .login-form-panel > p { margin-top: 14px; color: var(--muted); }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 30px 0 22px; padding: 4px; border-radius: 14px; background: var(--soft); }
