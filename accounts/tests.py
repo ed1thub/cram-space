@@ -191,29 +191,35 @@ class SeedAccountsTests(TestCase):
     def test_fresh_database_and_safe_rerun(self, mock_getpass):
         mock_getpass.return_value = "FictionalTest!482"
         expected_roles = {
-            "student_demo": "Member",
-            "student_demo_2": "Member",
-            "student_demo_3": "Member",
-            "staff_demo": "Staff",
+            "member_demo@cramspace.example": "Member",
+            "member_demo_2@cramspace.example": "Member",
+            "member_demo_3@cramspace.example": "Member",
+            "staff_demo@cramspace.example": "Staff",
         }
 
-        call_command("seed_accounts", stdout=StringIO())
-        accounts = User.objects.in_bulk(expected_roles, field_name="username")
+        first_output = StringIO()
+        call_command("seed_accounts", stdout=first_output)
+        accounts = {account.email: account for account in User.objects.all()}
         self.assertCountEqual(accounts, expected_roles)
-        initial_hashes = {name: account.password for name, account in accounts.items()}
+        initial = {email: (account.username, account.password) for email, account in accounts.items()}
 
-        call_command("seed_accounts", stdout=StringIO())
-        accounts = User.objects.in_bulk(expected_roles, field_name="username")
+        second_output = StringIO()
+        call_command("seed_accounts", stdout=second_output)
+        accounts = {account.email: account for account in User.objects.all()}
 
-        self.assertCountEqual(User.objects.values_list("username", flat=True), expected_roles)
+        self.assertCountEqual(accounts, expected_roles)
         self.assertEqual(mock_getpass.call_count, len(expected_roles))
-        for name, role in expected_roles.items():
-            with self.subTest(username=name):
-                account = accounts[name]
-                self.assertEqual(account.password, initial_hashes[name])
+        for email, role in expected_roles.items():
+            with self.subTest(email=email):
+                account = accounts[email]
+                self.assertRegex(account.username, r"^[1-9][0-9]{7}$")
+                self.assertEqual((account.username, account.password), initial[email])
+                self.assertTrue(account.first_name and account.last_name and account.profile.address)
                 self.assertCountEqual(account.groups.values_list("name", flat=True), [role])
                 self.assertFalse(account.is_staff)
                 self.assertFalse(account.is_superuser)
+                for output in (first_output, second_output):
+                    self.assertIn(f"{email}, member number {account.username}", output.getvalue())
 
     @patch(
         "accounts.management.commands.seed_accounts.getpass"
@@ -225,13 +231,14 @@ class SeedAccountsTests(TestCase):
 
         existing_user = User.objects.create_user(
             username="staff_demo",
+            email="Staff_Demo@cramspace.example",
             password="FictionalTest!482",
         )
 
         existing_user.groups.add(student_group)
 
-        for username in ("student_demo", "student_demo_2", "student_demo_3"):
-            student = User.objects.create_user(username=username, password="FictionalTest!739")
+        for username in ("member_demo", "member_demo_2", "member_demo_3"):
+            student = User.objects.create_user(username=username, email=f"{username}@cramspace.example", password="FictionalTest!739")
             student.groups.add(student_group)
 
         original_password = existing_user.password
@@ -265,7 +272,7 @@ class SeedAccountsTests(TestCase):
         )
 
         self.assertIn(
-            "Username collision: staff_demo",
+            "Account collision: staff_demo@cramspace.example",
             error_output.getvalue(),
         )
 
@@ -280,12 +287,13 @@ class SeedAccountsTests(TestCase):
         student_group = Group.objects.create(name="Member")
         staff_group = Group.objects.create(name="Staff")
 
-        for username in ("student_demo", "student_demo_2", "student_demo_3"):
-            student = User.objects.create_user(username=username, password="FictionalTest!482")
+        for username in ("member_demo", "member_demo_2", "member_demo_3"):
+            student = User.objects.create_user(username=username, email=f"{username}@cramspace.example", password="FictionalTest!482")
             student.groups.add(student_group)
 
         user = User.objects.create_user(
             username="staff_demo",
+            email="Staff_Demo@cramspace.example",
             password="FictionalTest!739",
         )
 
@@ -346,7 +354,7 @@ class SeedAccountsTests(TestCase):
                 )
 
                 self.assertIn(
-                    "Username collision: staff_demo",
+                    "Account collision: staff_demo@cramspace.example",
                     error_output.getvalue(),
                 )
 

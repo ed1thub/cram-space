@@ -1,0 +1,42 @@
+import secrets
+
+from django.contrib.auth.models import Group, User
+from django.db import transaction
+from django.db.models import Q
+
+from .models import MemberProfile
+
+
+def new_member_number():
+    while True:
+        number = str(secrets.randbelow(90_000_000) + 10_000_000)
+        if not User.objects.filter(username=number).exists():
+            return number
+
+
+def create_account(user, role, *, address=None, phone=""):
+    # The IMMEDIATE transaction holds the write lock, so a free number stays free until saved.
+    with transaction.atomic():
+        user.username = new_member_number()
+        user.save()
+        user.groups.add(Group.objects.get_or_create(name=role)[0])
+        if address is not None:
+            MemberProfile.objects.create(user=user, address=address, phone=phone)
+    return user
+
+
+def person_label(user):
+    name = user.get_full_name()
+    return f"{name} ({user.username})" if name else user.username
+
+
+def person_match(prefix, query):
+    """Every word of the query must appear in the number, a name or the email."""
+    path = f"{prefix}__" if prefix else ""
+    match = Q()
+    for word in query.replace("(", " ").replace(")", " ").split():
+        any_field = Q()
+        for field in ("username", "first_name", "last_name", "email"):
+            any_field |= Q(**{f"{path}{field}__icontains": word})
+        match &= any_field
+    return match
