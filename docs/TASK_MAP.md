@@ -2,6 +2,10 @@
 
 This maps the BN332 backlog task IDs to coordination owners, requirements and dependencies. The proposal defines scope. The sprint roadmap and backlog supply planned owners, timing and acceptance checks. The sprint-plans review lists Daksh in the original T-10 allocation, and [PR #7](https://github.com/ed1thub/cram-space/pull/7) records the browser-search handoff to Nur. The table uses the task backlog’s T-17 dependencies, T-12 and T-15. The roadmap listed T-15 alone. Use [Project context](../PROJECT_CONTEXT.md) and actual contribution evidence when preparing the report.
 
+## Public membership and book shop
+
+A later extension opens the library to the public: free membership, login by member number or email, booking limits, an overdue block and a book shop with mock payment and library pickup (FR-12–13 in the [SRS](SRS.md), with changes to FR-02 and FR-09). It has no task IDs in the backlog below. The tables below record the earlier plan and keep its wording; the Student role is now named Member.
+
 ## Sprint 1 · Local baseline and core workflows
 
 T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. Gagan's independent T-19 Windows walkthrough on `ad8d804` was reviewed and accepted with documented limitations. Nur approved the [historical freeze](SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) as team lead on 21 December 2026.

@@ -436,3 +436,35 @@ The corrected Docker image passed the 13 targeted booking/circulation access tes
 PR #40 merged at `d9193de32fbdd6cc16a61b65201e2f2b1a247332`, tree `c5cdd28b29ed3e8e5e32c0cdc68dec4c51b35f8d`. Both required CI checks succeeded. The frozen 190-file source ZIP was validated against its per-file SHA-256 manifest and extracted in a fresh isolated local Docker project. Its contents match the merged source after normalising text line endings (19 exact Git-blob matches and 171 CRLF/LF-only differences). The final ZIP test run passed 219 tests, all eleven functional requirements, 30 HTML/JSON comparisons, six reserve/block races, keyboard/mobile checks, duplicate registration protection, and ten-table SQLite persistence and integrity. The separate full-project audit reran system and migration-drift checks, fresh migrations, repeat seed, all 219 tests, the 30-comparison browser walkthrough, registration and persistence from the same frozen ZIP; all passed. The archived logs and screenshots remain in the coursework evidence folder.
 
 The team lead authorised single-member technical verification, with testing and evidence collection performed with assistant support. This closes the technical sprint under that decision. The original QR-04 requirement stipulated a different teammate's source extraction; no independent teammate result has been received for the final ZIP. Preserve this limitation when applying the SRS and rubric. Earlier pending-extraction statements describe their historical revisions. The report, slides and assessed presentation are post-sprint deliverables; actual team participation, individual submissions and class/demo results require their own records.
+
+## 24 December 2026 public membership and book shop
+
+Branch `feature/public-membership`, application code at `95f77bf`. Run on Windows 11 with Python 3.13.14 and Node 24.15.0. All accounts, books and card numbers were made up.
+
+**Automated checks**
+
+- Each app ran in its own process: `accounts` 39, `rooms` 65, `bookings` 71, `circulation` 88, `shop` 74 and `config` 10 tests, 347 in total. 346 passed. The one failure is the known Windows failure `circulation.test_models.PolicyTests.test_guarded_clock`.
+- On a fresh temporary database, `seed_shop` created 8 sale items and a rerun created 0; `seed_accounts` created 4 accounts and a rerun skipped all 4.
+- `python manage.py check` reported no issues. `python manage.py makemigrations --check --dry-run` detected no changes.
+- `npm run typecheck --prefix frontend` and `npm run build:reui --prefix frontend` passed. The rebuild left no content change; only line endings differed in the generated templates.
+
+**Migration of an existing database**
+
+A temporary database was built with the code of `origin/main` (`825ab78`): one booking, one loan from a fulfilled request, one self-signed-up account with an email, three `seed_accounts` Student accounts and one Staff account. This branch's `migrate` ran on a copy.
+
+- Before and after: 5 users, 2 groups, 1 booking, 1 loan, 1 request, 3 circulation events, 16 copies, 40 rooms and 2,520 slots. The booking and loan rows were unchanged, and password hashes were unchanged.
+- Student became Member. Each account had one role and an 8-digit number. Accounts without an email received one; the existing email was kept.
+- Through the login view, all 5 accounts signed in with the old password by member number, by number with a space, and by email as stored and in upper case. Old usernames were refused. SQLite integrity was `ok` with no foreign-key violations.
+- A session opened on the old code was signed out on the new code.
+- With two accounts sharing an email in different case, `accounts/0003` stopped with `IntegrityError: UNIQUE constraint failed: index 'accounts_user_email_ci'`. The two earlier `accounts` migrations stayed applied and usernames were unchanged. After changing one email, `migrate` completed.
+
+**Browser walk**
+
+Headless Chrome 159.0.8154.113 against the local development server with `CRAM_SPACE_DEBUG=0` and a fresh temporary database. The Staff account was a second sign-up changed to Staff in that database.
+
+- Passed: visitor home, shop, **Buy**, join, member number, return to the checkout, expired-card failure (card number and CVC not sent back), receipt, log out, log in by number, three bookings and the refusal of a fourth, a book request, Staff collection and Staff refund, and the member seeing the refunded order. Staff logged in with a capitalised email.
+- Passed: checkout by Tab, typing and Enter with visible focus on the card fields and **Pay**; dismissing the cancel-request, collect and member-refund confirmations; and quantity update and payment with JavaScript off.
+- No horizontal overflow: sign-up at 390, 768 and 1440 px; login at 320 and 390 px; welcome at 390 and 768 px; booking limit, checkout, failed checkout and receipt at 320, 390, 768 and 1440 px.
+- The only console errors were the missing `favicon.ico` (404) and the expected 400 and 409 responses.
+
+**Not checked:** Docker, Python 3.14.3, Linux, Safari, Firefox, a physical phone, a screen reader, the production settings check, the staged T-19 replay, the account page, Staff stock forms and Staff circulation checkout and return in the browser, and keyboard-only use outside the checkout.
