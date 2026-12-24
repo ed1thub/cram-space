@@ -1,13 +1,17 @@
+import re
 from decimal import Decimal
+from uuid import UUID
 
 from django.db import transaction
+from django.db.models import F
 
-from accounts.roles import STAFF
+from accounts.roles import MEMBER, STAFF, application_role
+from circulation import clock
 from circulation.models import BookTitle
 from circulation.services import require_role
 from rooms.library_policy import CAMPUS_NAMES
 
-from .models import SaleItem, StockSubmission
+from .models import Order, SaleItem, StockSubmission
 
 MAX_PRICE = Decimal("9999.99")
 
@@ -45,3 +49,82 @@ def save_sale_item(staff, *, title_id, campus, price, stock_change, token=None):
     if token:
         StockSubmission.objects.create(token=token, item=item, price=price, stock_change=stock_change)
     return item
+
+
+@transaction.atomic
+def place_order(member, item_id, *, quantity, expected_total, card_last4, checkout_token):
+    """Mock payment: take the stock and record the order. Nothing is charged."""
+    require_role(member, MEMBER)
+    try:
+        token = UUID(str(checkout_token))
+    except ValueError as error:
+        raise ShopError("A valid checkout token is required.") from error
+
+    previous = Order.objects.filter(member=member, checkout_token=token).first()
+    if previous:
+        if (previous.item_id, previous.quantity) != (item_id, quantity):
+            raise ShopError("This checkout was already used for a different order. Start the checkout again.")
+        return previous
+
+    if not 1 <= quantity <= 5:
+        raise ShopError("Choose from 1 to 5 copies.")
+    item = SaleItem.objects.select_related("title").filter(pk=item_id).first()
+    if item is None:
+        raise ShopError("This book is no longer sold.")
+    if item.stock == 0:
+        raise ShopError("This book is sold out.")
+    if quantity > item.stock:
+        raise ShopError(f"Only {item.stock} {'copy' if item.stock == 1 else 'copies'} left.")
+    if expected_total != item.price * quantity:
+        raise ShopError(f"The price changed to ${item.price} each. Check the new total before paying.")
+    if not re.fullmatch(r"[0-9]{4}", str(card_last4)):
+        raise ShopError("Enter the last 4 digits of the card.")
+
+    item.stock -= quantity
+    item.save(update_fields=["stock"])
+    return Order.objects.create(
+        member=member, item=item, book_title=item.title.title, campus=item.campus, unit_price=item.price,
+        quantity=quantity, card_last4=card_last4, checkout_token=token, paid_at=clock.now(),
+    )
+
+
+@transaction.atomic
+def collect_order(staff, order_id):
+    require_role(staff, STAFF)
+    order = Order.objects.get(pk=order_id)
+    if order.status == Order.Status.COLLECTED:
+        return order
+    if order.status == Order.Status.REFUNDED:
+        raise ShopError("This order was refunded and cannot be collected.")
+    order.status = Order.Status.COLLECTED
+    order.collected_at = clock.now()
+    order.handled_by = staff
+    order.save(update_fields=["status", "collected_at", "handled_by"])
+    return order
+
+
+@transaction.atomic
+def refund_order(actor, order_id, *, reason=""):
+    """Members refund their own uncollected order. Staff refund any order, with a reason."""
+    is_staff = application_role(actor) == STAFF
+    require_role(actor, STAFF if is_staff else MEMBER)
+    orders = Order.objects.all() if is_staff else Order.objects.filter(member=actor)
+    order = orders.get(pk=order_id)
+    if order.status == Order.Status.REFUNDED:
+        return order
+    reason = reason.strip()
+    if is_staff and not reason:
+        raise ShopError("Give a reason for the refund.")
+    if len(reason) > 200:
+        raise ShopError("Keep the reason to 200 characters or fewer.")
+    if order.status == Order.Status.COLLECTED:
+        if not is_staff:
+            raise ShopError("This order was already collected. Ask library staff about a refund.")
+    else:
+        SaleItem.objects.filter(pk=order.item_id).update(stock=F("stock") + order.quantity)
+    order.status = Order.Status.REFUNDED
+    order.refunded_at = clock.now()
+    order.handled_by = actor if is_staff else None
+    order.refund_reason = reason
+    order.save(update_fields=["status", "refunded_at", "handled_by", "refund_reason"])
+    return order
