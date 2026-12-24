@@ -10,7 +10,6 @@
     <a class="btn secondary" href="{% url 'rooms:search' %}">Find a study room</a>
 </div>
 <section class="booking-section" aria-labelledby="active-heading">
-    {% include 'components/shadcn/card_start.html' %}
     <h2 id="active-heading">Current and upcoming</h2>
     <div class="booking-list">
         {% for booking in active_bookings %}
@@ -19,18 +18,15 @@
             <p class="booking-empty">No current or upcoming bookings.</p>
         {% endfor %}
     </div>
-    {% include 'components/shadcn/card_end.html' %}
 </section>
 {% if past_bookings %}
-<section class="booking-section" aria-labelledby="history-heading">
-    {% include 'components/shadcn/card_start.html' %}
+<section class="booking-section past-bookings" aria-labelledby="history-heading">
     <h2 id="history-heading">Booking history</h2>
     <div class="booking-list">
         {% for booking in past_bookings %}
             {% include "bookings/history_record.html" %}
         {% endfor %}
     </div>
-    {% include 'components/shadcn/card_end.html' %}
     {% if past_bookings.has_other_pages %}<nav class="form-actions" aria-label="Booking history pages">
         {% if past_bookings.has_previous %}<a class="btn secondary" href="{% querystring page=past_bookings.previous_page_number %}">Previous</a>{% endif %}
         <span>Page {{ past_bookings.number }} of {{ past_bookings.paginator.num_pages }}</span>

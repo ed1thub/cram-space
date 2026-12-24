@@ -125,7 +125,7 @@ class RoomSearchTests(TestCase):
             response = self.client.get(self.url, self.filters)
 
         self.assertContains(response, 'aria-label="Book Max at 10:00 AM AEDT"', count=1)
-        self.assertContains(response, "2</strong> rooms available")
+        self.assertContains(response, '2</strong> <span data-pick="rooms">rooms</span> available')
         for room in (self.large_room, other_room):
             self.assertNotContains(response, room.library_code)
             self.assertNotContains(response, room.location)
@@ -200,3 +200,30 @@ class RoomSearchTests(TestCase):
         self.assertEqual(Booking.objects.count(), 1)
         booking.refresh_from_db()
         self.assertEqual(booking.status, Booking.Status.RESERVED)
+
+    def test_times_are_grouped_by_room_type_with_full_times_disabled(self):
+        full = self.create_slot(self.day_start.replace(hour=10))
+        self.create_slot(self.day_start.replace(hour=11))
+        Booking.objects.create(slot=full, student=self.other_student)
+
+        response = self.client.get(self.url, self.filters)
+
+        self.assertEqual([offer["room_type"] for offer in response.context["room_offers"]], ["max"])
+        self.assertContains(response, 'disabled aria-label="10:00 AM AEDT, not available"', count=1)
+        self.assertNotContains(response, 'aria-label="Book Max at 10:00 AM AEDT"')
+        self.assertContains(response, 'aria-label="Book Max at 11:00 AM AEDT"', count=1)
+        self.assertEqual(response.context["selected"]["row"]["starts_at"].hour, 11)
+
+    def test_home_shows_only_the_students_own_next_booking(self):
+        later = self.create_slot(self.day_start.replace(hour=11))
+        sooner = self.create_slot(self.day_start.replace(hour=9))
+        other = self.create_slot(self.day_start.replace(hour=9), room=self.small_room)
+        Booking.objects.create(slot=later, student=self.student)
+        booking = Booking.objects.create(slot=sooner, student=self.student)
+        Booking.objects.create(slot=other, student=self.other_student)
+
+        response = self.client.get(reverse("student_dashboard"))
+
+        self.assertContains(response, "Your next room")
+        self.assertContains(response, f'href="{reverse("bookings:detail", args=[booking.pk])}"', count=1)
+        self.assertNotContains(response, "ML-01")

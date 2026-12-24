@@ -1,125 +1,85 @@
 {% extends 'base.html' %}
-{% load slot_times tz %}
+{% load slot_times static tz %}
 {% block title %}Find a study room{% endblock %}
 {% block content %}
 <div class="search-view">
-    <header class="search-hero">
-        <div>
-            <h1>Find a study room</h1>
-            <p>Choose a library, date and group size to see available rooms.</p>
-        </div>
-        <div class="library-hours">
-            <span>Library booking hours</span>
-            <strong>9 AM – 6 PM</strong>
-            <span>Melbourne &amp; Sydney · Local time</span>
-        </div>
-    </header>
-    <section class="search-panel" aria-label="Search study rooms">
-            {% include 'components/shadcn/card_start.html' %}
-            <form class="filters" method="get" action="{% url 'rooms:search' %}">
-                {{ form.non_field_errors }}
-                {% for field in form %}
-                    <div class="field{% if field.name == 'start_hour' %} filter-time{% endif %}">
-                        {{ field.label_tag }}{{ field }}{{ field.errors }}
-                    </div>
-                {% endfor %}
-                <button class="btn" type="submit">Find study times</button>
-            </form>
-            {% include 'components/shadcn/card_end.html' %}
-    </section>
-    <div class="search-workspace">
-    <section class="student-results" aria-labelledby="results-title">
-        <div class="section-heading">
-            <div>
-                <h2 id="results-title">{% if slots != None and form.cleaned_data.start_hour != None %}Available room types{% else %}Pick a time{% endif %}</h2>
-                {% if slots != None %}<p>{{ campus_name }} Library, {{ form.cleaned_data.date|date:'D, j M Y' }}, {{ form.cleaned_data.party_size }} {{ form.cleaned_data.party_size|pluralize:'person,people' }}</p>{% endif %}
-            </div>
-            {% if slots != None %}<strong class="result-count">{{ windows|length }} time{{ windows|length|pluralize }}, {{ type_count }} type{{ type_count|pluralize }} with openings</strong>{% endif %}
-        </div>
-        {% include 'components/shadcn/card_start.html' %}
-        {% if slots != None %}
+    <h1>Find a study room</h1>
+    {{ form.non_field_errors }}
+    {% include 'rooms/search_bar.html' with show_start_hour=True %}
+    {% if slots != None %}
+        {% timezone campus_timezone %}
+        <div class="search-results">
+            <header>
+                <h2>Rooms for {{ form.cleaned_data.party_size }} {{ form.cleaned_data.party_size|pluralize:'person,people' }}, {{ form.cleaned_data.date|date:'l j F' }}</h2>
+                <p>{{ campus_name }} Library. Bookings last one hour, in {{ campus_name }} time.</p>
+            </header>
             {% if windows %}
-                {% timezone campus_timezone %}
-                <div class="time-agenda">
-                    {% for window in windows %}
-                        <details class="agenda-slot time-window"{% if forloop.first %} open{% endif %}>
-                            <summary>
-                                <span class="agenda-time"><strong>{{ window.starts_at|slot_time }}–{{ window.ends_at|slot_time }}</strong></span>
-                                <span class="agenda-breakdown">
-                                    {% for category in window.categories %}
-                                        <span class="time-type">{{ category.room_type|capfirst }} <strong>{{ category.reserve_count|add:category.claim_count }}</strong></span>
-                                    {% endfor %}
-                                </span>
-                                <span class="agenda-total">{{ window.count }} available</span>
-                            </summary>
-                            <div class="offer-list">
-                                {% for category in window.categories %}
-                                    <article class="offer">
-                                        <div class="offer-info">
-                                            <h3>{{ category.room_type|capfirst }}</h3>
-                                            <p class="offer-size">{% if category.room_type == 'pod' %}1–2 people{% elif category.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}1–2 people (Pod fallback){% elif category.room_type == 'squad' %}3–4 people{% else %}3–6 people{% endif %}</p>
-                                            <p class="offer-description">{% if category.room_type == 'pod' %}Solo study, online calls and one-to-one sessions.{% elif category.room_type == 'squad' %}Work through an assignment or project together.{% else %}Space for a larger project or exam study group.{% endif %}</p>
-                                            {% if category.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}
-                                                <p class="offer-note">All seven Pods at this library are booked for this time. Your group can book a Squad.</p>
-                                            {% endif %}
-                                        </div>
-                                        <div class="offer-actions">
-                                        {% if category.reserve_count %}
-                                            <div class="offer-action">
-                                                <span class="offer-count"><strong>{{ category.reserve_count }}</strong> room{{ category.reserve_count|pluralize }} available</span>
-                                                {% include 'rooms/offer_action.html' with action='reserve' text='Book' %}
-                                            </div>
-                                        {% endif %}
-                                        {% if category.claim_count %}
-                                            <div class="offer-action">
-                                                <span class="offer-count"><strong>{{ category.claim_count }}</strong> room{{ category.claim_count|pluralize }} available to claim</span>
-                                                {% include 'rooms/offer_action.html' with action='claim' text='Claim' %}
-                                            </div>
-                                        {% endif %}
-                                        </div>
-                                    </article>
-                                {% endfor %}
+                <div>
+                    {% for offer in room_offers %}
+                        <article class="room-offer">
+                            {% include 'rooms/photo.html' with kind=offer.room_type %}
+                            <div>
+                                <h3>{{ offer.room_type|capfirst }}</h3>
+                                <p class="muted">{% if offer.room_type == 'pod' %}1–2 people. Solo study, online calls and one-to-one sessions.{% elif offer.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}1–2 people (Pod fallback). One table, four chairs.{% elif offer.room_type == 'squad' %}3–4 people. One table, four chairs.{% else %}3–6 people. Long table, six chairs.{% endif %}</p>
+                                {% if offer.room_type == 'squad' and form.cleaned_data.party_size <= 2 %}
+                                    <p class="offer-note">Every Pod is booked at these times, so your group can book a Squad.</p>
+                                {% endif %}
+                                {% if offer.claims %}
+                                    <form class="time-chips" method="get" action="{% url 'bookings:confirm-type' %}" data-room="{{ offer.room_type }}">
+                                        {% include 'rooms/booking_fields.html' with room_type=offer.room_type action='claim' %}
+                                        <p>Released early, free to claim</p>
+                                        {% for row in offer.claims %}{% include 'rooms/time_chip.html' with action='claim' %}{% endfor %}
+                                    </form>
+                                {% endif %}
+                                {% if offer.starts %}
+                                    <form class="time-chips" method="get" action="{% url 'bookings:confirm-type' %}" data-room="{{ offer.room_type }}">
+                                        {% include 'rooms/booking_fields.html' with room_type=offer.room_type action='reserve' %}
+                                        {% for row in offer.starts %}
+                                            {% if row.reserve_count %}{% include 'rooms/time_chip.html' with action='reserve' %}{% else %}<button class="time-chip" type="button" disabled aria-label="{{ row.starts_at|slot_time }}, not available">{{ row.starts_at|date:'g A' }}</button>{% endif %}
+                                        {% endfor %}
+                                    </form>
+                                {% endif %}
                             </div>
-                        </details>
+                        </article>
                     {% endfor %}
                 </div>
-                {% endtimezone %}
+                <aside class="reserve-card" id="reserve-card" aria-label="Your selection" data-photos="{% static 'timefinder/room-types/' %}">
+                    {% include 'rooms/photo.html' with kind=selected.row.room_type %}
+                    <h2><span data-pick="room">{{ selected.row.room_type|capfirst }}</span> at {{ campus_name }}</h2>
+                    <p class="room-left"><strong data-pick="count">{{ selected.count }}</strong> <span data-pick="rooms">room{{ selected.count|pluralize }}</span> available</p>
+                    <dl>
+                        <div><dt>Date</dt><dd>{{ form.cleaned_data.date|date:'l j F Y' }}</dd></div>
+                        <div class="reserve-time"><dt>Time</dt><dd data-pick="time">{{ selected.row.starts_at|date:'g:i' }} to {{ selected.row.ends_at|date:'g:i A' }}</dd></div>
+                        <div><dt>People</dt><dd>{{ form.cleaned_data.party_size }}</dd></div>
+                    </dl>
+                    <form method="get" action="{% url 'bookings:confirm-type' %}">
+                        {% include 'rooms/booking_fields.html' with room_type=selected.row.room_type action=selected.action %}
+                        <input type="hidden" name="start_hour" value="{{ selected.row.starts_at|date:'G' }}">
+                        <button class="btn" type="submit" data-pick="action">{% if selected.action == 'claim' %}Claim{% else %}Reserve{% endif %}</button>
+                    </form>
+                    <p class="reserve-note">Nothing is booked until you confirm. Your room number comes after that.</p>
+                    <p class="visually-hidden" role="status" data-pick="status"></p>
+                </aside>
             {% else %}
                 <div class="empty"><h3>No available rooms for this search</h3><p>Try another time, library or party size.</p></div>
             {% endif %}
-        {% elif not form.is_bound %}
-            <div class="empty"><p>Choose a campus, date and party size to see room slots.</p></div>
-        {% else %}
-            {% include 'components/reui/alert.html' with tone='destructive' message='Check the highlighted filters and search again.' %}
-        {% endif %}
-        {% include 'components/shadcn/card_end.html' %}
+        </div>
+        {% endtimezone %}
+    {% elif not form.is_bound %}
+        <h2 class="room-types-intro">Choose a campus, date and party size, or start with a room</h2>
+        {% include 'rooms/room_types.html' with room_day=form.initial.date %}
+    {% else %}
+        <div class="search-results">{% include 'components/reui/alert.html' with tone='destructive' message='Check the highlighted filters and search again.' %}</div>
+    {% endif %}
+    <section class="booking-rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">Before you book</h2>
+        <ul>
+            <li>Libraries take bookings from 9 AM to 6 PM. The last start is 5 PM.</li>
+            <li>Check in within the first 15 minutes, or staff can release your room.</li>
+            <li>Max rooms need at least 3 people.</li>
+            <li>Claiming a released room checks you in straight away for the time left.</li>
+        </ul>
     </section>
-    <aside class="study-guide" aria-labelledby="space-guide">
-        <h2 id="space-guide">Room types</h2>
-        <div class="room-type">
-            <span class="seats" aria-hidden="true"><i></i><i></i></span>
-            <div><h3>Pod <small>· up to 2</small></h3><p>Solo revision or an online meeting.</p></div>
-        </div>
-        <div class="room-type">
-            <span class="seats squad" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <div><h3>Squad <small>· up to 4</small></h3><p>Small group discussions and teamwork.</p></div>
-        </div>
-        <div class="room-type">
-            <span class="seats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <div><h3>Max <small>· up to 6</small></h3><p>Larger groups preparing together.</p></div>
-        </div>
-        <details class="guide">
-            <summary>Before you book</summary>
-            <ul class="booking-rules">
-                <li>Regular bookings last one hour. Last start is 5 PM.</li>
-                <li>Groups of 1–2 can book a Squad only if every Pod is booked for that library and time.</li>
-                <li>Max rooms require at least 3 people.</li>
-                <li>Your room number appears after confirmation.</li>
-                <li>Check in within the first 15 minutes.</li>
-                <li>Claim remaining time in released slots (automatic check-in).</li>
-            </ul>
-        </details>
-    </aside>
-    </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'timefinder/room-picker.js' %}" defer></script>{% endblock %}

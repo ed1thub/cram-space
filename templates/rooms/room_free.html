@@ -1,0 +1,1 @@
+{% load tz %}{% timezone room_timezone %}<p class="room-free">{% if free %}{{ free.reserve_count }} free at {{ free.starts_at|date:'g A' }}{% else %}None left to book{% endif %}</p>{% endtimezone %}

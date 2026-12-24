@@ -7,7 +7,7 @@
     <div class="flow-content">
         <a class="back-link" href="{{ schedule_url }}">Staff Schedule</a>
         <h1>Reservation release</h1>
-        <p>{{ booking.slot.room.display_name }} · {{ booking.slot.room.location }}</p>
+        <p>{{ booking.slot.room.display_name }}, {{ booking.slot.room.location }}</p>
         {% timezone booking.slot.room.library_timezone_name %}
         <p>{{ booking.slot.starts_at|slot_time:"date" }} to {{ booking.slot.ends_at|slot_time }}</p>
         <div class="booking-status">{% include 'components/reui/badge.html' with state=booking.status label=booking.get_status_display %}</div>

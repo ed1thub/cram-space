@@ -118,7 +118,7 @@ The project dependencies are pinned in requirements.txt.
 
 ### Rebuild the frontend components
 
-The sketch workspace uses shadcn/ui base-nova Card, Button, Separator and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking and library records with two linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
+The interface uses shadcn/ui base-nova Card, Button and Sidebar menu source, rendered into Django partials at build time. ReUI Badge and Alert components provide semantic workflow states. Native links and forms carry the application interactions; My workspace groups booking and library records with two linked tabs. The committed Django partials and CSS are ready to serve in Docker or native Python. To regenerate them when modifying the UI package, use Node 24.15.0 (npm) and run:
 
 ```sh
 npm ci --prefix frontend
@@ -182,6 +182,8 @@ Available local test usernames:
 | staff_demo | Staff |
 
 Choose strong local passwords. Do not commit or share real credentials.
+
+The **Sign up** tab on the login page also creates accounts. These are always Student accounts; Staff accounts come only from `seed_accounts`.
 
 The command is safe to rerun sequentially. Existing compatible accounts are skipped without modifying their passwords or roles. Unexpected username collisions are reported, and existing accounts are left unchanged.
 

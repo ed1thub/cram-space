@@ -12,7 +12,7 @@
             <p>Your account needs exactly one role, Student or Staff. Ask library staff to correct it, then sign in again.</p>
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
-                <button class="btn" type="submit">Logout</button>
+                <button class="btn" type="submit">Log out</button>
             </form>
         {% endif %}
     </div>

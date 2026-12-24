@@ -32,6 +32,18 @@ def next_search_date():
     return localdate(slot and slot.starts_at)
 
 
+def group_by_room_type(rows):
+    """Order each room type's times, leaving out the ones that have already started."""
+    offers = {}
+    for row in rows:
+        offer = offers.setdefault(row["room_type"], {"room_type": row["room_type"], "claims": [], "starts": []})
+        if row["claim_count"]:
+            offer["claims"].append(row)
+        elif row["reserve_count"] or row["starts_at"] > timezone.now():
+            offer["starts"].append(row)
+    return [offer for offer in offers.values() if offer["claims"] or offer["starts"]]
+
+
 @never_cache
 @login_required
 @require_safe
@@ -46,12 +58,16 @@ def room_search(request):
     slots = search_slots(**form.cleaned_data, student=request.user) if form.is_valid() else None
 
     windows = []
-    type_count = 0
+    room_offers = []
+    selected = None
     campus = form.cleaned_data["campus"] if slots is not None else "M"
     if slots is not None:
         rows = summarize_availability(slots, campus)
         offers = [row for row in rows if row["eligible_actions"]]
-        type_count = len({row["room_type"] for row in offers})
+        room_offers = group_by_room_type(rows)
+        if offers:
+            action = offers[0]["eligible_actions"][0]
+            selected = {"row": offers[0], "action": action, "count": offers[0][f"{action}_count"]}
         for starts_at, group in groupby(offers, key=lambda row: row["starts_at"]):
             categories = list(group)
             windows.append({
@@ -60,7 +76,7 @@ def room_search(request):
                 "count": sum(row["reserve_count"] + row["claim_count"] for row in categories),
             })
     return render(request, "rooms/search.html", {
-        "form": form, "slots": slots, "windows": windows, "type_count": type_count,
+        "form": form, "slots": slots, "windows": windows, "room_offers": room_offers, "selected": selected,
         "campus_name": CAMPUS_NAMES[campus], "campus_timezone": library_timezone(campus),
     })
 

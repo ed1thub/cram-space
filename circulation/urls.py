@@ -16,6 +16,7 @@ urlpatterns = [
     path("staff/checkout/", views.staff_checkout, name="staff-checkout"),
     path("staff/loans/<int:pk>/return/", views.staff_return, name="staff-return"),
     path("staff/expire/", views.staff_expire, name="staff-expire"),
+    path("staff/suggestions/", views.staff_suggestions, name="staff-suggestions"),
     path("staff/", views.staff_workspace, name="staff-workspace"),
     path("staff/titles/add/", views.inventory_form, {"kind": "title"}, name="staff-title-add"),
     path("staff/titles/<int:pk>/copies/add/", views.add_title_copies, name="staff-title-copies-add"),

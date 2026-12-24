@@ -1,0 +1,61 @@
+{% with current=request.resolver_match.url_name namespace=request.resolver_match.namespace %}
+<header class="app-header">
+    <a class="brand" href="{% url 'home' %}">cram space</a>
+    <nav class="app-nav" aria-label="Main navigation">
+        {% include 'components/shadcn/sidebar_menu_start.html' %}
+        {% if role == 'Student' %}
+            {% url 'student_dashboard' as dashboard_url %}
+            {% if current == 'student_dashboard' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' %}
+            {% endif %}
+            {% url 'rooms:search' as rooms_url %}
+            {% if namespace == 'rooms' or current == 'confirm-type' or current == 'reserve' or current == 'claim' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=rooms_url label='Rooms' icon='rooms' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=rooms_url label='Rooms' icon='rooms' %}
+            {% endif %}
+            {% url 'circulation:catalogue' as catalogue_url %}
+            {% if current == 'catalogue' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=catalogue_url label='Books' icon='books' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=catalogue_url label='Books' icon='books' %}
+            {% endif %}
+            {% url 'bookings:history' as activity_url %}
+            {% if current == 'history' or current == 'detail' or current == 'my-library' or current == 'linked-pickup' or current == 'cancel' or current == 'check-in' or current == 'cancel-hold' or current == 'renew-loan' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' %}
+            {% endif %}
+        {% else %}
+            {% url 'rooms:staff-schedule' as schedule_url %}
+            {% if namespace == 'rooms' or namespace == 'bookings' or current == 'staff_dashboard' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=schedule_url label='Room schedule' icon='calendar' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=schedule_url label='Room schedule' icon='calendar' %}
+            {% endif %}
+            {% url 'circulation:staff-workspace' as circulation_url %}
+            {% if namespace == 'circulation' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=circulation_url label='Circulation' icon='circulation' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=circulation_url label='Circulation' icon='circulation' %}
+            {% endif %}
+        {% endif %}
+        {% include 'components/shadcn/sidebar_menu_end.html' %}
+    </nav>
+    <details class="icon-menu account">
+        <summary aria-label="Account menu for {{ request.user.username }}"><span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span></summary>
+        <div class="icon-options">
+            <div class="account-summary">
+                <span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span>
+                <div><strong>{{ request.user.username }}</strong><span>{{ role }}</span></div>
+            </div>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                {% include 'components/shadcn/logout_button.html' %}
+            </form>
+        </div>
+    </details>
+</header>
+{% endwith %}

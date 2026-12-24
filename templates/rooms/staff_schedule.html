@@ -108,7 +108,7 @@
                     <div class="section-heading">
                         <div>
                             <h2 id="log-title">{{ selected_room.display_name }} booking log</h2>
-                            <p>{{ campus_name }}, {{ day|date:"D j M Y" }}. {{ selected_room.library_type|capfirst }} (up to {{ selected_room.capacity }} people) · {{ selected_room.location }}</p>
+                            <p>{{ campus_name }}, {{ day|date:"D j M Y" }}. {{ selected_room.library_type|capfirst }} (up to {{ selected_room.capacity }} people), {{ selected_room.location }}</p>
                         </div>
                         <a class="btn compact secondary" href="{% url 'rooms:staff-slot-add' %}?room={{ selected_room.library_code }}&amp;date={{ day|date:'Y-m-d' }}">Add slot</a>
                     </div>

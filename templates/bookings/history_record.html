@@ -1,7 +1,8 @@
 {% load slot_times tz %}
 <article class="booking-record">
+    {% include 'rooms/photo.html' with kind=booking.slot.room.library_type %}
     <div class="record-main">
-        <h3><a href="{% url 'bookings:detail' booking.id %}">{{ booking.slot.room.display_name }}{% if not booking.slot.room.library_code %} · {{ booking.slot.room.location }}{% endif %}</a></h3>
+        <h3><a href="{% url 'bookings:detail' booking.id %}">{{ booking.slot.room.display_name }}{% if not booking.slot.room.library_code %}, {{ booking.slot.room.location }}{% endif %}</a></h3>
         {% if booking.slot.room.library_code %}<p class="room-meta">{{ booking.slot.room.location }}{% if booking.slot.room.library_type %}, {{ booking.slot.room.library_type|capfirst }}{% endif %}</p>{% endif %}
         {% if booking.party_size %}<p class="helper">Party size: {{ booking.party_size }}</p>{% endif %}
     </div>

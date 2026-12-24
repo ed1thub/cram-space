@@ -16,7 +16,7 @@
     <h2>Returned books</h2>
     {% include 'components/shadcn/card_start.html' %}
     {% for loan in past_loans %}
-        <div class="ledger-row"><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
+        <div class="ledger-row"><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }}, {{ loan.copy.get_campus_display }}</p>
             <p>Returned {{ loan.returned_at|date:"d M Y, H:i T" }}</p>
         </div>
     {% empty %}<p class="ledger-empty">No returned books yet.</p>{% endfor %}
@@ -29,7 +29,7 @@
     <h2>Past requests</h2>
     {% include 'components/shadcn/card_start.html' %}
     {% for hold in past_holds %}
-        <div class="ledger-row"><h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }} · {{ hold.get_status_display }}</p>
+        <div class="ledger-row"><h3>{{ hold.title.title }}</h3><p>{{ hold.get_campus_display }}, {{ hold.get_status_display }}</p>
             <p>Closed {{ hold.closed_at|date:"d M Y, H:i T" }}</p>
         </div>
     {% empty %}<p class="ledger-empty">No past requests yet.</p>{% endfor %}
@@ -60,13 +60,13 @@
         {% include 'components/shadcn/card_end.html' %}
 
     {% if latest_hold %}
-        <p class="muted">Latest completed request: {{ latest_hold.title.title }} · {{ latest_hold.get_status_display }}.</p>
+        <p class="muted">Latest completed request: {{ latest_hold.title.title }}, {{ latest_hold.get_status_display }}.</p>
     {% endif %}
     <h2>Your active loans</h2>
         {% include 'components/shadcn/card_start.html' %}
     {% for loan in loans %}
         <div class="section-heading ledger-row">
-            <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }} · {{ loan.copy.get_campus_display }}</p>
+            <div><h3>{{ loan.copy.title.title }}</h3><p>{{ loan.copy.code }}, {{ loan.copy.get_campus_display }}</p>
                 <p><strong>Due {{ loan.due_at|date:"d M Y, H:i T" }}</strong>{% if loan.due_at <= at %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Overdue</span>{% endif %}</p>
                 <p>Renewals used: {{ loan.renewal_count }} of 1</p>
             </div>
