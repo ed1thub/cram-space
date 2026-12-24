@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Circulation action unavailable{% endblock %}
+{% block title %}{{ heading|default:"Circulation action unavailable" }}{% endblock %}
 {% block content %}
 <section class="panel">
     {% include 'components/shadcn/card_start.html' %}
     <div class="flow-content">
-        <h1>Circulation action unavailable</h1>
+        <h1>{{ heading|default:"Circulation action unavailable" }}</h1>
         {% include 'components/reui/alert.html' with tone='destructive' message=error %}
         <a class="btn secondary" href="{% if back_url %}{{ back_url }}{% else %}{% url back_name %}{% endif %}">Go back</a>
     </div>

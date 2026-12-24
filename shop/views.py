@@ -1,21 +1,28 @@
+import re
+from datetime import timedelta
 from uuid import uuid4
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from accounts.identity import person_match
 from accounts.roles import MEMBER, STAFF, role_required, visitor_or_member
+from circulation import clock
 from circulation.catalogue import title_match
 from circulation.models import BookTitle
 from rooms.library_policy import CAMPUS_NAMES
 
 from .forms import CardForm, CheckoutOrderForm, SaleItemForm, StockForm
 from .models import Order, SaleItem
-from .services import ShopError, place_order, save_sale_item
+from .services import ShopError, collect_order, place_order, refund_order, save_sale_item
+
+ORDER_FILTERS = (("paid", "To collect"), ("collected", "Collected"), ("refunded", "Refunded"))
 
 
 @never_cache
@@ -85,11 +92,92 @@ def receipt(request, pk):
 
 
 @never_cache
+@role_required(MEMBER)
+@require_safe
+def my_orders(request):
+    page = Paginator(Order.objects.filter(member=request.user), 20).get_page(request.GET.get("page"))
+    return render(request, "shop/my_orders.html", {"page": page})
+
+
+@never_cache
+@role_required(MEMBER)
+@require_POST
+def refund(request, pk):
+    get_object_or_404(Order, pk=pk, member=request.user)
+    try:
+        refund_order(request.user, pk)
+    except ShopError as error:
+        return order_error(request, error, reverse("shop:my-orders"))
+    messages.success(request, "The demo payment was refunded.")
+    return redirect("shop:my-orders")
+
+
+@never_cache
+@role_required(STAFF)
+@require_POST
+def staff_collect(request, pk):
+    return staff_order_action(request, pk, collect_order, "marked as collected")
+
+
+@never_cache
+@role_required(STAFF)
+@require_POST
+def staff_refund(request, pk):
+    return staff_order_action(request, pk, refund_order, "refunded", reason=request.POST.get("reason", ""))
+
+
+def staff_order_action(request, pk, action, done, **data):
+    get_object_or_404(Order, pk=pk)
+    back = staff_url(request, "orders")
+    try:
+        order = action(request.user, pk, **data)
+    except ShopError as error:
+        return order_error(request, error, back)
+    messages.success(request, f"{order.number} {done}.")
+    return redirect(back)
+
+
+def order_error(request, error, back_url):
+    return render(request, "circulation/action_error.html", {
+        "heading": "Order action unavailable", "error": str(error), "back_url": back_url,
+    }, status=409)
+
+
+def staff_url(request, tab):
+    """The staff page on this tab, keeping its filters."""
+    query = request.GET.copy()
+    query["tab"] = tab
+    return f"{reverse('shop:staff')}?{query.urlencode()}"
+
+
+def orders_page(request):
+    query = request.GET.get("q", "").strip()[:200]
+    campus = request.GET.get("campus", "")
+    if campus not in CAMPUS_NAMES:
+        campus = ""
+    status = request.GET.get("status", "paid")
+    if status not in dict(ORDER_FILTERS):
+        status = "paid"
+    rows = Order.objects.select_related("member", "handled_by").filter(status=status).order_by("paid_at", "pk")
+    if campus:
+        rows = rows.filter(campus=campus)
+    match = person_match("member", query)
+    number = re.fullmatch(r"(?:cs-)?([0-9]+)", query, re.IGNORECASE)
+    if number:
+        match |= Q(pk=int(number[1]))
+    return render(request, "shop/staff.html", {
+        "tab": "orders", "page": Paginator(rows.filter(match), 25).get_page(request.GET.get("page")),
+        "query": query, "campus_filter": campus, "campuses": CAMPUS_NAMES.items(),
+        "status": status, "statuses": ORDER_FILTERS, "uncollected_before": clock.now() - timedelta(days=14),
+    })
+
+
+@never_cache
 @role_required(STAFF)
 @require_http_methods(["GET", "HEAD", "POST"])
 def staff(request):
     if request.method != "POST":
-        return staff_page(request)
+        return staff_page(request) if request.GET.get("tab") == "stock" else orders_page(request)
     form = SaleItemForm(request.POST)
     if not form.is_valid():
         return staff_page(request, add_form=form, status=400)
@@ -117,8 +205,7 @@ def save_and_redirect(request, form, title_id, campus, **failed):
         form.add_error(None, str(error))
         return staff_page(request, status=409, **failed)
     messages.success(request, f"Saved {item}. Stock is now {item.stock}.")
-    query = request.GET.urlencode()
-    return redirect(reverse("shop:staff") + (f"?{query}" if query else ""))
+    return redirect(staff_url(request, "stock"))
 
 
 def staff_page(request, *, add_form=None, item=None, item_form=None, status=200):
@@ -136,6 +223,8 @@ def staff_page(request, *, add_form=None, item=None, item_form=None, status=200)
         else:
             row.form = StockForm(initial={"price": row.price}, auto_id=f"id_item{row.pk}_%s")
     return render(request, "shop/staff.html", {
-        "page": page, "query": query, "campus_filter": campus, "campuses": CAMPUS_NAMES.items(),
+        "tab": "stock", "page": page, "query": query, "campus_filter": campus, "campuses": CAMPUS_NAMES.items(),
         "add_form": add_form or SaleItemForm(), "failed_item": item, "failed_form": item_form,
+        # Its row already shows the errors.
+        "failed_on_page": bool(item) and any(row.pk == item.pk for row in page),
     }, status=status)

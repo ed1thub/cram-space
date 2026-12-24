@@ -55,22 +55,21 @@ class AuthenticationTests(TestCase):
         self.assertNotContains(response, "ML-01")
         self.assertNotContains(response, "SL-01")
 
-    def test_student_workspace_uses_one_sidebar_destination_and_two_record_tabs(self):
+    def test_student_workspace_uses_one_sidebar_destination_and_three_record_tabs(self):
         self.client.force_login(self.student)
         overview = self.client.get(reverse("member_dashboard"))
         self.assertContains(overview, "My workspace", count=1)
         self.assertNotContains(overview, f'href="{reverse("circulation:my-library")}"')
         self.assertContains(overview, 'data-slot="sidebar-menu-button"')
-        for page, other_url in (
-            ("bookings:history", "circulation:my-library"),
-            ("circulation:my-library", "bookings:history"),
-        ):
+        tabs = ("bookings:history", "circulation:my-library", "shop:my-orders")
+        for page in tabs:
             with self.subTest(page=page):
                 response = self.client.get(reverse(page))
                 self.assertContains(response, '<h1>My workspace</h1>', html=True)
-                self.assertContains(response, 'data-slot="tabs-trigger"', count=2)
+                self.assertContains(response, 'data-slot="tabs-trigger"', count=3)
                 self.assertContains(response, f'href="{reverse(page)}" aria-current="page"')
-                self.assertContains(response, f'href="{reverse(other_url)}"')
+                for url in tabs:
+                    self.assertContains(response, f'href="{reverse(url)}"')
                 self.assertContains(response, 'aria-label="My workspace sections"')
                 self.assertIn("no-store", response.headers["Cache-Control"])
 

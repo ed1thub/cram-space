@@ -1,23 +1,73 @@
 {% extends "base.html" %}
-{% block title %}Book shop stock{% endblock %}
+{% load account_roles %}
+{% block title %}{% if tab == 'stock' %}Book shop stock{% else %}Orders to collect{% endif %}{% endblock %}
 {% block content %}
 <div class="flow-content staff-circulation">
     <header class="page-heading">
-        <div><h1>Book shop stock</h1><p class="muted">Set prices and copies for sale. Lending copies are not affected.</p></div>
+        <div><h1>Book shop</h1><p class="muted">Hand over paid orders and manage copies for sale. Lending copies are not affected.</p></div>
     </header>
     {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    <nav class="workspace-tabs staff-section-nav" aria-label="Book shop sections">
+        <a href="?tab=orders" data-slot="tabs-trigger"{% if tab == 'orders' %} aria-current="page"{% endif %}>Orders to collect</a>
+        <a href="?tab=stock" data-slot="tabs-trigger"{% if tab == 'stock' %} aria-current="page"{% endif %}>Stock</a>
+    </nav>
+    {% if tab == 'orders' %}
+    <nav class="workspace-tabs secondary-tabs" aria-label="Order status">
+        {% for value, label in statuses %}<a href="{% querystring tab='orders' status=value page=None %}"{% if value == status %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    {% include 'components/shadcn/card_start.html' %}
+    <form method="get" action="{% url 'shop:staff' %}" class="field-form staff-circulation-filter has-campus">
+        <input type="hidden" name="tab" value="orders"><input type="hidden" name="status" value="{{ status }}">
+        <p><label for="order-query">Search by order number or member</label><input id="order-query" name="q" value="{{ query }}" maxlength="200" type="search"></p>
+        <p><label for="order-campus">Library</label><select id="order-campus" name="campus"><option value="">Both libraries</option>{% for code, name in campuses %}<option value="{{ code }}"{% if code == campus_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>
+        <div class="form-actions"><button class="btn" type="submit">Search</button>{% if query or campus_filter %}<a class="btn secondary" href="{% querystring q=None campus=None page=None %}">Clear</a>{% endif %}</div>
+    </form>
+    {% include 'components/shadcn/card_end.html' %}
+
+    {% include 'components/shadcn/card_start.html' %}
+    {% for order in page %}
+        <div class="section-heading ledger-row">
+            <div><h2>{{ order.number }}</h2>
+                <p>{{ order.member|person_label }}</p>
+                <p>{{ order.book_title }}, {{ order.get_campus_display }}</p>
+                <p>{{ order.quantity }} cop{{ order.quantity|pluralize:"y,ies" }}, <strong>${{ order.total }}</strong>, Card ending {{ order.card_last4 }}</p>
+                <p>Paid {{ order.paid_at|date:"j F Y, g:i A" }}{% if order.status == 'paid' and order.paid_at < uncollected_before %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Not collected</span>{% endif %}</p>
+                {% if order.status == 'collected' %}<p>Collected by {{ order.handled_by|person_label }}</p>
+                {% elif order.status == 'refunded' %}<p>Refunded by {% if order.handled_by %}{{ order.handled_by|person_label }}{% else %}the member{% endif %}</p>
+                    {% if order.refund_reason %}<p>Reason: {{ order.refund_reason }}</p>{% endif %}{% endif %}
+            </div>
+            {% if order.status != 'refunded' %}
+            <div class="flow-content">
+                {% if order.status == 'paid' %}
+                <form method="post" action="{% url 'shop:staff-collect' order.pk %}{% querystring %}" data-confirm="Check photo ID for {{ order.member|person_label }} before handing over the book.">
+                    {% csrf_token %}<button class="btn" type="submit" aria-label="Collect order {{ order.number }}">Collect</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'shop:staff-refund' order.pk %}{% querystring %}" class="field-form" data-confirm="Refund {{ order.number }}, ${{ order.total }}, to {{ order.member|person_label }}? This cannot be undone.">
+                    {% csrf_token %}
+                    <p><label for="reason-{{ order.pk }}">Refund reason<span class="visually-hidden"> for {{ order.number }}</span></label><input id="reason-{{ order.pk }}" name="reason" maxlength="200" required></p>
+                    <div class="form-actions"><button class="btn secondary" type="submit" aria-label="Refund order {{ order.number }}">Refund</button></div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    {% empty %}<p class="ledger-empty">{% if query or campus_filter %}No orders match your filters.{% elif status == 'collected' %}No collected orders.{% elif status == 'refunded' %}No refunded orders.{% else %}No orders to collect.{% endif %}</p>{% endfor %}
+    {% include 'components/shadcn/card_end.html' %}
+    {% else %}
     {% if failed_form %}
         <div role="alert" class="flow-content">
             <p class="status-warning">{{ failed_item }} was not saved.</p>
+            {% if not failed_on_page %}
             {{ failed_form.non_field_errors }}
             {% for field in failed_form %}{% if field.errors %}<p>{% if not field.is_hidden %}{{ field.label }}: {% endif %}{{ field.errors|join:" " }}</p>{% endif %}{% endfor %}
+            {% endif %}
         </div>
     {% endif %}
 
     <details class="copy-filters"{% if add_form.is_bound %} open{% endif %}>
         <summary>Put a title on sale</summary>
         {% include 'components/shadcn/card_start.html' %}
-        <form method="post" action="{% url 'shop:staff' %}{% querystring %}" class="field-form">
+        <form method="post" action="{% url 'shop:staff' %}{% querystring tab='stock' %}" class="field-form">
             {% csrf_token %}
             {{ add_form.as_p }}
             <p class="muted">A title already on sale at that library gets the new price, and the copies are added to its stock.</p>
@@ -28,9 +78,10 @@
 
     {% include 'components/shadcn/card_start.html' %}
     <form method="get" action="{% url 'shop:staff' %}" class="field-form staff-circulation-filter has-campus">
+        <input type="hidden" name="tab" value="stock">
         <p><label for="shop-query">Search by book title</label><input id="shop-query" name="q" value="{{ query }}" maxlength="200" type="search"></p>
         <p><label for="shop-campus">Library</label><select id="shop-campus" name="campus"><option value="">Both libraries</option>{% for code, name in campuses %}<option value="{{ code }}"{% if code == campus_filter %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></p>
-        <div class="form-actions"><button class="btn" type="submit">Search</button>{% if query or campus_filter %}<a class="btn secondary" href="{% url 'shop:staff' %}">Clear</a>{% endif %}</div>
+        <div class="form-actions"><button class="btn" type="submit">Search</button>{% if query or campus_filter %}<a class="btn secondary" href="{% url 'shop:staff' %}?tab=stock">Clear</a>{% endif %}</div>
     </form>
     {% include 'components/shadcn/card_end.html' %}
 
@@ -41,14 +92,15 @@
                 <p>{{ item.get_campus_display }}</p>
                 <p><strong>${{ item.price }}</strong>, {{ item.stock }} in stock</p>
             </div>
-            <form method="post" action="{% url 'shop:staff-item' item.pk %}{% querystring %}" class="field-form" aria-label="Change {{ item }}">
+            <form method="post" action="{% url 'shop:staff-item' item.pk %}{% querystring tab='stock' %}" class="field-form" aria-label="Change {{ item }}">
                 {% csrf_token %}
                 {{ item.form.as_p }}
-                <div class="form-actions"><button class="btn secondary" type="submit">Save</button></div>
+                <div class="form-actions"><button class="btn secondary" type="submit" aria-label="Save {{ item }}">Save</button></div>
             </form>
         </div>
     {% empty %}<p class="ledger-empty">{% if query or campus_filter %}No sale items match your filters.{% else %}Nothing is on sale yet. Use Put a title on sale.{% endif %}</p>{% endfor %}
     {% include 'components/shadcn/card_end.html' %}
+    {% endif %}
 
     {% if page.has_other_pages %}
         <nav class="form-actions" aria-label="Result pages">

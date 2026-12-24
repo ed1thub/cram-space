@@ -18,8 +18,8 @@
             <dt>Card</dt><dd>Card ending {{ order.card_last4 }}</dd>
             <dt>Date</dt><dd>{{ order.paid_at|date:"j F Y, g:i A" }}</dd>
         </dl>
-        <p>Pick up at the {{ order.get_campus_display }} library. Bring photo ID.</p>
-        <a class="btn" href="{% url 'shop:list' %}">Back to the shop</a>
+        {% if order.status == 'paid' %}<p>Pick up at the {{ order.get_campus_display }} library. Bring photo ID.</p>{% endif %}
+        <div class="form-actions"><a class="btn" href="{% url 'shop:list' %}">Back to the shop</a><a class="btn secondary" href="{% url 'shop:my-orders' %}">My orders</a></div>
     </div>
     {% include 'components/shadcn/card_end.html' %}
 </section>

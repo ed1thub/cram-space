@@ -132,9 +132,9 @@ class StaffShopPageTests(ShopTestCase):
         self.assertEqual(reverse("shop:staff"), self.url)
         data = self.data(title=self.title.pk, campus="S")
         for _ in range(2):
-            self.assertRedirects(self.client.post(self.url, data), self.url)
+            self.assertRedirects(self.client.post(self.url, data), f"{self.url}?tab=stock")
         self.assertEqual(list(SaleItem.objects.values_list("campus", "stock")), [("S", 3)])
-        page = self.client.get(self.url)
+        page = self.client.get(self.url, {"tab": "stock"})
         self.assertContains(page, "Database Workshop")
         self.assertContains(page, "$20.00")
         self.assertContains(page, "3 in stock")
@@ -144,9 +144,9 @@ class StaffShopPageTests(ShopTestCase):
 
     def test_staff_change_price_and_stock_and_keep_their_filters(self):
         item = self.put_on_sale()
-        url = f"{reverse('shop:staff-item', args=[item.pk])}?q=data&campus=M"
+        url = f"{reverse('shop:staff-item', args=[item.pk])}?tab=stock&q=data&campus=M"
         response = self.client.post(url, self.data(price="25.00", stock_change="-2"), follow=True)
-        self.assertRedirects(response, f"{self.url}?q=data&campus=M")
+        self.assertRedirects(response, f"{self.url}?tab=stock&q=data&campus=M")
         self.assertContains(response, "Saved Database Workshop")
         item.refresh_from_db()
         self.assertEqual((item.stock, item.price), (3, Decimal("25.00")))
@@ -177,7 +177,7 @@ class StaffShopPageTests(ShopTestCase):
         self.put_on_sale(campus="S")
 
         def names(**query):
-            page = self.client.get(self.url, query).context["page"]
+            page = self.client.get(self.url, {"tab": "stock", **query}).context["page"]
             return [item.title.title for item in page]
 
         self.assertEqual(len(names()), 25)
