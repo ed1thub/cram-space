@@ -15,7 +15,8 @@ if (checkout) {
 
   expiry.addEventListener("input", event => {
     if (event.inputType?.startsWith("delete")) return;
-    expiry.value = expiry.value.replace(/^([0-9]{2})([0-9]{0,2})$/, "$1/$2");
+    // Wait for the third digit, so a slash typed by hand is not doubled.
+    expiry.value = expiry.value.replace(/^([0-9]{2})([0-9]{1,2})$/, "$1/$2");
   });
 
   checkout.addEventListener("submit", () => { pay.disabled = true; });
