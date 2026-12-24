@@ -15,7 +15,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.identity import member_number_for, person_label, person_match
-from accounts.roles import STAFF, MEMBER, application_role, role_required
+from accounts.roles import STAFF, MEMBER, application_role, role_required, visitor_or_member
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
@@ -27,7 +27,7 @@ from . import clock, policy, services
 
 
 @never_cache
-@role_required(MEMBER)
+@visitor_or_member
 @require_safe
 def catalogue(request):
     form = CatalogueForm({"q": request.GET.get("q", ""), "campus": request.GET.get("campus", "M")})
@@ -38,9 +38,11 @@ def catalogue(request):
         page = Paginator(search_titles(form.cleaned_data["q"], campus), 20).get_page(request.GET.get("page"))
     if page is not None:
         at = clock.now()
-        requested_titles = set(BookHold.objects.filter(
-            student=request.user, campus=campus, status__in=services.ACTIVE_HOLDS,
-        ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).values_list("title_id", flat=True))
+        requested_titles = set()
+        if request.user.is_authenticated:
+            requested_titles = set(BookHold.objects.filter(
+                student=request.user, campus=campus, status__in=services.ACTIVE_HOLDS,
+            ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).values_list("title_id", flat=True))
         for book in page:
             book.has_active_request = book.pk in requested_titles
             book.request_token = uuid4()
@@ -52,7 +54,7 @@ def catalogue(request):
 
 
 @never_cache
-@role_required(MEMBER)
+@visitor_or_member
 @require_safe
 def catalogue_suggestions(request):
     form = CatalogueForm({"q": request.GET.get("q", ""), "campus": request.GET.get("campus", "M")})

@@ -41,7 +41,9 @@
                     </dl>
                     <p class="muted queue-note">{{ book.waiting_count }} eligible waiting request{{ book.waiting_count|pluralize }}{% if book.waiting_count %}. Earlier requests are served first.{% endif %}</p>
                 </div>
-                {% if book.has_active_request %}
+                {% if not request.user.is_authenticated %}
+                    <div class="catalogue-request"><a class="btn" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}">Join to borrow</a></div>
+                {% elif book.has_active_request %}
                     <div class="catalogue-request"><span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a></div>
                 {% else %}
                 <form method="post" action="{% url 'circulation:request-hold' book.pk %}">

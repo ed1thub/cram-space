@@ -219,6 +219,8 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
     student = get_user_model().objects.get(pk=student_id)
     if not student.is_active or application_role(student) != MEMBER:
         raise CirculationError("Select an active Member account.")
+    if BookLoan.objects.filter(student=student, returned_at__isnull=True, due_at__lte=at).exists():
+        raise CirculationError("This member has an overdue loan. Return it before borrowing another book.")
     if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
         raise CirculationError("The member already has five active loans.")
     copy = BookCopy.objects.get(pk=copy_id)

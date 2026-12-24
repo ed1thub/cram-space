@@ -19,7 +19,22 @@ from rooms.availability import AVAILABLE, CLAIMABLE, search_slots
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot, library_codes, library_day_bounds, library_timezone
 
 from .forms import ReleaseBookingForm, RoomTypeBookingForm
-from .models import CHECK_IN_WINDOW, Booking, ReleaseEvent, release_eligibility
+from .models import CHECK_IN_WINDOW, MAX_UPCOMING_BOOKINGS, Booking, ReleaseEvent, release_eligibility
+
+
+def booking_limit_reason(member, starts_at, *, claim, at):
+    """Why this member may not take a slot starting at this instant; empty when allowed."""
+    upcoming = Booking.objects.for_student(member).active().filter(slot__ends_at__gt=at)
+    if upcoming.filter(slot__starts_at=starts_at).exists():
+        return "You already have a booking at this time."
+    if not claim and upcoming.count() >= MAX_UPCOMING_BOOKINGS:
+        return f"You already have {MAX_UPCOMING_BOOKINGS} upcoming bookings. Cancel one or wait until one ends."
+    return ""
+
+
+def slot_start(criteria):
+    opens, _ = library_day_bounds(criteria["date"], criteria["campus"])
+    return opens.replace(hour=criteria["start_hour"])
 
 
 def prepare_booking(booking, current_time):
@@ -85,11 +100,12 @@ def confirm_type_booking(request):
     confirmation_token = criteria.pop("confirmation_token")
     if request.method == "POST":
         return assign_room(request, criteria, confirmation_token=confirmation_token)
-    claim_time = now() if criteria["action"] == "claim" else None
-    if not eligible_type_slots(criteria, request.user, claim_time=claim_time).exists():
-        return render_type_unavailable(request, criteria)
-    opens, _ = library_day_bounds(criteria["date"], criteria["campus"])
-    starts_at = opens.replace(hour=criteria["start_hour"])
+    claim = criteria["action"] == "claim"
+    claim_time = now() if claim else None
+    starts_at = slot_start(criteria)
+    reason = booking_limit_reason(request.user, starts_at, claim=claim, at=claim_time or now())
+    if reason or not eligible_type_slots(criteria, request.user, claim_time=claim_time).exists():
+        return render_type_unavailable(request, criteria, reason=reason)
     return render(request, "bookings/confirm_type.html", {
         "form": form,
         "booking_request": {**criteria, "campus_name": CAMPUS_NAMES[criteria["campus"]] + " Library"},
@@ -115,6 +131,7 @@ def eligible_type_slots(criteria, student, *, claim_time=None):
 def assign_room(request, criteria, *, confirmation_token):
     claim = criteria["action"] == "claim"
     assigned = None
+    reason = ""
     try:
         # SQLite uses IMMEDIATE transactions, so the writer lock is acquired
         # before reading the candidates or evaluating the seven-Pod fallback.
@@ -125,7 +142,10 @@ def assign_room(request, criteria, *, confirmation_token):
             if existing is not None:
                 return redirect("bookings:detail", booking_id=existing.pk)
             claim_time = now() if claim else None
-            slot = eligible_type_slots(criteria, request.user, claim_time=claim_time).first()
+            reason = booking_limit_reason(
+                request.user, slot_start(criteria), claim=claim, at=claim_time or now(),
+            )
+            slot = None if reason else eligible_type_slots(criteria, request.user, claim_time=claim_time).first()
             if slot is not None:
                 booking = Booking.objects.create(
                     student=request.user, slot=slot, party_size=criteria["party_size"],
@@ -146,10 +166,10 @@ def assign_room(request, criteria, *, confirmation_token):
         if assigned is not None:
             messages.success(request, "Booking confirmed and checked in." if claim else "Booking confirmed.")
             return redirect("bookings:detail", booking_id=assigned.pk)
-    return render_type_unavailable(request, criteria)
+    return render_type_unavailable(request, criteria, reason=reason)
 
 
-def render_type_unavailable(request, criteria, *, form=None, status=409):
+def render_type_unavailable(request, criteria, *, form=None, status=409, reason=""):
     campus = criteria.get("campus", "M")
     filters = {
         "date": criteria.get("date") or localdate(timezone=library_timezone(campus)),
@@ -161,7 +181,7 @@ def render_type_unavailable(request, criteria, *, form=None, status=409):
     search_url = reverse("rooms:search", query=filters)
     return render(request, "bookings/reservation_unavailable.html", {
         "search_url": search_url, "claim": criteria.get("action") == "claim",
-        "input_error": status == 400, "form": form,
+        "input_error": status == 400, "form": form, "reason": reason,
     }, status=status)
 
 

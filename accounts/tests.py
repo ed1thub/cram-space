@@ -511,3 +511,20 @@ class SeedAccountsTests(TestCase):
                 self.assertEqual(User.objects.count(), 4)
 
         mock_getpass.assert_not_called()
+
+
+class HomeTests(TestCase):
+    def test_home_is_public(self):
+        response = self.client.get(reverse("home"))
+        self.assertContains(
+            response, "A not-for-profit library. Book sales help fund free reading, study rooms and lending.",
+        )
+        self.assertContains(response, "Melbourne")
+        self.assertContains(response, "Sydney")
+        for name in ("circulation:catalogue", "login", "signup"):
+            self.assertContains(response, f'href="{reverse(name)}"')
+        for role, dashboard in (("Member", "member_dashboard"), ("Staff", "staff_dashboard")):
+            user = User.objects.create_user(username=f"home_{role}")
+            user.groups.add(Group.objects.create(name=role))
+            self.client.force_login(user)
+            self.assertRedirects(self.client.get(reverse("home")), reverse(dashboard), fetch_redirect_response=False)

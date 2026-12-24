@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import RedirectURLMixin
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
@@ -18,8 +17,9 @@ from .identity import create_account
 from .roles import STAFF, MEMBER, application_role, role_required
 
 
-@login_required
 def home(request):
+    if not request.user.is_authenticated:
+        return render(request, "home.html")
     role = application_role(request.user)
     if role == STAFF:
         return redirect("staff_dashboard")

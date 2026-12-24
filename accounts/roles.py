@@ -24,6 +24,16 @@ def is_member(user):
     return application_role(user) == MEMBER
 
 
+def visitor_or_member(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if request.user.is_authenticated and not is_member(request.user):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return wrapped
+
+
 def role_required(role):
     def decorator(view):
         @login_required

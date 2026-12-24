@@ -39,6 +39,21 @@ class LoanTests(CirculationTestCase):
         self.assertEqual(hold.status, BookHold.Status.READY)
         self.assertEqual(BookLoan.objects.filter(student=self.student, returned_at__isnull=True).count(), 5)
 
+    def test_overdue_loan_blocks_checkout(self):
+        token = uuid4()
+        loan = self.checkout(token=token)
+        self.clock.return_value = loan.due_at
+        with self.assertRaisesMessage(
+            services.CirculationError,
+            "This member has an overdue loan. Return it before borrowing another book.",
+        ):
+            self.checkout(self.sydney)
+        self.assertEqual(BookLoan.objects.count(), 1)
+        # A repeated confirmation still reports the original loan.
+        self.assertEqual(self.checkout(token=token).pk, loan.pk)
+        services.return_loan(self.staff, loan.pk)
+        self.checkout(self.sydney)
+
     def test_duplicate_checkout_token_returns_same_loan(self):
         token = uuid4()
         loan = self.checkout(token=token)
