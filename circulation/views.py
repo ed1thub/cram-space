@@ -464,11 +464,17 @@ def staff_checkout(request):
                     form.add_error(None, str(error) if isinstance(error, CirculationError) else "Pickup request not found.")
                     status = 409
                 else:
-                    messages.success(request, f"Physical checkout confirmed for {person_label(student)}.")
+                    messages.success(request, f"Checkout recorded for {person_label(student)}. Match this name to photo ID before handing over the book.")
                     return redirect(staff_tab_url("loans"))
+    description = "Check photo ID against the member's name, then check the inventory code on the book."
+    hold_id = form.cleaned_data.get("hold_id") if form.is_bound else initial.get("hold_id")
+    if hold_id:
+        hold = BookHold.objects.select_related("student").filter(pk=hold_id, status=BookHold.Status.READY).first()
+        if hold:
+            description = f"Collecting: {person_label(hold.student)}. {description}"
     return render(request, "circulation/staff_form.html", {
         "form": form, "title": "Confirm physical checkout", "submit": "Confirm checkout",
-        "description": "Check photo ID against the member's name, then check the inventory code on the book.",
+        "description": description,
         "back_url": staff_tab_url(return_tab, request), "return_tab": return_tab,
         "return_campus": source.get("campus", ""), "return_filter": source.get("filter", ""), "return_sort": source.get("sort", ""),
     }, status=status)

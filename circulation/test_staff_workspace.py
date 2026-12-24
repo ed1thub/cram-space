@@ -398,7 +398,7 @@ class PeopleIdentityTests(CirculationTestCase):
         for typed, copy in (("4820 1937", self.copy), ("ANA@example.com", self.sydney)):
             response = self.client.post(url, {"student": typed, "copy_code": copy.code, "confirmation_token": uuid4()},
                                         follow=True)
-            self.assertContains(response, f"Physical checkout confirmed for {self.label}.")
+            self.assertContains(response, f"Checkout recorded for {self.label}. Match this name to photo ID before handing over the book.")
             self.assertTrue(BookLoan.objects.filter(copy=copy, student=self.student).exists())
         response = self.client.post(url, {"student": "nobody@example.com", "copy_code": "M-01",
                                           "confirmation_token": uuid4()})
@@ -411,3 +411,15 @@ class PeopleIdentityTests(CirculationTestCase):
         self.assertEqual(response.context["form"]["student"].value(), "48201937")
         self.assertContains(response, "Member number or email")
         self.assertContains(response, "Check photo ID against the member&#x27;s name, then check the inventory code on the book.")
+
+    def test_checkout_for_a_hold_names_the_member_before_confirming(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        url = self.url("staff-checkout")
+        named = f"Collecting: {self.label}. Check photo ID"
+        self.assertContains(self.client.get(url, {"hold": hold.pk}), named)
+        data = {"student": "nobody@example.com", "copy_code": "M-01", "confirmation_token": uuid4()}
+        self.assertContains(self.client.post(url, {**data, "hold_id": hold.pk}), named, status_code=400)
+        for bad in ("", "x", "0", "999999", "9" * 30):
+            response = self.client.post(url, {**data, "hold_id": bad})
+            self.assertNotContains(response, "Collecting:", status_code=400)
