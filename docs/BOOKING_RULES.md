@@ -20,9 +20,9 @@ The T-01 record below describes the original agreement. The library specifics ar
 
 Rooms are booked by members. Membership is free, and the Student role is now named Member. Visitors without an account cannot search or book rooms.
 
-- A member can hold at most 3 upcoming bookings (Reserved or Checked In, not yet ended).
-- A member can never hold two bookings that start at the same time, including a remaining-time claim.
-- A remaining-time claim is not stopped by the limit of 3, but it counts towards it.
+- A standard reservation is refused when the member already has three active bookings (Reserved or Checked In) that have not ended.
+- A remaining-time claim is allowed at that limit and counts towards it afterwards.
+- No two of a member's active bookings may start at the same time, including a claim.
 - A refused booking shows the reason.
 
 The sections below are the original team agreement and keep its wording. Read "Student" as "Member".
@@ -126,6 +126,6 @@ The shared ERD sign-off is tracked under T-06.
 
 ## Library circulation rules (FR-07–11)
 
-See [circulation requirements](LIBRARY_CIRCULATION.md) for the acceptance matrix and scope. The normal hold queue orders eligible requests by request timestamp and primary key within a title and campus. Staff confirm the exact copy in custody. The five active-loan limit applies across campuses, including overdue loans. A member with an overdue loan cannot request or check out another book until it is returned. Staff see that member's email, phone and address on the overdue loan. One renewal is permitted before the due instant when no other eligible member is waiting; another READY hold alone does not block renewal.
+See [circulation requirements](LIBRARY_CIRCULATION.md) for the acceptance matrix and scope. The normal hold queue orders eligible requests by request timestamp and primary key within a title and campus. Staff confirm the exact copy in custody. The five active-loan limit applies across campuses, including overdue loans. A member with an overdue loan cannot request or check out another book until it is returned. Staff see that member's email, phone and address on the overdue loan. One renewal is permitted before the due instant when no other eligible member is waiting; another READY hold alone does not block renewal. A waiting member with an overdue loan is skipped but keeps their place, so they do not block another member's allocation, checkout or renewal. A copy already READY for them stays reserved until its deadline.
 
 Room linkage requires explicit Member consent and an owned, eligible booking at the same campus. An unchecked reservation at minute 15 cannot receive a new request or ready allocation. A previously READY linked pickup may still be collected until the room is actually released or its pickup deadline arrives. Valid room cancellation and staff-confirmed no-show release atomically close only WAITING or READY linked holds. Release and loan audits are retained; checkout, return and loan due dates are independent of room status.

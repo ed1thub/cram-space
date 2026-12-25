@@ -86,7 +86,7 @@ erDiagram
 
 ### Booking
 - Each booking belongs to one member and one slot. The column keeps its original name, `student_id`, as do the hold and loan tables.
-- A member holds at most 3 upcoming bookings and never two that start at the same time. The application checks this inside the booking transaction.
+- A standard reservation is refused when the member already has three active bookings that have not ended. A remaining-time claim is allowed at that limit and counts towards it afterwards. No two of a member's active bookings may start at the same time, including a claim. The application checks this inside the booking transaction.
 - A slot can have only one active booking at a time.
 - Reserved and Checked In are active booking statuses.
 - Cancelled and Released bookings must remain in the database for history.
@@ -102,7 +102,7 @@ erDiagram
 ### Authentication and Authorisation
 - Use Django's built-in User and Group models.
 - Each application user must have exactly one role: Member or Staff.
-- `username` holds a random member number from 10000000 to 99999999. Members and Staff log in with it or with their email. A non-empty email is unique ignoring case, enforced by a database index.
+- `username` holds a random member number from 10000000 to 99999999. Members and Staff log in with it or with their email. A non-empty email is unique. The application stores one form of it: trimmed, lower case, with an `xn--` domain written in Unicode. A database index also refuses two emails that differ only in the case of plain English letters. Migration `accounts/0004` converts existing emails and stops, naming the primary keys, if two accounts would share one.
 - Role permissions must be enforced on the server.
 
 ### Timezone
@@ -346,6 +346,7 @@ erDiagram
     SALE_ITEM ||--o{ STOCK_SUBMISSION : changed_by
     SALE_ITEM ||--o{ ORDER : ordered
     USER ||--o{ ORDER : buys
+    USER |o--o{ ORDER : collects
     USER |o--o{ ORDER : handles
     SALE_ITEM {
         int id PK
@@ -374,6 +375,7 @@ erDiagram
         datetime paid_at
         datetime collected_at
         datetime refunded_at
+        int collected_by_id FK
         int handled_by_id FK
         string refund_reason
     }
@@ -383,4 +385,5 @@ erDiagram
 - A stock submission token stops a repeated form from adding stock twice.
 - An order keeps the title, campus and unit price as paid. Quantity is 1 to 5. The checkout token is unique per member.
 - Status is `paid`, then `collected` or `refunded`; a collected order can still be refunded by Staff. The database accepts only matching timestamps: none for `paid`, only `collected_at` for `collected`, and `refunded_at` for `refunded`. Refunding an uncollected order returns its copies to stock.
+- `collected_by_id` is the Staff member who handed over the order and is never changed by a refund. `handled_by_id` is the Staff member who acted last, and is empty when the member refunded. Migration `shop/0004` copies the collector for orders still `collected`. For orders refunded after collection the earlier version had already replaced the collector, so it stays empty.
 - Only the last 4 card digits are stored. Payment is a mock and nothing is charged.

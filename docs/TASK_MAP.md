@@ -4,7 +4,14 @@ This maps the BN332 backlog task IDs to coordination owners, requirements and de
 
 ## Public membership and book shop
 
-A later extension opens the library to the public: free membership, login by member number or email, booking limits, an overdue block and a book shop with mock payment and library pickup (FR-12–13 in the [SRS](SRS.md), with changes to FR-02 and FR-09). It has no task IDs in the backlog below. The tables below record the earlier plan and keep its wording; the Student role is now named Member.
+A later extension opens the library to the public: free membership, login by member number or email, booking limits, an overdue block and a book shop with mock payment and library pickup (FR-12–13 in the [SRS](SRS.md), with changes to FR-02 and FR-09). FR-01 to FR-13 are the final scope.
+
+- **Source:** the team lead reports that the supervisor suggested both parts at the demonstration on Monday 21 December 2026. No written approval is held.
+- **Planned owner, estimate and dates:** none. The work was added after the backlog below was agreed, so it has no task IDs, and none have been made up for it.
+- **Actual work:** led by Nur, with assistant-executed technical verification, on `feature/public-membership` from 24 December 2026 ([PR #45](https://github.com/ed1thub/cram-space/pull/45)). No teammate review or test run is recorded yet.
+- **Status:** implemented and tested, not merged. See the [traceability index](TRACEABILITY.md).
+
+The tables below record the earlier plan and keep its wording; the Student role is now named Member.
 
 ## Sprint 1 · Local baseline and core workflows
 
@@ -65,4 +72,4 @@ The five development slices are implemented and locally verified on the Sprint 3
 
 ### Current closure status
 
-The planned allocations above are preserved. PRs #37–40 have merged, with final source `d9193de`. [Final verification](VERIFICATION_STATUS.md#final-merged-source-and-technical-closure) records T-21/T-22, technical T-23/T-24, T-25 under the lead-approved single-member verification approach, T-27 technical readiness, and T-28–32 as technically complete. Independent QR-04 teammate reproduction, individual T-26 confirmations, actual review attendance, and later assessed-report, slides, class demonstration and submission evidence are separate. The historical task dependencies remain the intended sequence.
+This section describes FR-01 to FR-11 at `d9193de`. FR-12 and FR-13 are covered [above](#public-membership-and-book-shop). The planned allocations above are preserved. PRs #37–40 have merged, with final source `d9193de`. [Final verification](VERIFICATION_STATUS.md#final-merged-source-and-technical-closure) records T-21/T-22, technical T-23/T-24, T-25 under the lead-approved single-member verification approach, T-27 technical readiness, and T-28–32 as technically complete. Independent QR-04 teammate reproduction, individual T-26 confirmations, actual review attendance, and later assessed-report, slides, class demonstration and submission evidence are separate. The historical task dependencies remain the intended sequence.

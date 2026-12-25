@@ -18,8 +18,8 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 
 ## Fair-use limits
 
-- A member can hold at most 3 upcoming bookings, and never two at the same time. Claiming released time is not stopped by the limit of 3.
-- A member with an overdue loan cannot request or borrow another book until it is returned.
+- A standard reservation is refused when the member already has three active bookings that have not ended. A remaining-time claim is allowed at that limit and counts towards it afterwards. No two of a member's active bookings may start at the same time, including a claim.
+- A member with an overdue loan cannot request or borrow another book until it is returned. Requests already waiting keep their place but are skipped until then.
 - A member can have at most five active loans.
 
 ## Book shop
@@ -29,7 +29,7 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 - One order is one title, 1 to 5 copies, from one library. Prices are in AUD and include GST.
 - Pickup only, from the Melbourne or Sydney library that holds the stock. There is no delivery. Staff check photo ID before handing over a book.
 - Stock for sale is separate from the lending copies. Selling a book never reduces what can be borrowed.
-- An order is **Paid**, then **Collected** or **Refunded**. A member can refund their own order before collecting it. Staff can refund any order and must give a reason. Refunding an uncollected order returns its copies to stock; refunding a collected order does not.
+- An order is **Paid**, then **Collected** or **Refunded**. A member can refund their own order before collecting it. Staff can refund any order and must give a reason. The Staff list shows who collected and who refunded. Refunding an uncollected order returns its copies to stock; refunding a collected order does not.
 - A paid order older than 14 days is labelled **Not collected** in the Staff list. It is not refunded automatically.
 
 Staff use **Book shop** to work through **Orders to collect** and to add titles, prices and copies under **Stock**. Adding copies from a page opened before a price change keeps the newer price.
@@ -39,10 +39,12 @@ Staff use **Book shop** to work through **Orders to collect** and to add titles,
 Back up the database, then run `python manage.py migrate` (Compose does this on startup).
 
 - Existing accounts, except superusers, get an 8-digit member number. Passwords, bookings, loans and history stay. Old usernames no longer work.
-- Members and Staff log in with their email and old password. An account that had no email is given one made from the old username at `@cramspace.example`, with `student` changed to `member`: `student_demo` becomes `member_demo@cramspace.example`.
+- Members and Staff log in with their email and old password. An account that had no email is given one made from the old username at `@cramspace.example`, with `student` changed to `member`: `student_demo` becomes `member_demo@cramspace.example`. An account whose username was already an 8-digit number keeps it. If it had no email, it still has none: the person logs in with the number and can add an email in **My account**.
 - The Student role is renamed Member.
 - Everyone is signed out once, because the login method changed.
-- Migration `accounts/0003` stops with an `IntegrityError` if two accounts share an email, ignoring upper and lower case. Nothing in that step is saved. Fix the duplicate as shown below.
+- Emails are saved in one form: lower case, with an international domain in Unicode. `Ana@xn--mnich-kva.example` becomes `ana@münich.example`. Either spelling still logs in.
+- Orders record who collected them. For an order refunded after collection by an earlier version, that name was not kept and is shown as not recorded.
+- Migration `accounts/0003` or `accounts/0004` stops with an `IntegrityError` if two accounts share an email once written in that form. The message gives the accounts' primary keys. Nothing in that step is saved. Fix the duplicate as shown below.
 
 If two accounts share an email, list the accounts:
 
@@ -50,7 +52,7 @@ If two accounts share an email, list the accounts:
 python manage.py shell -c "from django.contrib.auth.models import User; print(*User.objects.exclude(email='').values_list('pk', 'username', 'email'), sep='\n')"
 ```
 
-Give one of them its own address, using its number from the first column in place of `2`, then run `python manage.py migrate` again:
+Give one of them its own address, using its primary key from the first column in place of `2`, then run `python manage.py migrate` again:
 
 ```sh
 python manage.py shell -c "from django.contrib.auth.models import User; User.objects.filter(pk=2).update(email='new@example.com')"

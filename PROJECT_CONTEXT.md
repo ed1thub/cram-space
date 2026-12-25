@@ -4,15 +4,18 @@ Start with [Contributing](CONTRIBUTING.md) for the working instructions, [Task m
 
 ## Public membership and book shop (24 December 2026)
 
-FR-12 and FR-13, with changes to FR-02 and FR-09: the university-only application is now a not-for-profit public library in Melbourne and Sydney. This entry describes the current application; earlier entries keep the wording of their revisions.
+FR-01 to FR-13 are the final scope. The team lead reports that the supervisor suggested public membership and the book shop at the demonstration on 21 December 2026; no written approval is held. FR-12 and FR-13, with changes to FR-02, FR-08 and FR-09: the university-only application is now a not-for-profit public library in Melbourne and Sydney. This entry describes the current application; earlier entries keep the wording of their revisions.
 
 - Visitors see the home page, lending catalogue and shop. Joining is free. The Student role is now Member.
 - Accounts have an 8-digit member number and a unique email, and log in with either. Members edit their email, address and phone; a new email needs the current password. Migration converts existing accounts; see [upgrading](README.md#upgrading-an-existing-database).
-- Members hold at most 3 upcoming bookings, never two at the same time, and cannot request or borrow a book while a loan is overdue.
+- A standard reservation is refused when the member already has three active bookings that have not ended. A remaining-time claim is allowed at that limit and counts towards it afterwards. No two of a member's active bookings may start at the same time, including a claim.
+- Members cannot request or borrow a book while a loan is overdue. Their waiting requests are skipped and keep their place.
 - A new `shop` app sells books for pickup from stock kept apart from lending copies. Payment is a mock: nothing is charged and only the last 4 card digits are stored. Staff collect and refund orders and manage stock. Restocking from an old page keeps a newer price.
 - A button pressed after the session ended leads to login and then to a page that says nothing was changed.
 
-Checks run for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop), with the latest results in the [25 December follow-up](docs/VERIFICATION_STATUS.md#25-december-2026-membership-and-shop-follow-up): all tests passed on Linux with Python 3.14.3, and the only failure on Windows is the known `test_guarded_clock`. Docker, the staged FR-01 to FR-11 replay, and Chrome, Edge, Firefox and WebKit passed. The Docker check found that the image left out the new `shop` app; this is fixed and has a test.
+An independent review of `e28a794` on 25 December found four faults, now fixed: two spellings of an international email could open two accounts, an overdue member blocked the book queue, a refund replaced the name of the collector, and the documents disagreed on claims at the booking limit. Migrations `accounts/0004` and `shop/0004` are new. See the [corrections](docs/VERIFICATION_STATUS.md#25-december-2026-independent-review-corrections) and the [traceability index](docs/TRACEABILITY.md).
+
+Earlier checks for this entry are listed in the [verification status](docs/VERIFICATION_STATUS.md#24-december-2026-public-membership-and-book-shop), with the latest results in the [25 December follow-up](docs/VERIFICATION_STATUS.md#25-december-2026-membership-and-shop-follow-up): all tests passed on Linux with Python 3.14.3, and the only failure on Windows was `test_guarded_clock`, since corrected. Docker, the staged FR-01 to FR-11 replay, and Chrome, Edge, Firefox and WebKit passed. The Docker check found that the image left out the new `shop` app; this is fixed and has a test.
 
 Follow-up: no email verification, forgotten-password email or login rate limit, and no child accounts or guardian consent. These are needed before a real launch. Safari on a Mac or iPhone, a physical phone and speech from a screen reader are not checked. New report screenshots and a candidate source ZIP are in the coursework evidence space. Export the ZIP again if the merged revision differs.
 

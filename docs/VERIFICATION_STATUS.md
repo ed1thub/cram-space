@@ -545,3 +545,44 @@ Run later the same day with software already on the computer: Docker Desktop, Py
 The scripts, logs and new report screenshots are in the coursework evidence space.
 
 **Not checked:** Safari on a Mac or iPhone, a physical phone, speech from a real screen reader, and a deployed production service. WebKit, emulation and the saved accessibility tree are the nearest checks available on this computer.
+
+## 25 December 2026 independent review corrections
+
+An independent review of PR #45 at `e28a794` reported five points. They are corrected at application revision `2002564`. Lead-led, assistant-executed technical verification with fictional data; no teammate has run or approved it. The [traceability index](TRACEABILITY.md) gives the result for each requirement.
+
+**Corrections**
+
+| Point | Fault | Correction |
+| --- | --- | --- |
+| R1 | `legacy@MÜNICH.example` could not log in after the upgrade, and a second spelling of an international email could open another account. | One stored form of every email, applied whenever an account is saved. `accounts/0004` converts existing databases. |
+| R2 | A waiting member with an overdue loan stopped everyone behind them. | They are skipped, keep their place and are served in the original order after the return. |
+| R3 | A refund replaced the name of the staff member who collected the order. | `shop/0004` adds `collected_by`. Names already lost stay unknown. |
+| R4 | SRS and ERD did not mention that a claim is allowed with three active bookings. | All documents now use the same rule. The code was already right; its test now also checks that the claim counts afterwards. |
+| R5 | FR-12 and FR-13 were missing from the scope and evidence records. | Final scope recorded, and the traceability index added. |
+
+**Also found and corrected**
+
+- Some pages asked the database about the book queue once per row. With 30 titles and 90 requests: catalogue 48 queries, now 10; Active loans 56, now 8; Hold queue 35, now 11; My library 17, now 9. A test now checks that the count does not grow.
+- Staff search missed an international email typed in another spelling.
+- `test_guarded_clock` failed on Windows because of a path in the test. The application was right.
+
+**Automated checks**
+
+- New tests for R1 sign-up, R2 and R3 were run before the corrections and failed as expected. The R1 migration tests need the new migration, so they were not run on the old code; the reviewer had reproduced that fault.
+- 380 tests: all passed on Windows with Python 3.13.14. On Linux in Docker with Python 3.14.3, 379 passed and one was skipped, because the `.dockerignore` test needs a checkout.
+- `check`, `makemigrations --check --dry-run`, `pip check`, the TypeScript check and the component rebuild passed. The rebuild changed line endings only.
+
+**Real database upgrades**
+
+- Databases made by the code at `825ab78` and `e28a794` were filled with fictional accounts, a booking, a loan and, for the second, orders in each state. After the upgrade, account keys, password hashes, roles, ownership and order history were kept. Each account logged in by number and by the spellings tried. Integrity and foreign key checks were clean.
+- With two spellings of one email, both upgrades stopped, named the accounts and changed no usernames. The README command repaired them. The same worked under Compose.
+- An account that already had an 8-digit number and no email kept both as they were and logged in by number.
+
+**Docker, replay and browsers**
+
+- The image was built without a network from an export of `2002564`, using a Python base from an earlier local build. Compose started, the seeds created nothing on a second run, and all 25 tables were identical after the container was recreated.
+- Staged T-19 replay: FR-01 to FR-11 passed with 30 of 30 page and JSON comparisons. Its 15 tables were identical after the container was recreated.
+- Chrome, Edge, Firefox, WebKit, an emulated iPhone 13 and an emulated Pixel 7 passed the FR-12 and FR-13 walk. axe-core found nothing on 22 pages.
+- A further Chrome walk passed R1 to R3 with two members, two staff and a real queue, at 1440 and 390 px.
+
+**Not run:** the independent teammate QR-04 check, Safari on a Mac or iPhone, a physical phone, speech from a real screen reader, a download of the official Python base image, and a deployed production service. The claim at the booking limit was tested automatically but not in a browser.
