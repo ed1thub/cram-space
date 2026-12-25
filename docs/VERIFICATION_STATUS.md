@@ -2,9 +2,9 @@
 
 The newest result comes first. The [traceability index](TRACEABILITY.md) gives the result for each requirement. All checks used fictional data. Full records of earlier runs are in the Git history of this file up to `790189b`.
 
-## 25 December 2026 independent review corrections
+## 25 December 2026 review corrections
 
-An independent review of PR #45 at `e28a794` reported five points. They are corrected at application revision `2002564`. Lead-led, assistant-executed technical verification with fictional data; no teammate has run or approved it. The [traceability index](TRACEABILITY.md) gives the result for each requirement.
+A follow-up review of PR #45 at `e28a794` reported five points. It was not a teammate or supervisor review. They are corrected at application revision `2002564`. Lead-led, assistant-executed technical verification with fictional data; no teammate has run or approved it. The [traceability index](TRACEABILITY.md) gives the result for each requirement.
 
 **Corrections**
 
@@ -37,7 +37,7 @@ An independent review of PR #45 at `e28a794` reported five points. They are corr
 **Docker, replay and browsers**
 
 - The image was built without a network from an export of `2002564`, using a Python base from an earlier local build. Compose started, the seeds created nothing on a second run, and all 25 tables were identical after the container was recreated.
-- Staged T-19 replay: FR-01 to FR-11 passed with 30 of 30 page and JSON comparisons. Its 15 tables were identical after the container was recreated.
+- Staged T-19 replay: FR-01 to FR-11 passed with 30 of 30 page and JSON comparisons. The demonstration clock was set to 26 December 2026, so its screens and records show that date although the run was on 25 December. Its 15 tables were identical after the container was recreated.
 - Chrome, Edge, Firefox, WebKit, an emulated iPhone 13 and an emulated Pixel 7 passed the FR-12 and FR-13 walk. axe-core found nothing on 22 pages.
 - A further Chrome walk passed R1 to R3 with two members, two staff and a real queue, at 1440 and 390 px.
 

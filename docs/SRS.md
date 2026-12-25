@@ -4,7 +4,21 @@
 
 Cram Space is a web application for a not-for-profit library in Melbourne and Sydney. Members of the public join for free, find and reserve hourly study rooms, borrow books and buy books. Staff manage available rooms, confirm vacancy, release unused reservations and hand over shop orders. The library also supports optional study-session-linked pickups. All workflows share Member and Staff accounts and can recover uncollected linked resources through an audited room action.
 
-The original proposal specified one campus, date/minimum-capacity search and six room objectives. The agreed two-campus exact-party-size room catalogue and selected Sprint 3 circulation extension retain those objectives under FR-01–06 and add FR-07–11. Public membership and the book shop add FR-12–13. The application is demonstrated with fictional Melbourne and Sydney room and book data in local Docker with SQLite. The book shop takes a mock card payment: nothing is charged and only the last 4 card digits are stored. Real payment processing, fines and late fees, email sending or verification, login rate limiting, child accounts and guardian consent, delivery, production library records, e-book licensing, RFID and transfers between campuses are outside the current scope.
+The original proposal specified one campus, date/minimum-capacity search and six room objectives. The two-campus exact-party-size room catalogue and the circulation extension, both chosen by Nur as team lead, retain those objectives under FR-01–06 and add FR-07–11. Public membership and the book shop add FR-12–13. The application is demonstrated with fictional Melbourne and Sydney room and book data in local Docker with SQLite. The book shop takes a mock card payment: nothing is charged and only the last 4 card digits are stored. Real payment processing, fines and late fees, email sending or verification, login rate limiting, child accounts and guardian consent, delivery, production library records, e-book licensing, RFID and transfers between campuses are outside the current scope.
+
+### Changes from the proposal
+
+All six proposal objectives are kept as FR-01 to FR-06. These parts differ:
+
+| Proposal | Delivered | Who decided |
+| --- | --- | --- |
+| One campus | Two fictional libraries, Melbourne and Sydney | Chosen by Nur, December 2026 |
+| Search by minimum capacity | Search by party size, matched to Pod, Squad or Max rooms | Chosen by Nur with the two-library room catalogue |
+| Six room objectives | Book lending and linked pickup added (FR-07 to FR-11) | Chosen by Nur, who reports that the lecturer suggested book borrowing |
+| University students | Public library members; the Student role is now Member. Book shop added (FR-12, FR-13) | Nur reports that the supervisor suggested both on 21 December 2026 |
+| Django templates, HTML, CSS and basic JavaScript | The same at run time. React and TypeScript generate some template parts before release | Chosen by Nur, 20 December 2026. No separate frontend server is needed |
+
+No written approval of these changes is held.
 
 | Actor | Information and actions needed |
 | --- | --- |
@@ -31,7 +45,7 @@ The IR identifiers consolidate information requirements for the integrated syste
 
 ## 3. Functional requirements and acceptance criteria
 
-FR-01 to FR-13 are the final scope and are all mandatory for the integrated demonstration. The first six trace directly to the original proposal objectives. The five circulation objectives trace to the selected circulation extension. FR-12 and FR-13 come from the public membership extension, which the team lead reports the supervisor suggested at the demonstration on 21 December 2026; no written approval is held. The [traceability index](TRACEABILITY.md) links each requirement to its code, tests and results. [Booking rules](BOOKING_RULES.md) and [circulation policy](LIBRARY_CIRCULATION.md) define the detailed boundaries and failure cases.
+FR-01 to FR-13 are the final scope and are all mandatory for the integrated demonstration. The first six trace directly to the original proposal objectives. The five circulation objectives trace to the circulation extension. FR-12 and FR-13 come from the public membership extension, which the team lead reports the supervisor suggested at the demonstration on 21 December 2026; no written approval is held. The [traceability index](TRACEABILITY.md) links each requirement to its code, tests and results. [Booking rules](BOOKING_RULES.md) and [circulation policy](LIBRARY_CIRCULATION.md) define the detailed boundaries and failure cases.
 
 | ID | Requirement and acceptance | Information | Implementing modules |
 | --- | --- | --- | --- |
@@ -66,4 +80,4 @@ Security controls are specified by FR-06, FR-11, FR-12, FR-13 and QR-02. Product
 
 - [Implemented architecture and navigation](SYSTEM_DESIGN.md) and [ERD](ERD.md) describe the implementation of IR-01–10.
 - [Task map](TASK_MAP.md) traces development and verification responsibilities; [verification status](VERIFICATION_STATUS.md) records actual tests and limitations for the FRs and QRs.
-- The integrated requirements were verified on the Sprint 3 source audited at `e88db4e` and merged into `a59598f`. The final source `d9193de` was verified again from the assessed-source candidate with 219 tests and all eleven workflows. The originally specified independent QR-04 reviewer condition remains a documented limitation. The lead approved a single responsible member's assistant-executed clean-extraction, Docker and persistence verification as the technical T-25 closure evidence; a separate independent teammate run has not been recorded. FR-12 and FR-13 are later than those checks; see the verification status. Changes to requirements, policy or deployment need an updated task and affected acceptance checks.
+- The integrated requirements were verified on the Sprint 3 source audited at `e88db4e` and merged into `a59598f`. The Sprint 3 source `d9193de` was verified again from the assessed-source candidate with 219 tests and all eleven workflows. The originally specified independent QR-04 reviewer condition remains a documented limitation. The lead approved a single responsible member's assistant-executed clean-extraction, Docker and persistence verification as the technical T-25 closure evidence; a separate independent teammate run has not been recorded. FR-01 to FR-13 were verified again at `2002564` on 25 December 2026 and merged into `main` as `c10b9c3`; see the [verification status](VERIFICATION_STATUS.md). Changes to requirements, policy or deployment need an updated task and affected acceptance checks.

@@ -181,7 +181,7 @@ npm run typecheck --prefix frontend
 npm run build:reui --prefix frontend
 ```
 
-Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The room photos and the Figtree font with its licence are served locally from `static/timefinder/`.
+Commit regenerated `templates/components/reui/`, `templates/components/shadcn/` and `static/timefinder/reui.css` alongside the build source. CI verifies that regeneration produces identical assets. The [shadcn/ui](https://github.com/shadcn-ui/ui) component source and MIT license, and ReUI source and license, are included in `frontend/`. The room pictures, which are generated illustrations of fictional rooms, and the Figtree font with its licence are served locally from `static/timefinder/`.
 
 ### Verify Installation
 

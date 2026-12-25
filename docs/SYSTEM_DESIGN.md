@@ -7,7 +7,7 @@ Cram Space models two fictional library catalogues, with Melbourne preselected f
 ```mermaid
 flowchart LR
     Member[Member] --> Browser[Browser]
-    Staff[Campus staff] --> Browser
+    Staff[Library staff] --> Browser
     Visitor[Visitor] --> Browser
     Browser -->|HTML forms and availability JSON| Routes[Django URL routing, session and CSRF middleware]
     Routes --> Accounts[accounts]
@@ -43,11 +43,11 @@ The deployed browser interface uses Django templates, HTML, CSS and JavaScript. 
 flowchart TD
     Visitor[Visitor home] --> Public[Find books and shop]
     Visitor --> Join[Join] --> Welcome[Member number]
-    Visitor --> Login[Sign in by number or email]
+    Visitor --> Login[Log in by number or email]
     Login --> Role{Application role}
     Welcome --> Member[Member home]
     Role -->|Member| Member
-    Role -->|Staff| Staff[Staff Dashboard]
+    Role -->|Staff| Staff[Staff dashboard]
     Member --> Search[Find rooms]
     Member --> Workspace[My workspace]
     Member --> Shop[Shop]
@@ -73,7 +73,7 @@ flowchart TD
     Schedule -->|Review overdue reservation| Release[Confirm vacancy and record reason]
     Release --> Audit[View release record]
     Audit --> Schedule
-    Member --> Logout[Sign out]
+    Member --> Logout[Log out]
     Staff --> Logout
     Logout --> Login
 ```
@@ -105,4 +105,4 @@ flowchart TD
     Queue --> Loan
 ```
 
-The protected catalogue exposes aggregate counts. Member holds and loans are owner-scoped, while the Staff workspace exposes operational data to exact Staff accounts. Writes require POST and CSRF. Both room closure and its linked cleanup use the same atomic transaction. The guarded local demonstration clock fails closed when its isolated data is invalid or missing.
+The catalogue is public and shows copy counts only, never who holds a book. Requesting a book needs a Member account. Member holds and loans are owner-scoped, while the Staff workspace exposes operational data to exact Staff accounts. Writes require POST and CSRF. Both room closure and its linked cleanup use the same atomic transaction. The guarded local demonstration clock fails closed when its isolated data is invalid or missing.

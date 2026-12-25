@@ -1,6 +1,6 @@
 # Requirement and evidence index
 
-FR-01 to FR-13 are the final scope. Results below are for application revision `2002564`, run on 25 December 2026 with fictional data. Later commits on the branch change documents only.
+FR-01 to FR-13 are the final scope. Results below are for application revision `2002564`, run on 25 December 2026 with fictional data. It was merged into `main` as `c10b9c3`; the commits after `2002564` change documents only.
 
 **Who ran the checks:** lead-led, assistant-executed technical verification under Nur Hasan. No teammate has run or approved them.
 
@@ -57,4 +57,4 @@ The stories for FR-01 to FR-11 summarise the agreed requirements. Those for FR-1
 | QR-03 | 320 to 1440 px, keyboard use, axe-core on 22 pages | PASS. NOT RUN on a Mac, a real phone or with a screen reader's speech |
 | QR-04 | Clean copy of the source built and tested in Docker | PASS as a lead-led check. The independent teammate run is NOT RUN. The Python base image came from an earlier local build, because nothing was downloaded |
 
-Raw results: `upgrade/` (real databases from `825ab78` and `e28a794`, and Compose), `staged-replay/replay.txt`, `browser-walk/result-*.txt`, `review-fixes/result.txt` and `accessibility/result.txt`. A summary is in the [verification status](VERIFICATION_STATUS.md#25-december-2026-independent-review-corrections).
+Raw results: `upgrade/` (real databases from `825ab78` and `e28a794`, and Compose), `staged-replay/replay.txt`, `browser-walk/result-*.txt`, `review-fixes/result.txt` and `accessibility/result.txt`. A summary is in the [verification status](VERIFICATION_STATUS.md#25-december-2026-review-corrections).

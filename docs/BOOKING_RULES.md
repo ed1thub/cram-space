@@ -12,7 +12,7 @@ The configured room catalogue for each campus has seven Pods, eight Squads and f
 
 Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and last one hour. Booking actions use the declared party size. The server rechecks eligibility before each reservation or remaining-time claim. A subsequent cancellation does not invalidate a confirmed Squad booking. Each booking retains the original end even when a different member claims the remainder.
 
-The approved Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Member browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
+The Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Member browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
 
 The T-01 record below describes the original agreement. The rules above are the current library rules.
 
@@ -97,7 +97,9 @@ The sections below are the original team agreement and keep its wording. Read "S
 | AC-19 | Review booking history after rebooking | Original booking and release event retained |
 | AC-20 | Simultaneous blocking and booking | Database consistency preserved |
 
-## 3. Implementation Responsibilities
+## 3. Planned Responsibilities
+
+This is the split the team agreed on 5 December 2026, before most of the code was written. It is not a record of who did the work; see the [task map](TASK_MAP.md).
 
 ### Gagan
 - Shared database foundation and migrations.
