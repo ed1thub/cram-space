@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Melbourne and Sydney library{% endblock %}
+{% block content %}
+<header class="home-hero">
+    <h1>A library in Melbourne and Sydney</h1>
+    <p>A not-for-profit library. Book sales help fund free reading, study rooms and lending.</p>
+    <div class="form-actions">
+        <a class="btn" href="{% url 'signup' %}">Join free</a>
+        <a class="btn secondary" href="{% url 'login' %}">Log in</a>
+    </div>
+    <img class="home-photo" src="{% static 'timefinder/room-types/max.webp' %}" width="1200" height="800" alt="">
+</header>
+<section class="home-section" aria-labelledby="walk-in-title">
+    <h2 id="walk-in-title">Walk in, no account needed</h2>
+    <p>Anyone can walk into our Melbourne or Sydney library to read or study.</p>
+</section>
+<section class="home-section" aria-labelledby="member-title">
+    <h2 id="member-title">Free membership adds more</h2>
+    <p>Book study rooms between 9:00 am and 6:00 pm, borrow books and buy books.</p>
+</section>
+<section class="books-strip" aria-labelledby="books-title">
+    <div>
+        <h2 id="books-title">See what you can borrow</h2>
+        <p>Search the Melbourne and Sydney catalogues without an account.</p>
+    </div>
+    <a class="btn secondary" href="{% url 'circulation:catalogue' %}">Find books</a>
+</section>
+<section class="books-strip" aria-labelledby="shop-title">
+    <div>
+        <h2 id="shop-title">Buy a book</h2>
+        <p>Members buy books online and pick them up at the library.</p>
+    </div>
+    <a class="btn secondary" href="{% url 'shop:list' %}">Visit the shop</a>
+</section>
+{% endblock %}

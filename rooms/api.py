@@ -8,18 +8,18 @@ from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from accounts.roles import is_student
+from accounts.roles import is_member
 
 from .availability import search_slots, summarize_availability
 from .forms import RoomSearchForm
 from .library_policy import library_timezone
 
 
-class StudentOnly(BasePermission):
-    message = "Only Student accounts can view availability."
+class MemberOnly(BasePermission):
+    message = "Only Member accounts can view availability."
 
     def has_permission(self, request, view):
-        return is_student(request.user)
+        return is_member(request.user)
 
 
 class SlotAvailabilitySerializer(serializers.Serializer):
@@ -36,7 +36,7 @@ class SlotAvailabilitySerializer(serializers.Serializer):
 @method_decorator(never_cache, name="dispatch")
 class AvailabilityView(APIView):
     authentication_classes = [SessionAuthentication]
-    permission_classes = [StudentOnly]
+    permission_classes = [MemberOnly]
     renderer_classes = [JSONRenderer]
 
     def get(self, request):

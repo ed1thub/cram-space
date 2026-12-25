@@ -2,9 +2,20 @@
 
 This maps the BN332 backlog task IDs to coordination owners, requirements and dependencies. The proposal defines scope. The sprint roadmap and backlog supply planned owners, timing and acceptance checks. The sprint-plans review lists Daksh in the original T-10 allocation, and [PR #7](https://github.com/ed1thub/cram-space/pull/7) records the browser-search handoff to Nur. The table uses the task backlog’s T-17 dependencies, T-12 and T-15. The roadmap listed T-15 alone. Use [Project context](../PROJECT_CONTEXT.md) and actual contribution evidence when preparing the report.
 
+## Public membership and book shop
+
+A later extension opens the library to the public: free membership, login by member number or email, booking limits, an overdue block and a book shop with mock payment and library pickup (FR-12–13 in the [SRS](SRS.md), with changes to FR-02 and FR-09). FR-01 to FR-13 are the final scope.
+
+- **Source:** the team lead reports that the supervisor suggested both parts at the demonstration on Monday 21 December 2026. No written approval is held.
+- **Planned owner, estimate and dates:** none. The work was added after the backlog below was agreed, so it has no task IDs, and none have been made up for it.
+- **Actual work:** led by Nur, with assistant-executed technical verification, on `feature/public-membership` from 24 December 2026 ([PR #45](https://github.com/ed1thub/cram-space/pull/45)). No teammate review or test run is recorded yet.
+- **Status:** implemented and tested, not merged. See the [traceability index](TRACEABILITY.md).
+
+The tables below record the earlier plan and keep its wording; the Student role is now named Member.
+
 ## Sprint 1 · Local baseline and core workflows
 
-T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The [Sprint 1 closeout](SPRINT_1_CLOSEOUT.md) records the T-03 and T-05 reviews and T-18 Week 6 evidence. Gagan's independent T-19 Windows walkthrough on `ad8d804` was reviewed and accepted with documented limitations. Nur approved the [historical freeze](SPRINT_1_CLOSEOUT.md#t-19-independent-walkthrough-and-freeze) as team lead on 21 December 2026.
+T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browser, JSON and contention verification merged in PR #17. PR #18 records the T-19 Windows and Linux results and the Sprint 1 audit fixes. PR #19 merged the T-16 local Docker setup. The T-03 and T-05 reviews and the T-18 Week 6 evidence were recorded on 12 December. Gagan's independent T-19 Windows walkthrough on `ad8d804` was reviewed and accepted with documented limitations. Nur approved the [historical freeze](PROJECT_HISTORY.md#decisions) as team lead on 21 December 2026.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -30,9 +41,9 @@ T-07 through T-12, T-14, T-15 and T-17 have merged implementation. T-13's browse
 
 ## Sprint 2 and beyond · Verification and delivery
 
-PR #35 merged the completed UI and production settings into `d710131`. The [21 December integrated regression](VERIFICATION_STATUS.md#21-december-sprint-2-closeout-verification) passed the six requirements and 143 tests. The T-19 historical freeze and T-21 technical regression are recorded. Nur reported team acknowledgement of the freeze on 22 December; individual evidence and the scheduled 4 January team review remain coordination tasks. The team lead clarified that sprint work covers development, technical documentation and evidence collection. The group composes the assessed report and presentation after the sprint work closes.
+PR #35 merged the completed UI and production settings into `d710131`. The [21 December integrated regression](VERIFICATION_STATUS.md#earlier-results) passed the six requirements and 143 tests. The T-19 historical freeze and T-21 technical regression are recorded. Nur reported team acknowledgement of the freeze on 22 December; individual evidence and the scheduled 4 January team review remain coordination tasks. The team lead clarified that sprint work covers development, technical documentation and evidence collection. The group composes the assessed report and presentation after the sprint work closes.
 
-The [approved library scenario](superpowers/specs/2026-12-17-library-study-rooms-design.md) extends FR-01, FR-02 and FR-05 with campus and party-size rules, and applies the same rules to FR-04 claims. FR-03 displays the original end and remaining time. FR-06 retains the established role checks. Use the library catalogue for new verification. The T-19 baseline remains a separate historical handoff.
+The [approved library scenario](BOOKING_RULES.md#library-study-rooms) extends FR-01, FR-02 and FR-05 with campus and party-size rules, and applies the same rules to FR-04 claims. FR-03 displays the original end and remaining time. FR-06 retains the established role checks. Use the library catalogue for new verification. The T-19 baseline remains a separate historical handoff.
 
 | Task | Week | Owner | Requirements | Work | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -57,8 +68,8 @@ The revised backlog adds 56 estimated development hours. Original room requireme
 | T-31 | Nur, Daksh | FR-10, FR-11 | Linked pickup and transactional room recovery (13 h) | T-30, T-17 |
 | T-32 | All | FR-01–11 | Integrated verification and comparative innovation evidence (7 h) | T-29–31 |
 
-The five development slices are implemented and locally verified on the Sprint 3 branch. See the [Sprint 3 verification record](VERIFICATION_STATUS.md#sprint-3-library-circulation-development-verification). Planned owners and estimates above record the original allocation; actual contributions and team acceptance are established at handoff.
+The five development slices are implemented and locally verified on the Sprint 3 branch. See the [Sprint 3 verification record](VERIFICATION_STATUS.md#earlier-results). Planned owners and estimates above record the original allocation; actual contributions and team acceptance are established at handoff.
 
 ### Current closure status
 
-The planned allocations above are preserved. PRs #37–40 have merged, with final source `d9193de`. [Final verification](VERIFICATION_STATUS.md#final-merged-source-and-technical-closure) records T-21/T-22, technical T-23/T-24, T-25 under the lead-approved single-member verification approach, T-27 technical readiness, and T-28–32 as technically complete. Independent QR-04 teammate reproduction, individual T-26 confirmations, actual review attendance, and later assessed-report, slides, class demonstration and submission evidence are separate. The historical task dependencies remain the intended sequence.
+This section describes FR-01 to FR-11 at `d9193de`. FR-12 and FR-13 are covered [above](#public-membership-and-book-shop). The planned allocations above are preserved. PRs #37–40 have merged, with final source `d9193de`. [Final verification](VERIFICATION_STATUS.md#earlier-results) records T-21/T-22, technical T-23/T-24, T-25 under the lead-approved single-member verification approach, T-27 technical readiness, and T-28–32 as technically complete. Independent QR-04 teammate reproduction, individual T-26 confirmations, actual review attendance, and later assessed-report, slides, class demonstration and submission evidence are separate. The historical task dependencies remain the intended sequence.

@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     'rooms',
     'bookings',
     'circulation',
+    'shop',
 ]
 
 MIDDLEWARE = [
@@ -99,6 +100,8 @@ DATABASES = {
         'OPTIONS': {'transaction_mode': 'IMMEDIATE'},
     }
 }
+
+AUTHENTICATION_BACKENDS = ['accounts.backends.NumberOrEmailBackend']
 
 
 # Password validation

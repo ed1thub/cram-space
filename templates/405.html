@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Action not completed{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <h1>Action not completed</h1>
+        <p>Nothing was changed. If you were asked to log in, your session had ended. Go back to the page and press the button again.</p>
+        <a class="btn" href="{% url 'home' %}">Return to dashboard</a>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}

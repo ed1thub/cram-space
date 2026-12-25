@@ -56,7 +56,7 @@ class CirculationContentionTests(SimpleTestCase):
 
 def setup_probe():
     call_command("migrate", verbosity=0, interactive=False)
-    students = Group.objects.create(name="Student")
+    students = Group.objects.create(name="Member")
     staff_group = Group.objects.create(name="Staff")
     a = User.objects.create_user("reader-a")
     b = User.objects.create_user("reader-b")

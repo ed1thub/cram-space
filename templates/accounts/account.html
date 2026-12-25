@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <h1>My account</h1>
+        {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+        <dl class="confirmation-info">
+            <dt>Member number</dt><dd>{{ request.user.username }}</dd>
+            {% if request.user.get_full_name %}<dt>Name</dt><dd>{{ request.user.get_full_name }}</dd>{% endif %}
+        </dl>
+        <form method="post" class="field-form">
+            {% csrf_token %}
+            {% include 'components/form_fields.html' %}
+            <button type="submit" class="btn">Save details</button>
+        </form>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}

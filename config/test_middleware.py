@@ -17,7 +17,7 @@ from rooms.models import Room, Slot
 class ApplicationErrorPageTests(TransactionTestCase):
     # Real autocommit: a failed write must leave the connection usable for the page.
     def setUp(self):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         self.student = User.objects.create_user("error_student")
         self.student.groups.add(students)
@@ -77,6 +77,14 @@ class ApplicationErrorPageTests(TransactionTestCase):
         self.booking.refresh_from_db()
         self.assertEqual(self.booking.status, Booking.Status.RESERVED)
         self.assertFalse(BookHold.objects.exists())
+
+    def test_button_address_opened_after_login_explains_itself(self):
+        self.client.force_login(self.student)
+        response = self.client.get(reverse("circulation:request-hold", args=[self.title.pk]))
+        self.assertContains(response, "Nothing was changed.", status_code=405)
+        self.assertContains(response, "Return to dashboard", status_code=405)
+        self.assertEqual(response.headers["Allow"], "POST")
+        self.assertIn("no-store", response.headers["Cache-Control"])
 
     def test_other_database_errors_are_not_hidden(self):
         self.client.force_login(self.student)

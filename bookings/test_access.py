@@ -14,7 +14,7 @@ from .models import Booking
 class BookingAccessTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students, _ = Group.objects.get_or_create(name="Student")
+        students, _ = Group.objects.get_or_create(name="Member")
         staff, _ = Group.objects.get_or_create(name="Staff")
         users = get_user_model()
         cls.owner = users.objects.create_user(
@@ -44,8 +44,8 @@ class BookingAccessTests(TestCase):
         self.history = reverse("bookings:history")
         self.client.force_login(self.owner)
 
-    def test_student_dashboard_links_to_owner_scoped_history_and_detail(self):
-        dashboard = self.client.get(reverse("student_dashboard"))
+    def test_member_dashboard_links_to_owner_scoped_history_and_detail(self):
+        dashboard = self.client.get(reverse("member_dashboard"))
         self.assertContains(dashboard, self.history)
 
         history = self.client.get(self.history)
@@ -118,7 +118,7 @@ class BookingAccessTests(TestCase):
             "password": "fictional-owner-pass-42",
         })
         self.assertRedirects(response, "/", fetch_redirect_response=False)
-        self.assertRedirects(self.client.get("/"), reverse("student_dashboard"))
+        self.assertRedirects(self.client.get("/"), reverse("member_dashboard"))
         self.assertEqual(self.client.get(self.history).status_code, 200)
         self.assertEqual(self.client.get(api, filters).status_code, 200)
 

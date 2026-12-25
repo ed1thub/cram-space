@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import UTC
 from functools import wraps
 from uuid import UUID
@@ -5,8 +6,9 @@ from uuid import UUID
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models import Exists, OuterRef
 
-from accounts.roles import STAFF, STUDENT, application_role
+from accounts.roles import STAFF, MEMBER, application_role
 from bookings.models import Booking
 from rooms.library_policy import CAMPUS_NAMES, is_library_slot
 
@@ -36,12 +38,14 @@ def token_value(value):
         raise CirculationError("A valid confirmation token is required.") from error
 
 
-def eligible_waiting(title_id, campus, at):
+def eligible_queues(title_ids, at):
+    """Waiting requests that can be served now, oldest first, by title and campus."""
+    queues = defaultdict(list)
     holds = BookHold.objects.filter(
-        title_id=title_id, campus=campus, status=BookHold.Status.WAITING, student__is_active=True
-    ).select_related("student", "booking__slot__room").prefetch_related("student__groups")
+        title_id__in=title_ids, status=BookHold.Status.WAITING, student__is_active=True
+    ).exclude(Exists(overdue_loans(at).filter(student=OuterRef("student")))).select_related("student", "booking__slot__room").prefetch_related("student__groups")
     for hold in holds:
-        if application_role(hold.student) != STUDENT:
+        if application_role(hold.student) != MEMBER:
             continue
         if hold.booking_id and (
             hold.expires_at <= at
@@ -49,14 +53,30 @@ def eligible_waiting(title_id, campus, at):
             or not policy.session_window(hold.booking, at)
         ):
             continue
-        yield hold
+        queues[hold.title_id, hold.campus].append(hold)
+    return queues
 
 
-def renewal_block_reason(loan, at):
+def eligible_waiting(title_id, campus, at):
+    return eligible_queues([title_id], at)[title_id, campus]
+
+
+def overdue_loans(at):
+    return BookLoan.objects.filter(returned_at__isnull=True, due_at__lte=at)
+
+
+def has_overdue_loan(student, at):
+    return overdue_loans(at).filter(student=student).exists()
+
+
+def renewal_block_reason(loan, at, queues=None):
+    """Pass queues when checking many loans, so each one does not query again."""
     if loan.returned_at is not None or at >= loan.due_at or loan.renewal_count >= policy.MAX_RENEWALS:
         return "Only a current, not-yet-due loan can be renewed once."
-    if any(hold.student_id != loan.student_id for hold in eligible_waiting(loan.copy.title_id, loan.copy.campus, at)):
-        return "Another student is waiting for this title at the lending library."
+    key = (loan.copy.title_id, loan.copy.campus)
+    queue = eligible_waiting(*key, at) if queues is None else queues[key]
+    if any(hold.student_id != loan.student_id for hold in queue):
+        return "Another member is waiting for this title at the lending library."
     return ""
 
 
@@ -140,13 +160,15 @@ def set_copy_unavailable(copy_id, staff, unavailable, *, at):
 
 @circulation_write
 def request_hold(student, title_id, campus, *, request_token, booking_id=None, at):
-    require_role(student, STUDENT)
+    require_role(student, MEMBER)
     token = token_value(request_token)
     existing = BookHold.objects.filter(student=student, request_token=token).first()
     if existing:
         if (existing.title_id, existing.campus, existing.booking_id) != (title_id, campus, booking_id):
             raise CirculationError("This request token was already used for a different request.")
         return existing
+    if has_overdue_loan(student, at):
+        raise CirculationError("You have an overdue loan. Return it before requesting another book.")
 
     if campus not in CAMPUS_NAMES:
         raise CirculationError("Choose a valid pickup library.")
@@ -174,8 +196,8 @@ def mark_hold_ready(staff, hold_id, copy_id, *, at):
     hold = BookHold.objects.get(pk=hold_id)
     if hold.status == BookHold.Status.READY and hold.copy_id == copy_id:
         return hold
-    first = next(eligible_waiting(hold.title_id, hold.campus, at), None)
-    if hold.status != BookHold.Status.WAITING or first is None or first.pk != hold.pk:
+    queue = eligible_waiting(hold.title_id, hold.campus, at)
+    if hold.status != BookHold.Status.WAITING or not queue or queue[0].pk != hold.pk:
         raise CirculationError("Only the earliest eligible waiting request can receive a copy.")
     copy = BookCopy.objects.get(pk=copy_id)
     if (
@@ -200,11 +222,11 @@ def mark_hold_ready(staff, hold_id, copy_id, *, at):
 
 @circulation_write
 def cancel_hold(student, hold_id, *, at):
-    require_role(student, STUDENT)
+    require_role(student, MEMBER)
     hold = BookHold.objects.get(pk=hold_id, student=student)
     if hold.status == BookHold.Status.CANCELLED:
         return hold
-    return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Student cancelled pickup.")
+    return close_hold_locked(hold, student, CirculationEvent.Kind.CANCELLED, at, "Member cancelled pickup.")
 
 
 @circulation_write
@@ -217,10 +239,12 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
             raise CirculationError("This checkout token belongs to a different checkout.")
         return existing
     student = get_user_model().objects.get(pk=student_id)
-    if not student.is_active or application_role(student) != STUDENT:
-        raise CirculationError("Select an active Student account.")
+    if not student.is_active or application_role(student) != MEMBER:
+        raise CirculationError("Select an active Member account.")
+    if has_overdue_loan(student, at):
+        raise CirculationError("This member has an overdue loan. Return it before borrowing another book.")
     if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
-        raise CirculationError("The student already has five active loans.")
+        raise CirculationError("The member already has five active loans.")
     copy = BookCopy.objects.get(pk=copy_id)
     if copy.loans.filter(returned_at__isnull=True).exists():
         raise CirculationError("This copy is already on loan.")
@@ -243,7 +267,7 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
     elif (
         copy.status != BookCopy.Status.AVAILABLE
         or copy.holds.filter(status=BookHold.Status.READY).exists()
-        or next(eligible_waiting(copy.title_id, copy.campus, at), None) is not None
+        or eligible_waiting(copy.title_id, copy.campus, at)
     ):
         raise CirculationError("This copy is unavailable for direct checkout. Honour the waiting queue first.")
 
@@ -266,11 +290,11 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
 @circulation_write
 def renew_loan(actor, loan_id, *, at):
     role = application_role(actor)
-    if role not in (STAFF, STUDENT):
+    if role not in (STAFF, MEMBER):
         raise PermissionDenied
     require_role(actor, role)
     loans = BookLoan.objects.select_related("copy")
-    if role == STUDENT:
+    if role == MEMBER:
         loans = loans.filter(student=actor)
     loan = loans.get(pk=loan_id)
     reason = renewal_block_reason(loan, at)

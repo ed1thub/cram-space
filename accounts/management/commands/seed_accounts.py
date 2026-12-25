@@ -1,28 +1,30 @@
 from getpass import getpass
 
 from django.core.management.base import BaseCommand, CommandError
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+
+from accounts.identity import create_account
+from accounts.roles import MEMBER, STAFF
 
 
 class Command(BaseCommand):
 
-    help = "Create fictional Student and Staff accounts safely."
+    help = "Create fictional Member and Staff accounts safely."
 
     def handle(self, *args, **options):
 
         collisions = []
 
-        for username, role in [
-            ("student_demo", "Student"),
-            ("student_demo_2", "Student"),
-            ("student_demo_3", "Student"),
-            ("staff_demo", "Staff"),
+        for email, role, first_name, last_name, address in [
+            ("member_demo@cramspace.example", MEMBER, "Ana", "Reid", "12 Example Street, Melbourne VIC 3000"),
+            ("member_demo_2@cramspace.example", MEMBER, "Ben", "Okafor", "34 Sample Road, Sydney NSW 2000"),
+            ("member_demo_3@cramspace.example", MEMBER, "Chloe", "Tran", "56 Demo Lane, Melbourne VIC 3000"),
+            ("staff_demo@cramspace.example", STAFF, "Sam", "Porter", "78 Placeholder Avenue, Sydney NSW 2000"),
         ]:
 
-            user = User.objects.filter(username=username).first()
+            user = User.objects.filter(email__iexact=email).first()
 
             if user is not None:
                 existing_roles = set(
@@ -37,16 +39,16 @@ class Command(BaseCommand):
                 ):
                     self.stdout.write(
                         self.style.SUCCESS(
-                            f"Skipped existing account: {username}"
+                            f"Skipped existing account: {email}, member number {user.username}"
                         )
                     )
 
                 else:
-                    collisions.append(username)
+                    collisions.append(email)
 
                     self.stderr.write(
                         self.style.WARNING(
-                            f"Username collision: {username}. "
+                            f"Account collision: {email}. "
                             f"Expected role: {role}. "
                             f"Existing roles: "
                             f"{sorted(existing_roles)}. "
@@ -57,32 +59,28 @@ class Command(BaseCommand):
                 continue
 
             password = getpass(
-                f"Enter password for {username}: "
+                f"Enter password for {email}: "
             )
 
-            user = User(username=username)
+            user = User(email=email, first_name=first_name, last_name=last_name)
 
             try:
                 validate_password(password, user)
             except ValidationError as error:
                 raise CommandError("; ".join(error.messages))
 
-            with transaction.atomic():
-                group, _ = Group.objects.get_or_create(name=role)
-
-                user.set_password(password)
-                user.save()
-                user.groups.add(group)
+            user.set_password(password)
+            create_account(user, role, address=address)
 
             self.stdout.write(
                 self.style.SUCCESS(
-                    f"Created user: {username} with role {role}"
+                    f"Created account: {email}, member number {user.username}, role {role}"
                 )
             )
 
         if collisions:
             raise CommandError(
-                "Unexpected username collisions: "
+                "Unexpected account collisions: "
                 + ", ".join(collisions)
             )
 

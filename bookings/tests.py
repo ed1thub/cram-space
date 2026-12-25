@@ -12,7 +12,7 @@ from .models import Booking, ReleaseEvent
 class BookingModelTests(TestCase):
 
     def setUp(self):
-        student_group = Group.objects.create(name="Student")
+        student_group = Group.objects.create(name="Member")
 
         self.student_one = User.objects.create_user(
             username="student_one"
@@ -154,7 +154,7 @@ class BookingModelTests(TestCase):
 class ReleaseEventModelTests(TestCase):
 
     def setUp(self):
-        student_group = Group.objects.create(name="Student")
+        student_group = Group.objects.create(name="Member")
         staff_group = Group.objects.create(name="Staff")
 
         self.student = User.objects.create_user(
@@ -192,7 +192,7 @@ class ReleaseEventModelTests(TestCase):
         event = ReleaseEvent.objects.create(
             booking=self.booking,
             released_by=self.staff,
-            reason="Student did not check in.",
+            reason="Member did not check in.",
         )
 
         self.assertEqual(event.booking, self.booking)
@@ -201,7 +201,7 @@ class ReleaseEventModelTests(TestCase):
 
         self.assertEqual(
             event.reason,
-            "Student did not check in.",
+            "Member did not check in.",
         )
 
     def test_duplicate_release_event_rejected(self):
@@ -231,7 +231,7 @@ class ReleaseEventModelTests(TestCase):
         )
 
         new_student.groups.add(
-            Group.objects.get(name="Student")
+            Group.objects.get(name="Member")
         )
 
         new_booking = Booking.objects.create(

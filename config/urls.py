@@ -8,5 +8,6 @@ urlpatterns = [
     path("rooms/", include("rooms.urls")),
     path("bookings/", include("bookings.urls")),
     path("library/", include("circulation.urls")),
+    path("shop/", include("shop.urls")),
     path("api/availability/", AvailabilityView.as_view(), name="availability-api"),
 ]

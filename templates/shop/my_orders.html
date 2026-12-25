@@ -1,0 +1,35 @@
+{% extends "accounts/my_workspace.html" %}
+{% block title %}My orders{% endblock %}
+{% block workspace_content %}
+<div class="flow-content">
+    <header class="page-heading">
+        <div><h2>My orders</h2><p class="muted">Books you bought for pickup.</p></div>
+        {% if page.paginator.count %}<a class="btn secondary" href="{% url 'shop:list' %}">Book shop</a>{% endif %}
+    </header>
+    {% for message in messages %}{% include 'components/reui/alert.html' with tone='success' message=message %}{% endfor %}
+    {% include 'components/shadcn/card_start.html' %}
+    {% for order in page %}
+        <div class="section-heading ledger-row">
+            <div><h3><a href="{% url 'shop:receipt' order.pk %}">{{ order.number }}</a></h3>
+                <p>{{ order.book_title }}, {{ order.get_campus_display }}</p>
+                <p>{{ order.quantity }} cop{{ order.quantity|pluralize:"y,ies" }}, <strong>${{ order.total }}</strong></p>
+                <p>{{ order.get_status_display }}, ordered {{ order.paid_at|date:"j F Y" }}</p>
+                {% if order.status == 'paid' %}<p>Pick up at the {{ order.get_campus_display }} library. Bring photo ID.</p>{% endif %}
+            </div>
+            {% if order.status == 'paid' %}
+            <form method="post" action="{% url 'shop:refund' order.pk %}" data-confirm="Refund {{ order.number }}, ${{ order.total }}? This cancels the order.">
+                {% csrf_token %}<button class="btn secondary" type="submit" aria-label="Refund order {{ order.number }}">Refund</button>
+            </form>
+            {% endif %}
+        </div>
+    {% empty %}<div class="ledger-empty"><p>You have no orders yet.</p><a class="btn" href="{% url 'shop:list' %}">Go to the book shop</a></div>{% endfor %}
+    {% include 'components/shadcn/card_end.html' %}
+    {% if page.has_other_pages %}
+        <nav class="form-actions" aria-label="Order pages">
+            {% if page.has_previous %}<a class="btn secondary" href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a class="btn secondary" href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+        </nav>
+    {% endif %}
+</div>
+{% endblock %}

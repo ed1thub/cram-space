@@ -10,6 +10,7 @@ primary keys, foreign keys and cardinalities.
 erDiagram
     USER ||--o{ BOOKING : makes
     USER ||--o{ RELEASE_EVENT : records
+    USER ||--o| MEMBER_PROFILE : has
     USER }o--o{ GROUP : belongs_to
     ROOM ||--o{ SLOT : contains
     SLOT ||--o{ BOOKING : has
@@ -17,9 +18,19 @@ erDiagram
 
     USER {
         int id PK
-        string username UK
+        string username UK "8-digit member number"
+        string first_name
+        string last_name
+        string email UK "unique ignoring case"
         string password
         boolean is_active
+    }
+
+    MEMBER_PROFILE {
+        int id PK
+        int user_id FK, UK
+        string address
+        string phone "optional"
     }
 
     GROUP {
@@ -74,12 +85,13 @@ erDiagram
 - Staff can block or reopen future slots without active bookings. The T-09 write checks both conditions in the same update that changes the block flag.
 
 ### Booking
-- Each booking belongs to one student and one slot.
+- Each booking belongs to one member and one slot. The column keeps its original name, `student_id`, as do the hold and loan tables.
+- A standard reservation is refused when the member already has three active bookings that have not ended. A remaining-time claim is allowed at that limit and counts towards it afterwards. No two of a member's active bookings may start at the same time, including a claim. The application checks this inside the booking transaction.
 - A slot can have only one active booking at a time.
 - Reserved and Checked In are active booking statuses.
 - Cancelled and Released bookings must remain in the database for history.
-- Students can only manage their own bookings. New bookings store a party size of 1–6. Legacy bookings may omit it.
-- Each Time Finder confirmation has a unique token for that student. Repeated submissions reuse the original booking. Bookings created before tokens were introduced can omit it.
+- Members can only manage their own bookings. New bookings store a party size of 1–6. Legacy bookings may omit it.
+- Each Time Finder confirmation has a unique token for that member. Repeated submissions reuse the original booking. Bookings created before tokens were introduced can omit it.
 - Booking and slot-blocking operations must use coordinated transactions.
 
 ### ReleaseEvent
@@ -89,7 +101,8 @@ erDiagram
 
 ### Authentication and Authorisation
 - Use Django's built-in User and Group models.
-- Each application user must have exactly one role: Student or Staff.
+- Each application user must have exactly one role: Member or Staff.
+- `username` holds a random member number from 10000000 to 99999999. Members and Staff log in with it or with their email. A non-empty email is unique. The application stores one form of it: trimmed, lower case, with an `xn--` domain written in Unicode. A database index also refuses two emails that differ only in the case of plain English letters. Migration `accounts/0004` converts existing emails and stops, naming the primary keys, if two accounts would share one.
 - Role permissions must be enforced on the server.
 
 ### Timezone
@@ -100,7 +113,7 @@ erDiagram
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Reserved : Student reserves future slot
+    [*] --> Reserved : Member reserves future slot
 
     Reserved --> Cancelled : Cancel before slot starts
     Reserved --> CheckedIn : Check in before 15-minute deadline
@@ -117,7 +130,7 @@ stateDiagram-v2
 
     note right of CheckedIn
         Remaining-time claim creates a new booking
-        for a different student on the same slot.
+        for a different member on the same slot.
         Claim must occur before original slot ends
         while no active booking exists.
         Original slot end time is unchanged.
@@ -139,11 +152,11 @@ At slot end, the booking retains its stored status. The server closes timed acti
 
 ### Booking Transition Rules
 
-- Students can reserve available and unblocked future slots.
-- Students can cancel their own reserved bookings before the slot starts.
-- Students can check in from the slot start time until, but not including, 15 minutes after the start.
+- Members can reserve available and unblocked future slots, within the fair-use limits.
+- Members can cancel their own reserved bookings before the slot starts.
+- Members can check in from the slot start time until, but not including, 15 minutes after the start.
 - Staff can release a still-Reserved booking from the 15-minute mark inclusive until the slot end exclusive, after confirming that the room is vacant.
-- After staff release, a different eligible student can claim the remaining time before the original slot ends when no active booking exists.
+- After staff release, a different eligible member can claim the remaining time before the original slot ends when no active booking exists.
 - Rebooking creates a new booking with checked_in status.
 - Rebooking must retain the original slot end time.
 - The original released booking and its release event must remain in the database.
@@ -187,7 +200,7 @@ Initial review: 3 December 2026
 - The initial Django and authentication setup was reviewed positively.
 - No additional database fields were requested for FR-03 or FR-04.
 - The requested remaining-time claim update has been incorporated.
-- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the baseline on 6 December 2026. Keep individual setup evidence with the Week 4 coursework.
+- The second local V-01 setup passed. [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the baseline on 6 December 2026. Keep individual setup evidence with the Week 4 coursework.
 
 ### Original baseline verification
 
@@ -214,9 +227,12 @@ The team also confirmed the existing module split and screen navigation on 5 Dec
 
 | Role | Path after sign-in | Actions and results |
 | --- | --- | --- |
-| Student | Overview → Find rooms | Filter by campus, date, party size and optional hour. Book a future slot or claim released time, then see the assigned room. The Student-only availability endpoint uses the same filters and eligibility rules. |
-| Student | My workspace → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. An eligible student may opt in to a linked book pickup from the booking detail. |
-| Student | Find books → request; My workspace → My library | Request a title/campus, view own requests and loans, cancel uncollected pickups or renew eligible loans. View own closed request and return history. |
+| Visitor | Home → Find books, Shop or Join | Browse the lending catalogue and shop prices. Joining gives a member number. |
+| Member | Home → Find rooms | Filter by campus, date, party size and optional hour. Book a future slot or claim released time, then see the assigned room. The Member-only availability endpoint uses the same filters and eligibility rules. |
+| Member | My workspace → My bookings → booking detail | View owned bookings. Eligible cancellation or check-in returns to the booking detail with the new status. An eligible member may opt in to a linked book pickup from the booking detail. |
+| Member | Find books → request; My workspace → My library | Request a title/campus, view own requests and loans, cancel uncollected pickups or renew eligible loans. View own closed request and return history. |
+| Member | Shop → checkout → receipt; My workspace → My orders; account menu → My account | Buy 1 to 5 copies with the mock card payment, refund an uncollected order, edit email, address and phone. |
+| Staff | Book shop → Orders to collect, Stock | Collect or refund orders; put titles on sale and change price and stock. |
 | Staff | Room schedule | Add and edit rooms, add slots, and block or reopen eligible slots. Updates return to the schedule with a status message. |
 | Staff | Room schedule → overdue reservation or release record | Confirm vacancy and release an eligible booking. The release screen shows staff actor, release time, reason and affected linked pickups. |
 | Staff | Circulation → Books, Holds, Loans | Maintain book metadata and copy custody, confirm readiness, checkout and return, and review operational audit/expiry. |
@@ -308,7 +324,7 @@ Partial unique constraints allow one active hold per student/title/campus, one R
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Waiting: Eligible Student request
+    [*] --> Waiting: Eligible Member request
     Waiting --> Ready: Staff assigns exact available copy in FIFO order
     Waiting --> Cancelled: Owner cancels or linked room closes
     Waiting --> Expired: Linked session deadline
@@ -321,3 +337,53 @@ stateDiagram-v2
 ```
 
 Checkout creates a loan and changes the copy from HELD or AVAILABLE to ON_LOAN. A physical return records `returned_at` and restores availability for the normal queue; eligible renewal changes the loan's due date once. Cancellation or expiry of a READY hold releases its held copy. Room cancellation/no-show release closes uncollected linked holds in the booking transaction and preserves fulfilled holds, outstanding physical loans and independent requests.
+
+## Book shop
+
+```mermaid
+erDiagram
+    BOOK_TITLE ||--o{ SALE_ITEM : sold_as
+    SALE_ITEM ||--o{ STOCK_SUBMISSION : changed_by
+    SALE_ITEM ||--o{ ORDER : ordered
+    USER ||--o{ ORDER : buys
+    USER |o--o{ ORDER : collects
+    USER |o--o{ ORDER : handles
+    SALE_ITEM {
+        int id PK
+        int title_id FK
+        string campus
+        decimal price
+        int stock
+    }
+    STOCK_SUBMISSION {
+        uuid token PK
+        int item_id FK
+        decimal price
+        int stock_change
+    }
+    ORDER {
+        int id PK
+        int member_id FK
+        int item_id FK
+        string book_title
+        string campus
+        decimal unit_price
+        int quantity
+        string status
+        string card_last4
+        uuid checkout_token
+        datetime paid_at
+        datetime collected_at
+        datetime refunded_at
+        int collected_by_id FK
+        int handled_by_id FK
+        string refund_reason
+    }
+```
+
+- One sale item per title and campus. Price is above zero and stock is never negative. Sale stock is separate from `BOOK_COPY`, so a sale never changes what can be borrowed.
+- A stock submission token stops a repeated form from adding stock twice.
+- An order keeps the title, campus and unit price as paid. Quantity is 1 to 5. The checkout token is unique per member.
+- Status is `paid`, then `collected` or `refunded`; a collected order can still be refunded by Staff. The database accepts only matching timestamps: none for `paid`, only `collected_at` for `collected`, and `refunded_at` for `refunded`. Refunding an uncollected order returns its copies to stock.
+- `collected_by_id` is the Staff member who handed over the order and is never changed by a refund. `handled_by_id` is the Staff member who acted last, and is empty when the member refunded. Migration `shop/0004` copies the collector for orders still `collected`. For orders refunded after collection the earlier version had already replaced the collector, so it stays empty.
+- Only the last 4 card digits are stored. Payment is a mock and nothing is charged.

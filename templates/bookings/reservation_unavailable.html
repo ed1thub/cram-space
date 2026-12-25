@@ -8,6 +8,9 @@
             <h1>Check your booking details</h1>
             {% include 'components/reui/alert.html' with tone='destructive' message='Choose a valid library, date, time, room type and party size from 1 to 6 before booking a room.' %}
             {% if form.errors %}{{ form.errors }}{% endif %}
+        {% elif reason %}
+            <h1>You can’t book this slot</h1>
+            {% include 'components/reui/alert.html' with tone='warning' message=reason %}
         {% else %}
             <h1>This slot is no longer available</h1>
             {% include 'components/reui/alert.html' with tone='warning' message='The room-type availability may have changed since your search.' %}

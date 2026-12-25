@@ -7,6 +7,7 @@ from rooms.models import Slot
 
 
 CHECK_IN_WINDOW = timedelta(minutes=15)
+MAX_UPCOMING_BOOKINGS = 3
 
 
 def release_eligibility(at):

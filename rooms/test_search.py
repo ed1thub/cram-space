@@ -18,7 +18,7 @@ MELBOURNE = ZoneInfo("Australia/Melbourne")
 class RoomSearchTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student_group, _ = Group.objects.get_or_create(name="Student")
+        student_group, _ = Group.objects.get_or_create(name="Member")
         staff_group, _ = Group.objects.get_or_create(name="Staff")
         cls.student = User.objects.create_user(username="search_student")
         cls.student.groups.add(student_group)
@@ -53,10 +53,10 @@ class RoomSearchTests(TestCase):
         )
 
     def test_student_can_open_search_from_dashboard(self):
-        dashboard = self.client.get(reverse("student_dashboard"))
+        dashboard = self.client.get(reverse("member_dashboard"))
         self.assertContains(dashboard, f'href="{self.url}"')
         response = self.client.get(self.url)
-        self.assertContains(response, "Choose a campus, date and party size")
+        self.assertContains(response, "Choose a library, date and party size")
         self.assertEqual(response.context["form"].initial["date"], timezone.localdate())
 
     def test_search_requires_a_student_account(self):
@@ -222,7 +222,7 @@ class RoomSearchTests(TestCase):
         booking = Booking.objects.create(slot=sooner, student=self.student)
         Booking.objects.create(slot=other, student=self.other_student)
 
-        response = self.client.get(reverse("student_dashboard"))
+        response = self.client.get(reverse("member_dashboard"))
 
         self.assertContains(response, "Your next room")
         self.assertContains(response, f'href="{reverse("bookings:detail", args=[booking.pk])}"', count=1)

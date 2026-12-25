@@ -16,7 +16,7 @@ from .models import Booking
 class ReservationTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student_role = Group.objects.create(name="Student")
+        student_role = Group.objects.create(name="Member")
         staff_role = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user(username="reserving_student")
         cls.student.groups.add(student_role)

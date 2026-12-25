@@ -15,7 +15,17 @@
     {% if role %}
         {% include 'components/app_header.html' %}
     {% else %}
-        <header class="guest-bar"><a class="brand" href="{% url 'home' %}">cram space</a></header>
+        <header class="guest-bar">
+            <a class="brand" href="{% url 'home' %}">cram space</a>
+            {% if not request.user.is_authenticated %}
+            <nav class="guest-nav" aria-label="Main navigation">
+                <a href="{% url 'circulation:catalogue' %}"{% if request.resolver_match.url_name == 'catalogue' %} aria-current="page"{% endif %}>Books</a>
+                <a href="{% url 'shop:list' %}"{% if request.resolver_match.namespace == 'shop' %} aria-current="page"{% endif %}>Shop</a>
+                <a href="{% url 'login' %}">Log in</a>
+                <a class="btn" href="{% url 'signup' %}">Join</a>
+            </nav>
+            {% endif %}
+        </header>
     {% endif %}
     <main class="page-frame" id="main-content">
         {% block content %}{% endblock %}

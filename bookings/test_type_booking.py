@@ -16,7 +16,7 @@ from .models import Booking, ReleaseEvent
 class TypeBookingTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user(username="time_finder_student")
         cls.other = User.objects.create_user(username="time_finder_other")
@@ -70,9 +70,10 @@ class TypeBookingTests(TestCase):
         self.assertContains(preview, f'name="confirmation_token" value="{token}"')
         first = self.client.post(self.url, {**self.criteria, "confirmation_token": token})
         self.assertEqual(first.status_code, 302)
-        fresh = self.client.get(self.url, self.criteria).context["confirmation_token"]
+        later = {**self.criteria, "start_hour": 12}
+        fresh = self.client.get(self.url, later).context["confirmation_token"]
         self.assertNotEqual(fresh, token)
-        second = self.client.post(self.url, {**self.criteria, "confirmation_token": fresh})
+        second = self.client.post(self.url, {**later, "confirmation_token": fresh})
         self.assertEqual(second.status_code, 302)
         self.assertNotEqual(first.url, second.url)
         self.assertEqual(Booking.objects.active().for_student(self.student).count(), 2)

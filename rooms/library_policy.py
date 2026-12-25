@@ -33,7 +33,7 @@ def library_room_capacity(code: str | None) -> int | None:
 
 def library_codes(campus: str, room_type: str | None = None) -> tuple[str, ...]:
     if campus not in CAMPUS_NAMES:
-        raise ValueError("Unknown library campus.")
+        raise ValueError("Unknown library.")
     codes = tuple(f"{campus}L-{number:02d}" for number in range(1, 21))
     if room_type is None:
         return codes

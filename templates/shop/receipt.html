@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Demo receipt{% endblock %}
+{% block content %}
+<section class="panel">
+    {% include 'components/shadcn/card_start.html' %}
+    <div class="flow-content">
+        <h1>Demo receipt</h1>
+        <p>No money was taken. This is a demonstration payment.</p>
+        <dl class="confirmation-info">
+            <dt>Order number</dt><dd>{{ order.number }}</dd>
+            <dt>Status</dt><dd>{{ order.get_status_display }}</dd>
+            <dt>Book</dt><dd>{{ order.book_title }}</dd>
+            <dt>Quantity</dt><dd>{{ order.quantity }}</dd>
+            <dt>Unit price</dt><dd>${{ order.unit_price }}</dd>
+            <dt>Total</dt><dd>${{ order.total }}</dd>
+            <dt>GST included</dt><dd>${{ order.gst }}</dd>
+            <dt>Pickup library</dt><dd>{{ order.get_campus_display }}</dd>
+            <dt>Card</dt><dd>Card ending {{ order.card_last4 }}</dd>
+            <dt>Date</dt><dd>{{ order.paid_at|date:"j F Y, g:i A" }}</dd>
+        </dl>
+        {% if order.status == 'paid' %}<p>Pick up at the {{ order.get_campus_display }} library. Bring photo ID.</p>{% endif %}
+        <div class="form-actions"><a class="btn" href="{% url 'shop:list' %}">Back to the shop</a><a class="btn secondary" href="{% url 'shop:my-orders' %}">My orders</a></div>
+    </div>
+    {% include 'components/shadcn/card_end.html' %}
+</section>
+{% endblock %}

@@ -16,7 +16,7 @@ from .models import Booking
 class CheckInTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student = Group.objects.create(name="Student")
+        student = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         cls.owner = User.objects.create_user(username="check_in_owner")
         cls.other = User.objects.create_user(username="other_check_in_student")

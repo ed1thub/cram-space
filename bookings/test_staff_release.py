@@ -15,7 +15,7 @@ from .models import Booking, ReleaseEvent
 class StaffReleaseTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        student_role = Group.objects.create(name="Student")
+        student_role = Group.objects.create(name="Member")
         staff_role = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user(username="no_show_student")
         cls.staff = User.objects.create_user(username="release_staff")
@@ -117,8 +117,9 @@ class StaffReleaseTests(TestCase):
         self.assertEqual(event.released_by, self.staff)
         self.assertEqual(event.released_at, self.grace_end)
         self.assertEqual(event.reason, "Vacant on inspection.")
+        User.objects.filter(pk=self.staff.pk).update(first_name="Sam", last_name="Desk")
         audit = self.client.get(self.release_url)
-        self.assertContains(audit, self.staff.username)
+        self.assertContains(audit, f"Sam Desk ({self.staff.username})")
         self.assertContains(audit, event.reason)
         self.assertContains(audit, "10:15")
 

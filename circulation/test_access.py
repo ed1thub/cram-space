@@ -1,5 +1,11 @@
-from django.test import Client, override_settings
+from datetime import timedelta
+from urllib.parse import quote
 
+from django.test import Client, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import BookHold, BookLoan
 from .test_catalogue import CirculationTestCase
 
 
@@ -9,10 +15,28 @@ class AccessTests(CirculationTestCase):
         self.assertEqual(self.client.get(self.url("staff-workspace")).status_code, 403)
         self.assertEqual(self.client.post(self.url("staff-copy-status", self.copy.pk), {"status": "unavailable"}).status_code, 403)
 
-    def test_catalogue_requires_student(self):
-        self.assertEqual(self.client.get(self.url("catalogue")).status_code, 302)
+    def test_catalogue_is_closed_to_staff(self):
         self.client.force_login(self.staff)
-        self.assertEqual(self.client.get(self.url("catalogue")).status_code, 403)
+        for name in ("catalogue", "catalogue-suggestions"):
+            self.assertEqual(self.client.get(self.url(name)).status_code, 403)
+
+    def test_visitor_can_search_catalogue_but_not_request(self):
+        at = timezone.now()
+        BookLoan.objects.create(copy=self.copy, student=self.other, checked_out_at=at, due_at=at + timedelta(days=14))
+        response = self.client.get(self.url("catalogue"), {"q": "Database", "campus": "M"})
+        self.assertContains(response, self.title.title)
+        next_url = quote(f'{self.url("catalogue")}?q=Database&campus=M')
+        self.assertContains(response, f'href="{reverse("signup")}?next={next_url}">Join to borrow</a>')
+        self.assertNotContains(response, 'method="post"')
+        self.assertNotContains(response, self.other.username)
+        suggestions = self.client.get(self.url("catalogue-suggestions"), {"q": "Data", "campus": "M"})
+        self.assertEqual(suggestions.json()["suggestions"][0]["title"], self.title.title)
+        request_url = self.url("request-hold", self.title.pk)
+        self.assertRedirects(
+            self.client.post(request_url, {"campus": "M"}),
+            f'{reverse("login")}?next={request_url}', fetch_redirect_response=False,
+        )
+        self.assertFalse(BookHold.objects.exists())
 
     def test_staff_write_csrf_and_method(self):
         client = Client(enforce_csrf_checks=True)

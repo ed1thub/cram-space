@@ -5,7 +5,7 @@ from uuid import uuid4
 from django.core.management import call_command
 from django.db import IntegrityError
 
-from .models import BookCopy, BookHold, CirculationEvent
+from .models import BookCopy, BookHold, BookTitle, CirculationEvent
 from . import services
 from .test_catalogue import CirculationTestCase
 
@@ -94,3 +94,79 @@ class HoldTests(CirculationTestCase):
         self.copy.refresh_from_db()
         self.assertEqual((hold.status, self.copy.status), (BookHold.Status.EXPIRED, BookCopy.Status.AVAILABLE))
         self.assertEqual(hold.events.filter(kind=CirculationEvent.Kind.EXPIRED).count(), 1)
+
+
+class OverdueQueueTests(CirculationTestCase):
+    """An overdue member keeps a place in the queue but cannot hold up anyone else."""
+
+    def setUp(self):
+        self.at = datetime(2027, 3, 25, 2, tzinfo=UTC)
+        self.clock = patch("circulation.clock.now", return_value=self.at).start()
+        self.addCleanup(patch.stopall)
+        late_title = BookTitle.objects.create(title="Late", author="A", subject="S", catalogue_code="LATE-1")
+        late_copy = BookCopy.objects.create(title=late_title, campus="M", code="M-LATE", location="Shelf")
+        self.loan = services.checkout(self.staff, self.student.pk, late_copy.pk, confirmation_token=uuid4())
+        self.first = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.second = services.request_hold(self.other, self.title.pk, "M", request_token=uuid4())
+
+    def eligible(self):
+        return [hold.pk for hold in services.eligible_waiting(self.title.pk, "M", self.clock.return_value)]
+
+    def test_exact_due_time_moves_the_queue_on_and_return_restores_the_order(self):
+        self.clock.return_value = self.loan.due_at - timedelta(seconds=1)
+        self.assertEqual(self.eligible(), [self.first.pk, self.second.pk])
+        self.clock.return_value = self.loan.due_at
+        self.assertEqual(self.eligible(), [self.second.pk])
+
+        events = CirculationEvent.objects.count()
+        with self.assertRaises(services.CirculationError):
+            services.mark_hold_ready(self.staff, self.first.pk, self.copy.pk)
+        self.first.refresh_from_db()
+        self.copy.refresh_from_db()
+        self.assertEqual((self.first.status, self.copy.status, CirculationEvent.objects.count()),
+                         (BookHold.Status.WAITING, BookCopy.Status.AVAILABLE, events))
+
+        services.return_loan(self.staff, self.loan.pk)
+        self.assertEqual(self.eligible(), [self.first.pk, self.second.pk])
+
+    def test_next_member_gets_the_copy_while_the_first_is_overdue(self):
+        self.clock.return_value = self.loan.due_at
+        ready = services.mark_hold_ready(self.staff, self.second.pk, self.copy.pk)
+        self.assertEqual(ready.status, BookHold.Status.READY)
+        self.first.refresh_from_db()
+        self.assertEqual((self.first.status, self.first.closed_at), (BookHold.Status.WAITING, None))
+
+    def test_waiting_overdue_member_does_not_block_direct_checkout_or_renewal(self):
+        services.cancel_hold(self.other, self.second.pk)
+        self.clock.return_value = self.loan.due_at
+        loan = services.checkout(self.staff, self.other.pk, self.copy.pk, confirmation_token=uuid4())
+        self.assertEqual(services.renewal_block_reason(loan, self.clock.return_value), "")
+        services.return_loan(self.staff, self.loan.pk)
+        self.assertIn("Another member is waiting", services.renewal_block_reason(loan, self.clock.return_value))
+
+    def test_ready_pickup_stays_until_its_deadline_and_checkout_is_denied(self):
+        self.clock.return_value = self.loan.due_at - timedelta(hours=1)
+        services.mark_hold_ready(self.staff, self.first.pk, self.copy.pk)
+        self.clock.return_value = self.loan.due_at
+        with self.assertRaisesMessage(services.CirculationError, "overdue loan"):
+            services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=self.first.pk)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.status, BookHold.Status.READY)
+        self.clock.return_value = self.first.expires_at
+        self.assertEqual(services.expire_due_holds(), 1)
+        services.return_loan(self.staff, self.loan.pk)
+        self.assertEqual(self.eligible(), [self.second.pk])
+
+    def test_staff_member_and_catalogue_pages_agree(self):
+        self.clock.return_value = self.loan.due_at
+        self.client.force_login(self.staff)
+        page = self.client.get(self.url("staff-workspace"), {"tab": "holds"}).context["page"]
+        rows = {hold.pk: hold for hold in page}
+        self.assertFalse(rows[self.first.pk].can_mark_ready)
+        self.assertEqual(rows[self.first.pk].ready_hint, "Member has an overdue loan. The next member can be served.")
+        self.assertTrue(rows[self.second.pk].can_mark_ready)
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.url("my-library")),
+                            "On hold until you return your overdue book. You keep your place in the queue.")
+        catalogue = self.client.get(self.url("catalogue"), {"q": self.title.title, "campus": "M"})
+        self.assertEqual([book.waiting_count for book in catalogue.context["page"] if book.pk == self.title.pk], [1])

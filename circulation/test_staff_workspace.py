@@ -2,8 +2,13 @@ from datetime import timedelta
 from uuid import uuid4
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+
+from accounts.models import MemberProfile
 
 from . import services
 from .models import BookCopy, BookHold, BookLoan, BookTitle, CirculationEvent
@@ -79,7 +84,7 @@ class StudentSearchTests(CirculationTestCase):
             self.client.force_login(user)
             blocked = self.client.get(url)
             self.assertNotContains(blocked, self.url("renew-loan", loan.pk))
-            self.assertContains(blocked, "Another student is waiting")
+            self.assertContains(blocked, "Another member is waiting")
         services.cancel_hold(self.other, hold.pk)
         self.assertContains(self.client.get(self.url("staff-workspace"), {"tab": "loans"}), self.url("renew-loan", loan.pk))
 
@@ -162,6 +167,68 @@ class StaffWorkspaceTests(CirculationTestCase):
             self.assertEqual(list(page(sort="alphabetical").context["page"]), [new, old])
             self.assertContains(page(), 'class="status-warning"')
             self.assertNotContains(page(filter="current"), 'class="status-warning"')
+
+    def overdue_loan(self, student, code, days=-1):
+        now = timezone.now()
+        copy = BookCopy.objects.create(title=self.title, code=code, campus="M", location="Shelf")
+        return BookLoan.objects.create(student=student, copy=copy, checked_out_at=now - timedelta(days=20),
+                                       due_at=now + timedelta(days=days))
+
+    def test_overdue_loan_rows_show_contact_details(self):
+        User.objects.filter(pk=self.student.pk).update(email="late@example.com")
+        MemberProfile.objects.create(user=self.student, address="9 <Late> Street", phone="0400 111 222")
+        loan = self.overdue_loan(self.student, "M-LATE")
+        page = self.client.get(self.workspace, {"tab": "loans"})
+        for text in ("Email: late@example.com", "Phone: 0400 111 222", "Address: 9 &lt;Late&gt; Street"):
+            self.assertContains(page, text)
+        for tab in ("holds", "books"):
+            self.assertNotContains(self.client.get(self.workspace, {"tab": tab}), "late@example.com")
+        BookLoan.objects.filter(pk=loan.pk).update(due_at=timezone.now() + timedelta(days=5))
+        current = self.client.get(self.workspace, {"tab": "loans"})
+        for text in ("late@example.com", "0400 111 222", "Late&gt; Street", "Address:"):
+            self.assertNotContains(current, text)
+
+    def test_overdue_contact_without_profile_and_no_query_per_row(self):
+        self.overdue_loan(self.student, "M-LATE-1")
+
+        def queries():
+            with CaptureQueriesContext(connection) as context:
+                response = self.client.get(self.workspace, {"tab": "loans"})
+            for text in ("Email: Not given", "Phone: Not given", "Address: Not given"):
+                self.assertContains(response, text)
+            return len(context.captured_queries)
+
+        one = queries()
+        MemberProfile.objects.create(user=self.other, address="2 Other Street")
+        self.overdue_loan(self.other, "M-LATE-2")
+        self.overdue_loan(self.other, "M-LATE-3")
+        self.assertEqual(queries(), one)
+
+    def test_pages_do_not_query_once_per_title_or_loan(self):
+        self.client.force_login(self.staff)
+        pages = ((self.staff, "staff-workspace", {"tab": "holds"}), (self.staff, "staff-workspace", {"tab": "loans"}),
+                 (self.student, "catalogue", {"campus": "M"}), (self.student, "my-library", {}))
+
+        def add(start, count):
+            for number in range(start, start + count):
+                title = BookTitle.objects.create(title=f"T{number}", author="A", subject="S", catalogue_code=f"Q-{number}")
+                copy = BookCopy.objects.create(title=title, campus="M", code=f"Q-{number}", location="Shelf",
+                                               status=BookCopy.Status.ON_LOAN)
+                at = timezone.now()
+                BookLoan.objects.create(student=self.student, copy=copy, checked_out_at=at,
+                                        due_at=at + timedelta(days=5), confirmation_token=uuid4())
+                BookHold.objects.create(student=self.other, title=title, campus="M", requested_at=at, request_token=uuid4())
+
+        def count(user, name, query):
+            self.client.force_login(user)
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get(self.url(name), query).status_code, 200)
+            return len(queries)
+
+        add(0, 1)
+        few = [count(*page) for page in pages]
+        add(1, 5)
+        self.assertEqual([count(*page) for page in pages], few)
 
     def test_audit_requires_title_and_includes_all_its_event_types(self):
         other_title = self.create_title("OTHER", "Other secret title")
@@ -328,3 +395,121 @@ class StaffSuggestionTests(CirculationTestCase):
             self.assertIn(self.title, list(results.context["page"]))
         self.assertEqual(self.suggest(tab="books", title=self.title.pk, q=self.copy.code), [self.copy.code])
         self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "books", "title": "x", "q": "a"}).status_code, 400)
+
+
+class PeopleIdentityTests(CirculationTestCase):
+    def setUp(self):
+        User.objects.filter(pk=self.student.pk).update(
+            username="48201937", first_name="Ana", last_name="Reid", email="ana@example.com")
+        User.objects.filter(pk=self.staff.pk).update(username="30000001", first_name="Sam", last_name="Desk")
+        self.student.refresh_from_db()
+        self.staff.refresh_from_db()
+        self.client.force_login(self.staff)
+        self.workspace = self.url("staff-workspace")
+        self.label = "Ana Reid (48201937)"
+
+    def found(self, tab, query):
+        return [row.student_id for row in self.client.get(self.workspace, {"tab": tab, "q": query}).context["page"]]
+
+    def lend(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        return services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+
+    def test_staff_search_finds_member_by_name_number_and_email(self):
+        queries = ("ana", "Ana Reid", "48201937", "ANA@EXAMPLE.COM", self.label)
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.request_hold(self.other, self.title.pk, "M", request_token=uuid4())
+        for query in queries:
+            self.assertEqual(self.found("holds", query), [self.student.pk], query)
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+        for query in queries:
+            self.assertEqual(self.found("loans", query), [self.student.pk], query)
+        self.assertEqual(self.found("loans", "nobody"), [])
+
+    def test_staff_search_finds_an_international_email_in_any_spelling(self):
+        self.student.email = "ana@M\u00dcNICH.example"
+        self.student.save()
+        services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.client.force_login(self.staff)
+        for query in ("ana@M\u00dcNICH.example", "ana@xn--mnich-kva.example", "M\u00dcNICH"):
+            with self.subTest(query=query):
+                page = self.client.get(self.url("staff-workspace"), {"tab": "holds", "q": query}).context["page"]
+                self.assertEqual(len(page), 1)
+
+    def test_staff_suggestions_offer_name_and_number_but_not_email(self):
+        def suggest(tab, query):
+            response = self.client.get(self.url("staff-suggestions"), {"tab": tab, "q": query})
+            self.assertNotIn("@", response.content.decode())
+            return response.json()["suggestions"]
+
+        expected = [{"title": self.label, "detail": "Member"}]
+        services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        for query in ("ana", "Reid", "4820", "ana@example.com", self.label):
+            self.assertEqual(suggest("holds", query), expected, query)
+        self.assertEqual(suggest("loans", "ana"), [])
+        services.cancel_hold(self.student, BookHold.objects.get().pk)
+        self.lend()
+        self.assertEqual(suggest("loans", "ana reid"), expected)
+
+    def test_suggestions_put_matching_names_first_and_keep_room_for_books(self):
+        members = self.student.groups.get()
+        for number in range(10):
+            title = BookTitle.objects.create(catalogue_code=f"REI-{number}", title=f"Reid {number}", author="A", subject="S")
+            person = User.objects.create_user(f"5000000{number}", first_name="Aaron", last_name=f"Mcreid{number}")
+            person.groups.add(members)
+            BookHold.objects.create(title=title, student=person, campus="M", requested_at=timezone.now(),
+                                    request_token=uuid4())
+        services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        rows = self.client.get(self.url("staff-suggestions"), {"tab": "holds", "q": "reid"}).json()["suggestions"]
+        self.assertEqual(rows[0], {"title": self.label, "detail": "Member"})
+        self.assertEqual([row["detail"] for row in rows], ["Member"] + ["Book"] * 7)
+        self.assertEqual(self.client.get(self.url("staff-suggestions"), {"tab": "holds", "q": "("}).json(), {"suggestions": []})
+
+    def test_staff_screens_show_name_and_number(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.assertContains(self.client.get(self.workspace, {"tab": "holds"}), self.label)
+        ready_url = self.url("staff-ready", hold.pk)
+        self.assertContains(self.client.get(ready_url), self.label)
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        services.checkout(self.staff, self.student.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=hold.pk)
+        User.objects.filter(pk=self.student.pk).update(last_name='Reid" <b>')
+        loans = self.client.get(self.workspace, {"tab": "loans"})
+        self.assertContains(loans, "Ana Reid&quot; &lt;b&gt; (48201937)", count=3)  # row and both confirm dialogs
+        self.assertNotContains(loans, "<b>")
+        User.objects.filter(pk=self.student.pk).update(last_name="Reid")
+        activity = self.client.get(self.workspace, {"tab": "books", "title": self.title.pk, "view": "activity"})
+        self.assertContains(activity, "Recorded by Sam Desk (30000001)")
+        self.assertContains(activity, f"Member {self.label}")
+
+    def test_checkout_accepts_member_number_or_email(self):
+        url = self.url("staff-checkout")
+        for typed, copy in (("4820 1937", self.copy), ("ANA@example.com", self.sydney)):
+            response = self.client.post(url, {"student": typed, "copy_code": copy.code, "confirmation_token": uuid4()},
+                                        follow=True)
+            self.assertContains(response, f"Checkout recorded for {self.label}. Match this name to photo ID before handing over the book.")
+            self.assertTrue(BookLoan.objects.filter(copy=copy, student=self.student).exists())
+        response = self.client.post(url, {"student": "nobody@example.com", "copy_code": "M-01",
+                                          "confirmation_token": uuid4()})
+        self.assertContains(response, "Select a valid member number or email and inventory code.", status_code=400)
+
+    def test_checkout_from_ready_hold_prefills_member_number(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        response = self.client.get(self.url("staff-checkout"), {"hold": hold.pk})
+        self.assertEqual(response.context["form"]["student"].value(), "48201937")
+        self.assertContains(response, "Member number or email")
+        self.assertContains(response, "Check photo ID against the member&#x27;s name, then check the inventory code on the book.")
+
+    def test_checkout_for_a_hold_names_the_member_before_confirming(self):
+        hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        services.mark_hold_ready(self.staff, hold.pk, self.copy.pk)
+        url = self.url("staff-checkout")
+        named = f"Collecting: {self.label}. Check photo ID"
+        self.assertContains(self.client.get(url, {"hold": hold.pk}), named)
+        data = {"student": "nobody@example.com", "copy_code": "M-01", "confirmation_token": uuid4()}
+        self.assertContains(self.client.post(url, {**data, "hold_id": hold.pk}), named, status_code=400)
+        for bad in ("", "x", "0", "999999", "9" * 30):
+            response = self.client.post(url, {**data, "hold_id": bad})
+            self.assertNotContains(response, "Collecting:", status_code=400)

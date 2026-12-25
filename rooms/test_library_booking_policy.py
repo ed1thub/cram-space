@@ -20,7 +20,7 @@ SYDNEY = ZoneInfo("Australia/Sydney")
 class LibraryBookingPolicyTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students, _ = Group.objects.get_or_create(name="Student")
+        students, _ = Group.objects.get_or_create(name="Member")
         staff, _ = Group.objects.get_or_create(name="Staff")
         cls.student = User.objects.create_user(username="library_student")
         cls.holder = User.objects.create_user(username="library_slot_holder")

@@ -11,6 +11,8 @@
 !config/**
 !rooms/
 !rooms/**
+!shop/
+!shop/**
 !static/
 !static/**
 !templates/

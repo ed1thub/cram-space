@@ -3,9 +3,9 @@
     <a class="brand" href="{% url 'home' %}">cram space</a>
     <nav class="app-nav" aria-label="Main navigation">
         {% include 'components/shadcn/sidebar_menu_start.html' %}
-        {% if role == 'Student' %}
-            {% url 'student_dashboard' as dashboard_url %}
-            {% if current == 'student_dashboard' %}
+        {% if role == 'Member' %}
+            {% url 'member_dashboard' as dashboard_url %}
+            {% if current == 'member_dashboard' %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' active=True %}
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=dashboard_url label='Home' icon='home' %}
@@ -22,8 +22,14 @@
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=catalogue_url label='Books' icon='books' %}
             {% endif %}
+            {% url 'shop:list' as shop_url %}
+            {% if namespace == 'shop' and current != 'my-orders' and current != 'refund' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Shop' icon='shop' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Shop' icon='shop' %}
+            {% endif %}
             {% url 'bookings:history' as activity_url %}
-            {% if current == 'history' or current == 'detail' or current == 'my-library' or current == 'linked-pickup' or current == 'cancel' or current == 'check-in' or current == 'cancel-hold' or current == 'renew-loan' %}
+            {% if current == 'history' or current == 'detail' or current == 'my-library' or current == 'my-orders' or current == 'refund' or current == 'linked-pickup' or current == 'cancel' or current == 'check-in' or current == 'cancel-hold' or current == 'renew-loan' %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' active=True %}
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=activity_url label='My workspace' icon='workspace' %}
@@ -41,21 +47,30 @@
             {% else %}
                 {% include 'components/shadcn/sidebar_link.html' with item_url=circulation_url label='Circulation' icon='circulation' %}
             {% endif %}
+            {% url 'shop:staff' as shop_url %}
+            {% if namespace == 'shop' %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Book shop' icon='shop' active=True %}
+            {% else %}
+                {% include 'components/shadcn/sidebar_link.html' with item_url=shop_url label='Book shop' icon='shop' %}
+            {% endif %}
         {% endif %}
         {% include 'components/shadcn/sidebar_menu_end.html' %}
     </nav>
     <details class="icon-menu account">
-        <summary aria-label="Account menu for {{ request.user.username }}"><span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span></summary>
+        {% with number=request.user.username name=request.user.get_full_name %}
+        <summary aria-label="Account menu for {{ name|default:number }}"><span class="account-avatar" aria-hidden="true">{{ name|default:number|slice:":1"|upper }}</span></summary>
         <div class="icon-options">
             <div class="account-summary">
-                <span class="account-avatar" aria-hidden="true">{{ request.user.username|slice:":1"|upper }}</span>
-                <div><strong>{{ request.user.username }}</strong><span>{{ role }}</span></div>
+                <span class="account-avatar" aria-hidden="true">{{ name|default:number|slice:":1"|upper }}</span>
+                <div><strong>{{ name|default:number }}</strong>{% if name %}<span>{{ number }}</span>{% endif %}<span>{{ role }}</span></div>
             </div>
+            {% if role == 'Member' %}<a href="{% url 'account' %}">My account</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}
                 {% include 'components/shadcn/logout_button.html' %}
             </form>
         </div>
+        {% endwith %}
     </details>
 </header>
 {% endwith %}

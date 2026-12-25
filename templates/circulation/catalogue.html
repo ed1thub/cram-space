@@ -41,15 +41,20 @@
                     </dl>
                     <p class="muted queue-note">{{ book.waiting_count }} eligible waiting request{{ book.waiting_count|pluralize }}{% if book.waiting_count %}. Earlier requests are served first.{% endif %}</p>
                 </div>
-                {% if book.has_active_request %}
-                    <div class="catalogue-request"><span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a></div>
+                <div class="catalogue-request">
+                {% if not request.user.is_authenticated %}
+                    <a class="btn" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}">Join to borrow</a>
+                {% elif book.has_active_request %}
+                    <span class="muted">Request already placed</span><a class="btn secondary" href="{% url 'circulation:my-library' %}">View request</a>
                 {% else %}
-                <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
-                    {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
-                    <input type="hidden" name="request_token" value="{{ book.request_token }}">
-                    <button class="btn" type="submit">{% if book.available_count and not book.waiting_count %}Request book{% else %}Join waitlist{% endif %}</button>
-                </form>
+                    <form method="post" action="{% url 'circulation:request-hold' book.pk %}">
+                        {% csrf_token %}<input type="hidden" name="campus" value="{{ campus }}">
+                        <input type="hidden" name="request_token" value="{{ book.request_token }}">
+                        <button class="btn" type="submit">{% if book.available_count and not book.waiting_count %}Request book{% else %}Join waitlist{% endif %}</button>
+                    </form>
                 {% endif %}
+                {% if book.sale_item %}<a class="btn secondary" href="{% url 'shop:checkout' book.sale_item.pk %}?quantity=1" aria-label="Buy for ${{ book.sale_item.price }}: {{ book.title }}">Buy for ${{ book.sale_item.price }}</a>{% endif %}
+                </div>
             </article>
         {% empty %}
             <div class="ledger-empty empty-catalogue"><p>No matching titles. Try a shorter title, author or subject.</p>{% if query %}<a class="btn secondary" href="?campus={{ campus }}">Clear search</a>{% endif %}</div>

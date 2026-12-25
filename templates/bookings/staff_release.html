@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load slot_times static tz %}
+{% load account_roles slot_times static tz %}
 {% block title %}Reservation release{% endblock %}
 {% block content %}
 <section class="panel">
@@ -17,7 +17,7 @@
             {% if closed_pickup_count %}<p>{{ closed_pickup_count }} uncollected linked book pickup(s) closed with this release.</p>{% endif %}
             <dl class="audit">
                 <dt>Released by</dt>
-                <dd>{{ booking.release_event.released_by.username }}</dd>
+                <dd>{{ booking.release_event.released_by|person_label }}</dd>
                 <dt>Released at</dt>
                 <dd><time datetime="{{ booking.release_event.released_at|date:'c' }}">{{ booking.release_event.released_at|date:"D j M Y, g:i:s A T" }}</time></dd>
                 <dt>No-show reason</dt>

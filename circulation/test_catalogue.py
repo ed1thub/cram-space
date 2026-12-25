@@ -13,7 +13,7 @@ from .models import BookCopy, BookHold, BookLoan, BookTitle
 class CirculationTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
-        students = Group.objects.create(name="Student")
+        students = Group.objects.create(name="Member")
         staff = Group.objects.create(name="Staff")
         cls.student = User.objects.create_user("student")
         cls.student.groups.add(students)
@@ -61,7 +61,7 @@ class CatalogueTests(CirculationTestCase):
         def add_holds(first, last):
             for number in range(first, last):
                 student = User.objects.create_user(f"waiting-{number}")
-                student.groups.add(Group.objects.get(name="Student"))
+                student.groups.add(Group.objects.get(name="Member"))
                 BookHold.objects.create(student=student, title=self.title, campus="M", requested_at=timezone.now())
 
         def query_count():

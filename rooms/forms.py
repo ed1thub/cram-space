@@ -96,7 +96,7 @@ class RoomChoiceField(forms.ModelChoiceField):
 class SlotCreateForm(forms.ModelForm):
     room = RoomChoiceField(queryset=Room.objects.exclude(library_code__isnull=True).order_by("library_code"))
     starts_at = forms.CharField(
-        label="Start (campus local time)",
+        label="Start (library local time)",
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
         help_text="Choose a future start on the hour from 9:00 am to 5:00 pm.",
     )
@@ -111,7 +111,7 @@ class SlotCreateForm(forms.ModelForm):
         except ValueError:
             raise forms.ValidationError("Enter a valid start date and time.")
         if timezone.is_aware(start):
-            raise forms.ValidationError("Enter the start in campus local time.")
+            raise forms.ValidationError("Enter the start in library local time.")
         room = self.cleaned_data.get("room")
         if room is None:
             return None

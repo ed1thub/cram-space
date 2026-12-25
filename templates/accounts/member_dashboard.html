@@ -6,6 +6,9 @@
     <h1>Find your space to study</h1>
     {% include 'rooms/search_bar.html' %}
 </header>
+{% if not request.user.first_name or not request.user.last_name %}
+<p class="home-section">Add your name in <a href="{% url 'account' %}">My account</a>. Staff match it to your photo ID.</p>
+{% endif %}
 {% if booking %}
 <section class="home-section" aria-labelledby="next-room-title">
     <h2 id="next-room-title">{% if booking.status == 'checked_in' %}Your room now{% else %}Your next room{% endif %}</h2>

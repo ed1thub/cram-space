@@ -41,5 +41,6 @@ jobs:
           python manage.py migrate --noinput
           python manage.py seed_rooms
           python manage.py seed_books
+          python manage.py seed_shop
       - name: Run the Django tests
         run: python manage.py test -v 2

@@ -10,11 +10,22 @@ Initial review: 3 December 2026
 
 The configured room catalogue for each campus has seven Pods, eight Squads and five Max rooms under codes `ML-01`–`ML-20` or `SL-01`–`SL-20`. Pods admit parties of 1–2. Squads admit 3–4, or 1–2 when all seven Pods at the same campus and exact start time have a Reserved or Checked In booking. A blocked or missing Pod does not contribute to this count. Max admits 3–6, and Squad results appear first for parties of 3–4.
 
-Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and last one hour. Booking actions use the declared party size. The server rechecks eligibility before each reservation or remaining-time claim. A subsequent cancellation does not invalidate a confirmed Squad booking. Each booking retains the original end even when a different student claims the remainder.
+Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and last one hour. Booking actions use the declared party size. The server rechecks eligibility before each reservation or remaining-time claim. A subsequent cancellation does not invalidate a confirmed Squad booking. Each booking retains the original end even when a different member claims the remainder.
 
-The approved Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Student browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
+The approved Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Member browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
 
-The T-01 record below describes the original agreement. The library specifics are in the [approved specification](superpowers/specs/2026-12-17-library-study-rooms-design.md).
+The T-01 record below describes the original agreement. The rules above are the current library rules.
+
+## Current roles and fair-use limits
+
+Rooms are booked by members. Membership is free, and the Student role is now named Member. Visitors without an account cannot search or book rooms.
+
+- A standard reservation is refused when the member already has three active bookings (Reserved or Checked In) that have not ended.
+- A remaining-time claim is allowed at that limit and counts towards it afterwards.
+- No two of a member's active bookings may start at the same time, including a claim.
+- A refused booking shows the reason.
+
+The sections below are the original team agreement and keep its wording. Read "Student" as "Member".
 
 ## 1. Agreed Booking Rules
 
@@ -115,6 +126,6 @@ The shared ERD sign-off is tracked under T-06.
 
 ## Library circulation rules (FR-07–11)
 
-See [circulation requirements](LIBRARY_CIRCULATION.md) for the acceptance matrix and scope. The normal hold queue orders eligible requests by request timestamp and primary key within a title and campus. Staff confirm the exact copy in custody. The five active-loan limit applies across campuses, including overdue loans. One renewal is permitted before the due instant when no other eligible student is waiting; another READY hold alone does not block renewal.
+See [circulation requirements](LIBRARY_CIRCULATION.md) for the acceptance matrix and scope. The normal hold queue orders eligible requests by request timestamp and primary key within a title and campus. Staff confirm the exact copy in custody. The five active-loan limit applies across campuses, including overdue loans. A member with an overdue loan cannot request or check out another book until it is returned. Staff see that member's email, phone and address on the overdue loan. One renewal is permitted before the due instant when no other eligible member is waiting; another READY hold alone does not block renewal. A waiting member with an overdue loan is skipped but keeps their place, so they do not block another member's allocation, checkout or renewal. A copy already READY for them stays reserved until its deadline.
 
-Room linkage requires explicit Student consent and an owned, eligible booking at the same campus. An unchecked reservation at minute 15 cannot receive a new request or ready allocation. A previously READY linked pickup may still be collected until the room is actually released or its pickup deadline arrives. Valid room cancellation and staff-confirmed no-show release atomically close only WAITING or READY linked holds. Release and loan audits are retained; checkout, return and loan due dates are independent of room status.
+Room linkage requires explicit Member consent and an owned, eligible booking at the same campus. An unchecked reservation at minute 15 cannot receive a new request or ready allocation. A previously READY linked pickup may still be collected until the room is actually released or its pickup deadline arrives. Valid room cancellation and staff-confirmed no-show release atomically close only WAITING or READY linked holds. Release and loan audits are retained; checkout, return and loan due dates are independent of room status.

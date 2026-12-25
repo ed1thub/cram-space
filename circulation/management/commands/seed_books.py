@@ -16,7 +16,7 @@ TITLES = (
 
 
 class Command(BaseCommand):
-    help = "Create a fictional two-campus catalogue without modifying existing records."
+    help = "Create a fictional two-library catalogue without modifying existing records."
 
     @transaction.atomic
     def handle(self, *args, **options):

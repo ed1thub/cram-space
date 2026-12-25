@@ -39,6 +39,37 @@ class LoanTests(CirculationTestCase):
         self.assertEqual(hold.status, BookHold.Status.READY)
         self.assertEqual(BookLoan.objects.filter(student=self.student, returned_at__isnull=True).count(), 5)
 
+    def test_overdue_loan_blocks_checkout(self):
+        token = uuid4()
+        loan = self.checkout(token=token)
+        self.clock.return_value = loan.due_at
+        with self.assertRaisesMessage(
+            services.CirculationError,
+            "This member has an overdue loan. Return it before borrowing another book.",
+        ):
+            self.checkout(self.sydney)
+        self.assertEqual(BookLoan.objects.count(), 1)
+        # A repeated confirmation still reports the original loan.
+        self.assertEqual(self.checkout(token=token).pk, loan.pk)
+        services.return_loan(self.staff, loan.pk)
+        self.checkout(self.sydney)
+
+    def test_overdue_loan_blocks_a_book_request(self):
+        earlier, token = uuid4(), uuid4()
+        first = services.request_hold(self.student, self.title.pk, "S", request_token=earlier)
+        loan = self.checkout()
+        self.clock.return_value = loan.due_at
+        message = "You have an overdue loan. Return it before requesting another book."
+        with self.assertRaisesMessage(services.CirculationError, message):
+            services.request_hold(self.student, self.title.pk, "M", request_token=token)
+        # A repeated request still reports the first one.
+        self.assertEqual(services.request_hold(self.student, self.title.pk, "S", request_token=earlier).pk, first.pk)
+        self.client.force_login(self.student)
+        response = self.client.post(self.url("request-hold", self.title.pk), {"campus": "M", "request_token": token})
+        self.assertContains(response, message, status_code=409)
+        services.return_loan(self.staff, loan.pk)
+        services.request_hold(self.student, self.title.pk, "M", request_token=token)
+
     def test_duplicate_checkout_token_returns_same_loan(self):
         token = uuid4()
         loan = self.checkout(token=token)

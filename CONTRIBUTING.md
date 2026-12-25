@@ -11,12 +11,13 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `accounts/` | Student and Staff sign-in, sign-out, roles and dashboards. |
+| `accounts/` | Member sign-up, login by member number or email, sign-out, roles, account page and dashboards. |
 | `rooms/` | Room and slot models, availability and staff room/slot management. |
 | `bookings/` | Reservations, ownership, cancellation, check-in, staff release, claims and audit history. |
 | `circulation/` | Catalogue, copy inventory, hold and loan policy, physical custody, session linkage and operational audit. |
+| `shop/` | Sale stock, mock checkout, orders, refunds and staff collection. Sale stock is separate from lending copies. |
 | `templates/` and `static/` | Browser views and assets. |
-| `config/` | Django application settings and root URL routing. |
+| `config/` | Django application settings, root URL routing and error pages. Name every new app in `.dockerignore`, or Docker leaves it out. |
 
 [Booking rules](docs/BOOKING_RULES.md) define timing, eligibility and privacy. The [ERD](docs/ERD.md) identifies shared models and constraints. Preserve the original slot and audit history across release and claim, use aware campus-local timestamps, and keep role and ownership enforcement on the server. Treat planned features and worked examples as such. Follow the unit’s rules for assisted coursework.
 
@@ -29,6 +30,8 @@ python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py test -v 2
 ```
+
+The mock checkout takes no payment. Never store or log a card number, name, expiry or CVC; only the last 4 digits are kept.
 
 When changing models, include and verify the related migrations against a local SQLite database. For workflow changes, run the applicable acceptance checks with the relevant roles and record actual results.
 
