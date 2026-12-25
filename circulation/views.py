@@ -46,11 +46,12 @@ def catalogue(request):
             ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=at)).values_list("title_id", flat=True))
         for_sale = {item.title_id: item for item in SaleItem.objects.filter(
             campus=campus, stock__gt=0, title__in=[book.pk for book in page])}
+        queues = services.eligible_queues([book.pk for book in page], at)
         for book in page:
             book.sale_item = for_sale.get(book.pk)
             book.has_active_request = book.pk in requested_titles
             book.request_token = uuid4()
-            book.waiting_count = sum(1 for _ in services.eligible_waiting(book.pk, campus, at))
+            book.waiting_count = len(queues[book.pk, campus])
     return render(request, "circulation/catalogue.html", {
         "form": form, "page": page, "campus": campus, "campus_name": CAMPUS_NAMES.get(campus),
         "query": request.GET.get("q", ""),
@@ -90,10 +91,12 @@ def my_library(request):
         )
     else:
         active_loans = list(loans.filter(returned_at__isnull=True))
+        queues = services.eligible_queues([loan.copy.title_id for loan in active_loans], at)
         for loan in active_loans:
-            loan.renewal_block_reason = services.renewal_block_reason(loan, at)
+            loan.renewal_block_reason = services.renewal_block_reason(loan, at, queues)
         context.update(
             holds=holds.filter(status__in=services.ACTIVE_HOLDS),
+            has_overdue_loan=any(loan.due_at <= at for loan in active_loans),
             latest_hold=holds.exclude(status__in=services.ACTIVE_HOLDS).order_by("-closed_at", "-pk").first(),
             loans=active_loans,
         )
@@ -249,26 +252,29 @@ def staff_workspace(request):
             rows = books
     context["page"] = Paginator(rows, 15 if context.get("book_view") == "activity" else 25).get_page(page_number)
     if tab == "loans":
+        queues = services.eligible_queues([loan.copy.title_id for loan in context["page"]], at)
         for loan in context["page"]:
-            loan.renewal_block_reason = services.renewal_block_reason(loan, at)
+            loan.renewal_block_reason = services.renewal_block_reason(loan, at, queues)
     if tab == "holds":
         context["expired_pickups"] = BookHold.objects.filter(
             status__in=services.ACTIVE_HOLDS, expires_at__lte=at
         ).count()
-        queues = {}
+        titles = [hold.title_id for hold in context["page"]]
+        queues = services.eligible_queues(titles, at)
+        available_copies = set(BookCopy.objects.filter(
+            title__in=titles, status=BookCopy.Status.AVAILABLE).values_list("title_id", "campus"))
+        overdue_members = set(services.overdue_loans(at).filter(
+            student__in=[hold.student_id for hold in context["page"]]).values_list("student_id", flat=True))
         for hold in context["page"]:
             if hold.status != BookHold.Status.WAITING:
                 continue
             key = (hold.title_id, hold.campus)
-            if key not in queues:
-                first = next(services.eligible_waiting(*key, at), None)
-                available = BookCopy.objects.filter(
-                    title_id=hold.title_id, campus=hold.campus, status=BookCopy.Status.AVAILABLE
-                ).exists()
-                queues[key] = (first, available)
-            first, available = queues[key]
+            first = next(iter(queues[key]), None)
+            available = key in available_copies
             hold.can_mark_ready = first is not None and first.pk == hold.pk and available
-            if not first or (first.requested_at, first.pk) > (hold.requested_at, hold.pk):
+            if hold.student_id in overdue_members:
+                hold.ready_hint = "Member has an overdue loan. The next member can be served."
+            elif not first or (first.requested_at, first.pk) > (hold.requested_at, hold.pk):
                 hold.ready_hint = "Pickup is currently ineligible."
             elif first.pk != hold.pk:
                 hold.ready_hint = "Earlier request in queue."

@@ -32,8 +32,8 @@
                 <p>{{ order.book_title }}, {{ order.get_campus_display }}</p>
                 <p>{{ order.quantity }} cop{{ order.quantity|pluralize:"y,ies" }}, <strong>${{ order.total }}</strong>, Card ending {{ order.card_last4 }}</p>
                 <p>Paid {{ order.paid_at|date:"j F Y, g:i A" }}{% if order.status == 'paid' and order.paid_at < uncollected_before %} <span class="status-warning">{% include 'components/shadcn/icon.html' with name='alert' %}Not collected</span>{% endif %}</p>
-                {% if order.status == 'collected' %}<p>Collected by {{ order.handled_by|person_label }}</p>
-                {% elif order.status == 'refunded' %}<p>Refunded by {% if order.handled_by %}{{ order.handled_by|person_label }}{% else %}the member{% endif %}</p>
+                {% if order.collected_at %}<p>Collected{% if order.collected_by %} by {{ order.collected_by|person_label }}{% else %}, staff member not recorded{% endif %}, {{ order.collected_at|date:"j F Y, g:i A" }}</p>{% endif %}
+                {% if order.status == 'refunded' %}<p>Refunded by {% if order.handled_by %}{{ order.handled_by|person_label }}{% else %}the member{% endif %}, {{ order.refunded_at|date:"j F Y, g:i A" }}</p>
                     {% if order.refund_reason %}<p>Reason: {{ order.refund_reason }}</p>{% endif %}{% endif %}
             </div>
             {% if order.status != 'refunded' %}

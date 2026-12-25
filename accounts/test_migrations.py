@@ -1,11 +1,14 @@
 from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
+from django.contrib.auth import authenticate
 from django.contrib.auth.models import Group, User
 from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
 from bookings.models import Booking
+from circulation.models import BookCopy, BookLoan, BookTitle
 from rooms.models import Room, Slot
 
 
@@ -95,7 +98,8 @@ class MemberNumberMigrationTests(TransactionTestCase):
         User.objects.create(username="taken", email="JO.bloggs@cramspace.example", is_superuser=True)
         clash = User.objects.create(username="jo@bloggs")
         odd = User.objects.create(username=".Zo\u00eb..@.")
-        kept = User.objects.create(username="staff_demo", email="Real@x.com")
+        kept = User.objects.create(username="staff_demo")
+        User.objects.filter(pk=kept.pk).update(email="Real@x.com")
 
         self.upgrade()
 
@@ -129,3 +133,89 @@ class MemberNumberMigrationTests(TransactionTestCase):
         self.upgrade()
         with self.assertRaises(IntegrityError):
             User.objects.create(username="three", email="B@x.com")
+
+
+class CanonicalEmailMigrationTests(TransactionTestCase):
+    """0004 must bring databases already on 0003 to one stored form of each email."""
+
+    def setUp(self):
+        leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+        self.addCleanup(self.migrate, leaves)
+
+    def migrate(self, targets):
+        MigrationExecutor(connection).migrate(targets)
+
+    def legacy(self, username, email, **fields):
+        user = User.objects.create_user(username, password="FictionalTest!482", **fields)
+        # update() stores the email exactly as an older version did.
+        User.objects.filter(pk=user.pk).update(email=email)
+        return user
+
+    def test_legacy_international_email_logs_in_from_before_member_numbers(self):
+        self.migrate(AFTER)
+        user = self.legacy("student_demo", "legacy@M\u00dcNICH.example")
+        member = Group.objects.create(name="Member")
+        user.groups.add(member)
+        starts = datetime(2027, 1, 4, 0, tzinfo=timezone.utc)
+        room = Room.objects.create(name="Pod 1", location="Melbourne", capacity=2)
+        slot = Slot.objects.create(room=room, starts_at=starts, ends_at=starts + timedelta(hours=1))
+        booking = Booking.objects.create(student=user, slot=slot)
+        title = BookTitle.objects.create(title="Legacy", author="A", subject="S", catalogue_code="LEG-1")
+        copy = BookCopy.objects.create(title=title, campus="M", code="M-LEG", location="Shelf", status="on_loan")
+        loan = BookLoan.objects.create(student=user, copy=copy, checked_out_at=starts,
+                                       due_at=starts + timedelta(days=14), confirmation_token=uuid4())
+        password = user.password
+
+        self.migrate([("accounts", "0004_canonical_emails")])
+
+        user.refresh_from_db()
+        self.assertEqual((user.email, user.password), ("legacy@m\u00fcnich.example", password))
+        self.assertEqual(list(user.groups.all()), [member])
+        self.assertEqual((booking.student_id, loan.student_id), (user.pk, user.pk))
+        self.assertEqual((Booking.objects.get().student_id, BookLoan.objects.get().student_id), (user.pk, user.pk))
+        for typed in ("legacy@M\u00dcNICH.example", "LEGACY@m\u00fcnich.example",
+                      "legacy@xn--mnich-kva.example", user.username):
+            with self.subTest(typed=typed):
+                self.assertEqual(authenticate(username=typed, password="FictionalTest!482"), user)
+        connection.check_constraints()
+
+    def test_collision_on_an_upgraded_database_saves_nothing_and_can_be_repaired(self):
+        self.migrate([("accounts", "0003_member_numbers")])
+        first = self.legacy("48201937", "legacy@M\u00dcNICH.example")
+        second = self.legacy("59312048", "legacy@m\u00fcnich.example")
+        other = self.legacy("60423159", "Other@X.com")
+
+        with self.assertRaisesMessage(IntegrityError, f"{first.pk}, {second.pk}"):
+            self.migrate([("accounts", "0004_canonical_emails")])
+
+        emails = dict(User.objects.values_list("pk", "email"))
+        self.assertEqual(emails, {first.pk: "legacy@M\u00dcNICH.example", second.pk: "legacy@m\u00fcnich.example",
+                                  other.pk: "Other@X.com"})
+        User.objects.filter(pk=second.pk).update(email="second@example.com")
+        self.migrate([("accounts", "0004_canonical_emails")])
+        self.assertEqual(set(User.objects.values_list("email", flat=True)),
+                         {"legacy@m\u00fcnich.example", "second@example.com", "other@x.com"})
+
+    def test_collision_before_member_numbers_keeps_old_usernames(self):
+        self.migrate(AFTER)
+        first = self.legacy("one", "legacy@M\u00dcNICH.example")
+        second = self.legacy("two", "legacy@m\u00fcnich.example")
+
+        with self.assertRaisesMessage(IntegrityError, f"{first.pk}, {second.pk}"):
+            self.migrate([("accounts", "0004_canonical_emails")])
+
+        self.assertEqual(set(User.objects.values_list("username", flat=True)), {"one", "two"})
+        User.objects.filter(pk=second.pk).update(email="second@example.com")
+        self.migrate([("accounts", "0004_canonical_emails")])
+        self.assertFalse(User.objects.filter(username__in=("one", "two")).exists())
+
+    def test_numbered_account_without_email_stays_blank(self):
+        self.migrate(AFTER)
+        user = self.legacy("48201937", "")
+        password = user.password
+
+        self.migrate([("accounts", "0004_canonical_emails")])
+
+        user.refresh_from_db()
+        self.assertEqual((user.username, user.email, user.password), ("48201937", "", password))
+        self.assertEqual(authenticate(username="48201937", password="FictionalTest!482"), user)

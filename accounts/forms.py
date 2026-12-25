@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.core.validators import RegexValidator
 from django.db import transaction
 
+from .emails import canonical_email
 from .models import MemberProfile
 
 
@@ -32,7 +33,7 @@ class ContactFields(forms.Form):
         return User.objects.filter(email__iexact=email).exclude(pk=self.member_pk).exists()
 
     def clean_email(self):
-        email = self.cleaned_data["email"].lower()
+        email = canonical_email(self.cleaned_data["email"])
         if self.email_used(email):
             raise forms.ValidationError(self.email_taken)
         return email
@@ -88,7 +89,7 @@ class ProfileForm(ContactFields):
 
     def clean(self):
         data = super().clean()
-        self.new_email = data.get("email") if data.get("email") != self.user.email.lower() else None
+        self.new_email = data.get("email") if data.get("email") != canonical_email(self.user.email) else None
         if self.new_email and not self.user.check_password(data["current_password"]):
             self.add_error("current_password", "Enter your current password to change your email.")
         return data

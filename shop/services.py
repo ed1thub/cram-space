@@ -113,8 +113,8 @@ def collect_order(staff, order_id):
         raise ShopError("This order was refunded and cannot be collected.")
     order.status = Order.Status.COLLECTED
     order.collected_at = clock.now()
-    order.handled_by = staff
-    order.save(update_fields=["status", "collected_at", "handled_by"])
+    order.collected_by = order.handled_by = staff
+    order.save(update_fields=["status", "collected_at", "collected_by", "handled_by"])
     return order
 
 
@@ -135,6 +135,7 @@ def refund_order(actor, order_id, *, reason=""):
     if order.status == Order.Status.COLLECTED:
         if not is_staff:
             raise ShopError("This order was already collected. Ask library staff about a refund.")
+        # A returned book may be damaged, so staff add it back under Stock only if it can be sold.
     else:
         SaleItem.objects.filter(pk=order.item_id).update(stock=F("stock") + order.quantity)
     order.status = Order.Status.REFUNDED

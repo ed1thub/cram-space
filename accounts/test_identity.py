@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group, User
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 
+from .emails import canonical_email
 from .identity import create_account, new_member_number, person_label, person_match
 from .models import MemberProfile
 
@@ -94,3 +95,27 @@ class PersonTests(TestCase):
 
         self.assertEqual(list(Group.objects.filter(person_match("user", "Ana Reid"))), [group])
         self.assertEqual(list(Group.objects.filter(person_match("user", "Ben"))), [])
+
+
+class CanonicalEmailTests(TestCase):
+    same = ("legacy@M\u00dcNICH.example", " Legacy@m\u00fcnich.EXAMPLE ", "legacy@mu\u0308nich.example",
+            "legacy@xn--mnich-kva.example", "legacy@XN--MNICH-KVA.example")
+
+    def test_every_spelling_has_one_form(self):
+        for value in self.same:
+            with self.subTest(value=value):
+                self.assertEqual(canonical_email(value), "legacy@m\u00fcnich.example")
+        # Unreadable or pointless xn-- labels stay as typed.
+        for value in ("a@xn--\u00fc.example", "a@xn--99999999.example", "a@xn--abc-.example", "a@xn--.example", "", "nobody"):
+            with self.subTest(value=value):
+                self.assertEqual(canonical_email(value), value)
+        # German sharp s is its own letter in a domain name.
+        self.assertNotEqual(canonical_email("a@stra\u00dfe.example"), canonical_email("a@strasse.example"))
+
+    def test_every_saved_account_stores_that_form(self):
+        first = User.objects.create_user("one", email=self.same[0])
+        self.assertEqual(User.objects.get(pk=first.pk).email, "legacy@m\u00fcnich.example")
+        for number, value in enumerate(self.same):
+            with self.subTest(value=value), self.assertRaises(IntegrityError), transaction.atomic():
+                create_account(User(email=value, first_name=str(number)), "Member")
+        self.assertEqual(User.objects.count(), 1)

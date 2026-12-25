@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from bookings.models import Booking
+from config import t19_demo
 from rooms.models import Room, Slot
 
 from . import clock, policy
@@ -112,7 +113,7 @@ class PolicyTests(TestCase):
         with patch("config.t19_demo.read_clock", return_value=at) as read:
             self.assertTrue(timezone.is_aware(clock.now()))
             read.assert_not_called()
-            with patch.object(clock, "database_path", return_value="/t19/demo.sqlite3"):
+            with patch.object(clock, "database_path", return_value=str(t19_demo.DEMO_DATABASE)):
                 self.assertEqual(clock.now(), at)
                 read.return_value = at.replace(tzinfo=None)
                 with self.assertRaises(ValueError):

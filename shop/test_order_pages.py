@@ -201,6 +201,19 @@ class StaffOrderPageTests(OrderPageTestCase):
         self.client.force_login(self.member)
         self.assertNotContains(self.client.get(reverse("shop:my-orders")), "20000002")
 
+    def test_refunded_order_shows_who_collected_it(self):
+        second_staff = User.objects.create_user("20000009", first_name="Lee")
+        second_staff.groups.add(*self.staff.groups.all())
+        order = self.order()
+        collect_order(self.staff, order.pk)
+        refund_order(second_staff, order.pk, reason="Pages missing")
+        page = self.client.get(self.url, {"status": "refunded"})
+        self.assertContains(page, "Collected by 20000002")
+        self.assertContains(page, "Refunded by Lee (20000009)")
+        # Orders refunded before the collector was recorded.
+        Order.objects.filter(pk=order.pk).update(collected_by=None)
+        self.assertContains(self.client.get(self.url, {"status": "refunded"}), "Collected, staff member not recorded")
+
     def test_staff_queue_marks_orders_older_than_14_days(self):
         old = self.order(at=AT - timedelta(days=14, seconds=1))
         edge = self.order(at=AT - timedelta(days=14))

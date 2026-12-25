@@ -93,6 +93,16 @@ class BookingLimitTests(TestCase):
             response = self.client.post(self.url, self.criteria(9, action="claim"))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Booking.objects.active().for_student(self.member).count(), 4)
+        claim = Booking.objects.for_student(self.member).get(slot__starts_at=claim_at - timedelta(minutes=20))
+        original = Booking.objects.get(slot=claim.slot, student=self.other)
+        self.assertEqual((claim.status, claim.slot.ends_at), (Booking.Status.CHECKED_IN, claim_at + timedelta(minutes=40)))
+        self.assertEqual((original.status, original.release_event.reason), (Booking.Status.RELEASED, "Vacant."))
+
+        # The claim counts: with one of the three cancelled, it still fills the limit.
+        Booking.objects.for_student(self.member).filter(status=Booking.Status.RESERVED).first().delete()
+        self.slot(13)
+        with patch("bookings.views.now", return_value=claim_at):
+            self.assertRejected(self.criteria(13), LIMIT_REASON)
 
     def claimable(self, hour):
         """Release a no-show's booking and return a moment at which it can be claimed."""

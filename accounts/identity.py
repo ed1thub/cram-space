@@ -4,6 +4,7 @@ from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.db.models import Q
 
+from .emails import canonical_email
 from .models import MemberProfile
 
 
@@ -29,8 +30,7 @@ def member_number_for(identifier):
     """Member number for a typed number or email. An unknown value comes back, spaces removed."""
     identifier = "".join(identifier.split())
     if "@" in identifier:
-        # Forms save emails in lower case; SQLite ignores case only for ASCII letters.
-        return User.objects.filter(email__iexact=identifier.lower()).values_list("username", flat=True).first() or identifier
+        return User.objects.filter(email__iexact=canonical_email(identifier)).values_list("username", flat=True).first() or identifier
     return identifier
 
 
@@ -49,6 +49,7 @@ def person_match(prefix, query):
     for word in words:
         any_field = Q()
         for field in ("username", "first_name", "last_name", "email"):
-            any_field |= Q(**{f"{path}{field}__icontains": word})
+            value = canonical_email(word) if field == "email" else word
+            any_field |= Q(**{f"{path}{field}__icontains": value})
         match &= any_field
     return match

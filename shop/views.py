@@ -165,7 +165,7 @@ def orders_page(request):
     status = request.GET.get("status", "paid")
     if status not in dict(ORDER_FILTERS):
         status = "paid"
-    rows = Order.objects.select_related("member", "handled_by").filter(status=status).order_by("paid_at", "pk")
+    rows = Order.objects.select_related("member", "collected_by", "handled_by").filter(status=status).order_by("paid_at", "pk")
     if campus:
         rows = rows.filter(campus=campus)
     match = person_match("member", query)

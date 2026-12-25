@@ -3,6 +3,8 @@ import secrets
 
 from django.db import migrations
 
+from accounts.emails import canonical_changes
+
 
 def demo_email(users, user):
     local = user.username.lower().replace("student", "member").replace("@", ".")
@@ -18,6 +20,8 @@ def demo_email(users, user):
 
 def number_accounts(apps, schema_editor):
     users = apps.get_model("auth", "User").objects.using(schema_editor.connection.alias)
+    # Old usernames are lost below, so stop first if 0004 could not finish.
+    canonical_changes(users)
     for user in list(users.filter(is_superuser=False).order_by("pk")):
         if re.fullmatch(r"[1-9][0-9]{7}", user.username):
             continue

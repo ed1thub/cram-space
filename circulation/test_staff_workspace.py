@@ -204,6 +204,32 @@ class StaffWorkspaceTests(CirculationTestCase):
         self.overdue_loan(self.other, "M-LATE-3")
         self.assertEqual(queries(), one)
 
+    def test_pages_do_not_query_once_per_title_or_loan(self):
+        self.client.force_login(self.staff)
+        pages = ((self.staff, "staff-workspace", {"tab": "holds"}), (self.staff, "staff-workspace", {"tab": "loans"}),
+                 (self.student, "catalogue", {"campus": "M"}), (self.student, "my-library", {}))
+
+        def add(start, count):
+            for number in range(start, start + count):
+                title = BookTitle.objects.create(title=f"T{number}", author="A", subject="S", catalogue_code=f"Q-{number}")
+                copy = BookCopy.objects.create(title=title, campus="M", code=f"Q-{number}", location="Shelf",
+                                               status=BookCopy.Status.ON_LOAN)
+                at = timezone.now()
+                BookLoan.objects.create(student=self.student, copy=copy, checked_out_at=at,
+                                        due_at=at + timedelta(days=5), confirmation_token=uuid4())
+                BookHold.objects.create(student=self.other, title=title, campus="M", requested_at=at, request_token=uuid4())
+
+        def count(user, name, query):
+            self.client.force_login(user)
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(self.client.get(self.url(name), query).status_code, 200)
+            return len(queries)
+
+        add(0, 1)
+        few = [count(*page) for page in pages]
+        add(1, 5)
+        self.assertEqual([count(*page) for page in pages], few)
+
     def test_audit_requires_title_and_includes_all_its_event_types(self):
         other_title = self.create_title("OTHER", "Other secret title")
         other_copy = BookCopy.objects.create(title=other_title, code="OTHER-COPY", campus="M", location="Shelf")
@@ -401,6 +427,16 @@ class PeopleIdentityTests(CirculationTestCase):
         for query in queries:
             self.assertEqual(self.found("loans", query), [self.student.pk], query)
         self.assertEqual(self.found("loans", "nobody"), [])
+
+    def test_staff_search_finds_an_international_email_in_any_spelling(self):
+        self.student.email = "ana@M\u00dcNICH.example"
+        self.student.save()
+        services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.client.force_login(self.staff)
+        for query in ("ana@M\u00dcNICH.example", "ana@xn--mnich-kva.example", "M\u00dcNICH"):
+            with self.subTest(query=query):
+                page = self.client.get(self.url("staff-workspace"), {"tab": "holds", "q": query}).context["page"]
+                self.assertEqual(len(page), 1)
 
     def test_staff_suggestions_offer_name_and_number_but_not_email(self):
         def suggest(tab, query):

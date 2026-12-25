@@ -162,6 +162,24 @@ class CollectAndRefundTests(OrderTestCase):
         self.assertEqual((order.status, order.handled_by), (Order.Status.REFUNDED, self.staff))
         self.assert_stock(5)
 
+    def test_refund_by_another_staff_member_keeps_who_collected(self):
+        second_staff = User.objects.create_user("20000004")
+        second_staff.groups.add(*self.staff.groups.all())
+        order = self.buy()
+        with patch("circulation.clock.now", return_value=AT):
+            collect_order(self.staff, order.pk)
+        with patch("circulation.clock.now", return_value=LATER):
+            refund_order(second_staff, order.pk, reason="Pages missing")
+            with self.assertRaises(ShopError):
+                collect_order(second_staff, order.pk)
+            refund_order(self.staff, order.pk, reason="Again")
+        order.refresh_from_db()
+        self.assertEqual(
+            (order.status, order.collected_by, order.collected_at, order.handled_by, order.refunded_at, order.refund_reason),
+            (Order.Status.REFUNDED, self.staff, AT, second_staff, LATER, "Pages missing"),
+        )
+        self.assert_stock(4)
+
     def test_repeated_collect_and_refund_change_nothing(self):
         second_staff = User.objects.create_user("20000004")
         second_staff.groups.add(*self.staff.groups.all())

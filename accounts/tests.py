@@ -251,6 +251,20 @@ class MembershipTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.log_in("MEI@BÜCHER.EXAMPLE"), "/", fetch_redirect_response=False)
 
+    def test_international_email_has_one_owner_in_sign_up_profile_and_login(self):
+        owner = self.make_member(username="59312048", email="legacy@M\u00dcNICH.example")
+        for typed in ("legacy@m\u00fcnich.example", "legacy@M\u00dcNICH.example", "legacy@xn--mnich-kva.example"):
+            with self.subTest(typed=typed):
+                response = self.client.post(reverse("signup"), self.details(email=typed))
+                self.assertEqual(list(response.context["form"].errors), ["email"])
+                self.client.force_login(self.member)
+                response = self.client.post(reverse("account"), self.profile(email=typed, current_password=self.password))
+                self.assertEqual(list(response.context["form"].errors), ["email"])
+                self.client.logout()
+                self.client.post(reverse("login"), {"username": typed, "password": self.password})
+                self.assertEqual(self.client.session["_auth_user_id"], str(owner.pk))
+                self.client.logout()
+
     def test_login_accepts_number_or_email(self):
         self.assertContains(self.client.get(reverse("login")), "Member number or email")
         for value in ("48201937", "4820 1937", "ana@example.com", "ANA@EXAMPLE.COM"):

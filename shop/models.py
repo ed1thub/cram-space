@@ -56,7 +56,12 @@ class Order(models.Model):
     checkout_token = models.UUIDField()
     paid_at = models.DateTimeField()
     collected_at = models.DateTimeField(null=True, blank=True)
+    # Empty on orders refunded before this was recorded, because the collector is not known.
+    collected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="collected_orders"
+    )
     refunded_at = models.DateTimeField(null=True, blank=True)
+    # The staff member who acted last: the refunder of a refunded order, or empty if the member refunded it.
     handled_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="handled_orders"
     )
