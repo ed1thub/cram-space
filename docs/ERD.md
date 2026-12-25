@@ -215,9 +215,9 @@ Initial review: 3 December 2026
 
 Nur confirmed on 5 December 2026 (Melbourne time) that Nur, Daksh and Gagan agreed on the ERD and release/claim model.
 
-The team also confirmed the existing module split and screen navigation on 5 December 2026 (Melbourne time), as reported by Nur. T-06 is complete.
+The team also confirmed the existing module split and screen navigation on 5 December 2026 (Melbourne time), as reported by Nur. T-06 is complete. The table is that plan, not a record of who did the work; see the [task map](TASK_MAP.md).
 
-| Module | Agreed responsibilities |
+| Module | Planned responsibilities |
 | --- | --- |
 | `accounts` | Gagan owns sign-in, sign-out and role checks. |
 | `rooms` | Nur owns T-10 browser search, Daksh owns T-12 availability JSON, and Gagan owns staff room and slot management. |

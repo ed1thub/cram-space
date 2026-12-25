@@ -4,7 +4,7 @@
 
 See the [integrated SRS](SRS.md) for the informational and quality requirements across both modules and the full FR-01–13 [traceability](TRACEABILITY.md).
 
-The original proposal describes six objectives for one campus and date/minimum-capacity search. The team-selected Sprint 2 two-campus, exact-party-size scenario extends that design while retaining those objectives, the one-active-reservation-per-room-and-slot constraint, and the availability API. The 21 December Sprint 3 design selected Option B, physical-book borrowing with optional study-session-linked pickup, as a further scope extension following the project lead's reported lecturer feedback. FR-07–11 are the team's new requirements.
+The original proposal describes six objectives for one campus and date/minimum-capacity search. The two-campus, exact-party-size scenario, chosen by Nur as team lead, extends that design while retaining those objectives, the one-active-reservation-per-room-and-slot constraint, and the availability API. The 21 December Sprint 3 design uses Option B, also chosen by Nur: physical-book borrowing with optional study-session-linked pickup, as a further scope extension following lecturer feedback that Nur reports. No written approval is held. FR-07–11 are the team's new requirements.
 
 | Requirement | Acceptance |
 | --- | --- |
