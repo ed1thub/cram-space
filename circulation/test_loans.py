@@ -27,12 +27,14 @@ class LoanTests(CirculationTestCase):
     def test_limit_five_across_campuses(self):
         self.checkout()
         self.checkout(self.sydney)
-        for number in range(3):
-            copy = BookCopy.objects.create(title=self.title, campus="S", code=f"S-extra-{number}", location="Shelf")
-            self.checkout(copy)
+        extra = [BookCopy.objects.create(title=self.title, campus="S", code=f"S-extra-{number}", location="Shelf")
+                 for number in range(3)]
+        for spare in extra[:2]:
+            self.checkout(spare)
         copy = BookCopy.objects.create(title=self.title, campus="M", code="M-extra", location="Shelf")
         hold = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
         services.mark_hold_ready(self.staff, hold.pk, copy.pk)
+        self.checkout(extra[2])
         with self.assertRaises(services.CirculationError):
             self.checkout(copy, hold=hold)
         hold.refresh_from_db()

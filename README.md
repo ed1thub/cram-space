@@ -20,6 +20,7 @@ The supplied room and book catalogues, inventory and demo accounts are fictional
 
 - A standard reservation is refused when the member already has three active bookings that have not ended. A remaining-time claim is allowed at that limit and counts towards it afterwards. No two of a member's active bookings may start at the same time, including a claim.
 - A member with an overdue loan cannot request or borrow another book until it is returned. Requests already waiting keep their place but are skipped until then.
+- A member with five active loans can still request a book. The request keeps its place but is skipped until one loan is returned.
 - A member can have at most five active loans.
 
 ## Book shop

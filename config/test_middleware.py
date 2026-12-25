@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from django.contrib.auth.models import Group, User
 from django.db import OperationalError, connection
-from django.test import TransactionTestCase
+from django.test import Client, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -85,6 +85,12 @@ class ApplicationErrorPageTests(TransactionTestCase):
         self.assertContains(response, "Return to dashboard", status_code=405)
         self.assertEqual(response.headers["Allow"], "POST")
         self.assertIn("no-store", response.headers["Cache-Control"])
+
+    def test_expired_form_gets_the_project_page(self):
+        response = Client(enforce_csrf_checks=True).post(reverse("login"), {"username": "a", "password": "b"})
+        self.assertContains(response, "Nothing was changed.", status_code=403)
+        self.assertContains(response, f'href="{reverse("home")}"', status_code=403)
+        self.assertNotContains(response, "CSRF", status_code=403)
 
     def test_other_database_errors_are_not_hidden(self):
         self.client.force_login(self.student)

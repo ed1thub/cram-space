@@ -2,6 +2,21 @@
 
 The newest result comes first. The [traceability index](TRACEABILITY.md) gives the result for each requirement. All checks used fictional data. Full records of earlier runs are in the Git history of this file up to `790189b`.
 
+## 25 December 2026 queue limit and error page corrections
+
+Changes on top of `6b49c41`. Lead-led, assistant-executed technical verification with fictional data; no teammate has run or approved it.
+
+| Fault | Correction |
+| --- | --- |
+| A waiting member with five active loans could be given a ready copy that checkout then refused, which held up the queue. | They are skipped, keep their place and are served in the original order after a return. Staff and the member see the reason. |
+| The selection card showed the full hour for a remaining-time claim. | It shows "Now until" and the end time. |
+| A form sent from an out-of-date page showed Django's plain error page. | It shows the project's page, which says nothing was changed. |
+
+- New tests were run before the corrections and failed as expected.
+- 386 tests: all passed on Windows with Python 3.13.14. On Linux in Docker with Python 3.14.3, 385 passed and the `.dockerignore` test was skipped. `makemigrations --check` found no change.
+- The staged replay passed FR-01 to FR-11 with 30 of 30 page and JSON comparisons. A Chrome walk of FR-01 to FR-13 passed, including the three corrections and a claim with three active bookings. axe-core found nothing on 34 pages. Both used the demonstration clock, set to 26 December 2026.
+- **Not run again:** Edge, Firefox, WebKit, the emulated phones, and database upgrades. No model or migration changed.
+
 ## 25 December 2026 review corrections
 
 A follow-up review of PR #45 at `e28a794` reported five points. It was not a teammate or supervisor review. They are corrected at application revision `2002564`. Lead-led, assistant-executed technical verification with fictional data; no teammate has run or approved it. The [traceability index](TRACEABILITY.md) gives the result for each requirement.
@@ -41,7 +56,7 @@ A follow-up review of PR #45 at `e28a794` reported five points. It was not a tea
 - Chrome, Edge, Firefox, WebKit, an emulated iPhone 13 and an emulated Pixel 7 passed the FR-12 and FR-13 walk. axe-core found nothing on 22 pages.
 - A further Chrome walk passed R1 to R3 with two members, two staff and a real queue, at 1440 and 390 px.
 
-**Not run:** the independent teammate QR-04 check, Safari on a Mac or iPhone, a physical phone, speech from a real screen reader, a download of the official Python base image, and a deployed production service. The claim at the booking limit was tested automatically but not in a browser.
+**Not run:** the independent teammate QR-04 check, Safari on a Mac or iPhone, a physical phone, speech from a real screen reader, a download of the official Python base image, and a deployed production service. The claim at the booking limit was tested automatically only in this run; a later run did it in Chrome.
 
 ## 25 December 2026 membership and shop follow-up
 

@@ -107,6 +107,14 @@ class RemainingTimeClaimTests(TestCase):
             self.assertEqual(slot["eligible_actions"], [])
         self.assertEqual(self.post_claim().status_code, 409)
 
+    def test_selection_card_and_button_show_the_remaining_time(self):
+        self.staff_release()
+        with patch("rooms.availability.now", return_value=self.claim_at):
+            response = self.client.get(self.search_url, self.filters)
+        self.assertContains(response, 'data-time="Now until 11:00 AM"')
+        self.assertContains(response, '<dd data-pick="time">Now until 11:00 AM</dd>', html=True)
+        self.assertNotContains(response, "10:00 to 11:00 AM")
+
     def test_claim_requires_a_recorded_release_that_has_already_happened(self):
         self.assertEqual(self.post_claim().status_code, 409)
         self.staff_release()
