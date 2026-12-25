@@ -200,7 +200,7 @@ Initial review: 3 December 2026
 - The initial Django and authentication setup was reviewed positively.
 - No additional database fields were requested for FR-03 or FR-04.
 - The requested remaining-time claim update has been incorporated.
-- The [second local V-01 setup](V01_WINDOWS_VERIFICATION.md) passed. [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the baseline on 6 December 2026. Keep individual setup evidence with the Week 4 coursework.
+- The second local V-01 setup passed. [PR #2](https://github.com/ed1thub/cram-space/pull/2) merged the baseline on 6 December 2026. Keep individual setup evidence with the Week 4 coursework.
 
 ### Original baseline verification
 

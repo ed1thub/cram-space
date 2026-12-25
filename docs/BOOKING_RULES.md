@@ -14,7 +14,7 @@ Library slots start on the hour from 9:00 am to 5:00 pm campus-local time and la
 
 The approved Time Finder interface searches grouped room-type availability by campus, date, party size and optional hourly start. Member browser and JSON results disclose category counts and availability states. They omit physical room and slot identifiers. On confirmation the transaction selects an eligible available room from the requested category and hour. The booking owner sees the assigned room number after the reservation or claim succeeds. Repeating the same confirmation returns the original booking, including after cancellation or release. A new confirmation can create another eligible booking. Staff retain individual room and slot controls and release records.
 
-The T-01 record below describes the original agreement. The library specifics are in the [approved specification](superpowers/specs/2026-12-17-library-study-rooms-design.md).
+The T-01 record below describes the original agreement. The rules above are the current library rules.
 
 ## Current roles and fair-use limits
 

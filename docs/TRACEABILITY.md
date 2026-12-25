@@ -10,7 +10,7 @@ FR-01 to FR-13 are the final scope. Results below are for application revision `
 - **Staged replay:** the timed T-19 Compose project, Chrome 159.
 - **Browser walk:** the normal Compose project, in Chrome, Edge, Firefox, WebKit, an emulated iPhone 13 and an emulated Pixel 7.
 
-Evidence paths are inside `Sprint 3 Evidence/Public Library and Book Shop/` in the coursework evidence space, which is not in Git.
+Evidence paths are inside `4 Report Evidence/` in the coursework evidence space, which is not in Git.
 
 ## Stories, code and data
 
