@@ -6,7 +6,7 @@ from uuid import UUID
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef
 
 from accounts.roles import STAFF, MEMBER, application_role
 from bookings.models import Booking
@@ -43,7 +43,9 @@ def eligible_queues(title_ids, at):
     queues = defaultdict(list)
     holds = BookHold.objects.filter(
         title_id__in=title_ids, status=BookHold.Status.WAITING, student__is_active=True
-    ).exclude(Exists(overdue_loans(at).filter(student=OuterRef("student")))).select_related("student", "booking__slot__room").prefetch_related("student__groups")
+    ).exclude(Exists(overdue_loans(at).filter(student=OuterRef("student")))).exclude(
+        student__in=members_at_loan_limit()
+    ).select_related("student", "booking__slot__room").prefetch_related("student__groups")
     for hold in holds:
         if application_role(hold.student) != MEMBER:
             continue
@@ -67,6 +69,11 @@ def overdue_loans(at):
 
 def has_overdue_loan(student, at):
     return overdue_loans(at).filter(student=student).exists()
+
+
+def members_at_loan_limit():
+    return BookLoan.objects.filter(returned_at__isnull=True).values("student").annotate(
+        active=Count("pk")).filter(active__gte=policy.MAX_ACTIVE_LOANS).values_list("student", flat=True)
 
 
 def renewal_block_reason(loan, at, queues=None):
@@ -243,7 +250,7 @@ def checkout(staff, student_id, copy_id, *, confirmation_token, hold_id=None, at
         raise CirculationError("Select an active Member account.")
     if has_overdue_loan(student, at):
         raise CirculationError("This member has an overdue loan. Return it before borrowing another book.")
-    if BookLoan.objects.filter(student=student, returned_at__isnull=True).count() >= policy.MAX_ACTIVE_LOANS:
+    if members_at_loan_limit().filter(student=student).exists():
         raise CirculationError("The member already has five active loans.")
     copy = BookCopy.objects.get(pk=copy_id)
     if copy.loans.filter(returned_at__isnull=True).exists():

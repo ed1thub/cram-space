@@ -170,3 +170,58 @@ class OverdueQueueTests(CirculationTestCase):
                             "On hold until you return your overdue book. You keep your place in the queue.")
         catalogue = self.client.get(self.url("catalogue"), {"q": self.title.title, "campus": "M"})
         self.assertEqual([book.waiting_count for book in catalogue.context["page"] if book.pk == self.title.pk], [1])
+
+
+class LoanLimitQueueTests(CirculationTestCase):
+    """A member with five loans keeps a place in the queue but cannot hold up anyone else."""
+
+    def setUp(self):
+        self.at = datetime(2027, 3, 25, 2, tzinfo=UTC)
+        self.clock = patch("circulation.clock.now", return_value=self.at).start()
+        self.addCleanup(patch.stopall)
+        self.loans = [self.lend(number) for number in range(4)]
+        self.first = services.request_hold(self.student, self.title.pk, "M", request_token=uuid4())
+        self.second = services.request_hold(self.other, self.title.pk, "M", request_token=uuid4())
+
+    def lend(self, number):
+        title = BookTitle.objects.create(title="Lent", author="A", subject="S", catalogue_code=f"LENT-{number}")
+        copy = BookCopy.objects.create(title=title, campus="S", code=f"S-LENT-{number}", location="Shelf")
+        return services.checkout(self.staff, self.student.pk, copy.pk, confirmation_token=uuid4())
+
+    def eligible(self):
+        return [hold.pk for hold in services.eligible_waiting(self.title.pk, "M", self.at)]
+
+    def test_fifth_loan_moves_the_queue_on_and_a_return_restores_the_order(self):
+        self.assertEqual(self.eligible(), [self.first.pk, self.second.pk])
+        self.lend(4)
+        self.assertEqual(self.eligible(), [self.second.pk])
+        with self.assertRaisesMessage(services.CirculationError, "earliest eligible"):
+            services.mark_hold_ready(self.staff, self.first.pk, self.copy.pk)
+        services.return_loan(self.staff, self.loans[0].pk)
+        self.assertEqual(self.eligible(), [self.first.pk, self.second.pk])
+
+    def test_next_member_gets_the_copy_while_the_first_is_at_the_limit(self):
+        self.lend(4)
+        services.mark_hold_ready(self.staff, self.second.pk, self.copy.pk)
+        services.checkout(self.staff, self.other.pk, self.copy.pk, confirmation_token=uuid4(), hold_id=self.second.pk)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.status, BookHold.Status.WAITING)
+
+    def test_staff_and_member_pages_give_the_reason(self):
+        self.lend(4)
+        self.client.force_login(self.staff)
+        page = self.client.get(self.url("staff-workspace"), {"tab": "holds"}).context["page"]
+        rows = {hold.pk: hold for hold in page}
+        self.assertFalse(rows[self.first.pk].can_mark_ready)
+        self.assertEqual(rows[self.first.pk].ready_hint, "Member has five active loans. The next member can be served.")
+        self.assertTrue(rows[self.second.pk].can_mark_ready)
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.url("my-library")),
+                            "On hold until you return one of your five loans. You keep your place in the queue.")
+
+    def test_ready_pickup_tells_the_member_to_return_a_loan_first(self):
+        services.mark_hold_ready(self.staff, self.first.pk, self.copy.pk)
+        self.lend(4)
+        self.client.force_login(self.student)
+        self.assertContains(self.client.get(self.url("my-library")),
+                            "Return one of your five loans before the pickup deadline to collect this one.")

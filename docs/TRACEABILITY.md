@@ -1,6 +1,6 @@
 # Requirement and evidence index
 
-FR-01 to FR-13 are the final scope. Results below are for application revision `2002564`, run on 25 December 2026 with fictional data. It was merged into `main` as `c10b9c3`; the commits after `2002564` change documents only.
+FR-01 to FR-13 are the final scope. The later [queue limit and error page corrections](VERIFICATION_STATUS.md#25-december-2026-queue-limit-and-error-page-corrections) have their own results. Results below are for application revision `2002564`, run on 25 December 2026 with fictional data. It was merged into `main` as `c10b9c3`; the commits from there to `6b49c41` change documents only.
 
 **Who ran the checks:** lead-led, assistant-executed technical verification under Nur Hasan. No teammate has run or approved them.
 
@@ -39,11 +39,11 @@ The stories for FR-01 to FR-11 summarise the agreed requirements. Those for FR-1
 | FR-01 | Page and JSON show the same free rooms | Bad party size or date; staff and signed-out users | `rooms.test_search`, `rooms.test_availability_api`, `rooms.test_library_booking_policy` | PASS | `staged-replay/FR01-*`; 30 of 30 page and JSON comparisons |
 | FR-02 | Reserve, repeat safely, cancel, book again | Fourth booking, same start time, blocked or taken slot, another member's booking | `bookings.test_reservations`, `bookings.test_type_booking`, `bookings.test_limits`, `bookings.test_access` | PASS | `staged-replay/FR02-*` |
 | FR-03 | Check in from the start until minute 15 | Early, late, not the owner, no CSRF token | `bookings.test_check_in` | PASS | `staged-replay/FR03-*` |
-| FR-04 | Release with a reason, then claim; allowed with three bookings | Checked-in room, no reason, second claim, claim at the time of another booking | `bookings.test_staff_release`, `bookings.test_claims`, `bookings.test_limits.BookingLimitTests.test_claim_is_allowed_at_the_limit` | PASS | `staged-replay/UX-release-*`, `UX-remaining-time-claim-*`; the claim at the limit is tested automatically only |
+| FR-04 | Release with a reason, then claim; allowed with three bookings | Checked-in room, no reason, second claim, claim at the time of another booking | `bookings.test_staff_release`, `bookings.test_claims`, `bookings.test_limits.BookingLimitTests.test_claim_is_allowed_at_the_limit` | PASS | `staged-replay/UX-release-*`, `UX-remaining-time-claim-*`; the claim at the limit passed in Chrome on 25 December 2026 |
 | FR-05 | Add and edit rooms and slots, block, reopen | Booked or started slot, overlap, member access | `rooms.test_staff_schedule`, `rooms.test_library_booking_contention` | PASS | `staged-replay/UX-staff-room-controls-*` |
 | FR-06 | Each role reaches its own pages | Wrong role, wrong owner, wrong method, no CSRF token | `accounts.tests.AuthenticationTests`, `bookings.test_access`, `config.test_middleware` | PASS | `staged-replay/FR06-*`, `browser-walk/*-nothing-changed.png` |
 | FR-07 | Search and correct counts; staff manage copies | Duplicate code or ISBN, change to a copy on loan | `circulation.test_catalogue`, `circulation.test_staff_workspace` | PASS | `staged-replay/FR07-*` |
-| FR-08 | Oldest eligible request is served; 48-hour pickup | Overdue member skipped, out-of-order allocation, expired pickup | `circulation.test_holds`, `circulation.test_contention` | PASS | `staged-replay/FR08-*`, `review-fixes/R2-*` |
+| FR-08 | Oldest eligible request is served; 48-hour pickup | Overdue member or member with five loans skipped, out-of-order allocation, expired pickup | `circulation.test_holds`, `circulation.test_contention` | PASS | `staged-replay/FR08-*`, `review-fixes/R2-*` |
 | FR-09 | Lend, renew once, return | Sixth loan, overdue member, second renewal, another member waiting | `circulation.test_loans`, `circulation.test_contention` | PASS | `staged-replay/FR09-*` |
 | FR-10 | Linked pickup; cancelling the room closes it | Link after minute 15, other library or owner | `circulation.test_session_pickup` | PASS | `staged-replay/FR10-*`, `UX-linked-form-*`, `UX-after-release-*` |
 | FR-11 | Members see only their own records | Member opens staff pages or actions | `circulation.test_access`, `circulation.test_staff_workspace` | PASS | `staged-replay/UX-after-release-*` |

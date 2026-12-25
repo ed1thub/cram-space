@@ -49,7 +49,7 @@
                     <p class="room-left"><strong data-pick="count">{{ selected.count }}</strong> <span data-pick="rooms">room{{ selected.count|pluralize }}</span> available</p>
                     <dl>
                         <div><dt>Date</dt><dd>{{ form.cleaned_data.date|date:'l j F Y' }}</dd></div>
-                        <div class="reserve-time"><dt>Time</dt><dd data-pick="time">{{ selected.row.starts_at|date:'g:i' }} to {{ selected.row.ends_at|date:'g:i A' }}</dd></div>
+                        <div class="reserve-time"><dt>Time</dt><dd data-pick="time">{% if selected.action == 'claim' %}Now until{% else %}{{ selected.row.starts_at|date:'g:i' }} to{% endif %} {{ selected.row.ends_at|date:'g:i A' }}</dd></div>
                         <div><dt>People</dt><dd>{{ form.cleaned_data.party_size }}</dd></div>
                     </dl>
                     <form method="get" action="{% url 'bookings:confirm-type' %}">

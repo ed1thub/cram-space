@@ -94,9 +94,14 @@ def my_library(request):
         queues = services.eligible_queues([loan.copy.title_id for loan in active_loans], at)
         for loan in active_loans:
             loan.renewal_block_reason = services.renewal_block_reason(loan, at, queues)
+        return_first = ""
+        if any(loan.due_at <= at for loan in active_loans):
+            return_first = "your overdue book"
+        elif len(active_loans) >= policy.MAX_ACTIVE_LOANS:
+            return_first = "one of your five loans"
         context.update(
             holds=holds.filter(status__in=services.ACTIVE_HOLDS),
-            has_overdue_loan=any(loan.due_at <= at for loan in active_loans),
+            return_first=return_first,
             latest_hold=holds.exclude(status__in=services.ACTIVE_HOLDS).order_by("-closed_at", "-pk").first(),
             loans=active_loans,
         )
@@ -265,6 +270,7 @@ def staff_workspace(request):
             title__in=titles, status=BookCopy.Status.AVAILABLE).values_list("title_id", "campus"))
         overdue_members = set(services.overdue_loans(at).filter(
             student__in=[hold.student_id for hold in context["page"]]).values_list("student_id", flat=True))
+        full_members = set(services.members_at_loan_limit())
         for hold in context["page"]:
             if hold.status != BookHold.Status.WAITING:
                 continue
@@ -274,6 +280,8 @@ def staff_workspace(request):
             hold.can_mark_ready = first is not None and first.pk == hold.pk and available
             if hold.student_id in overdue_members:
                 hold.ready_hint = "Member has an overdue loan. The next member can be served."
+            elif hold.student_id in full_members:
+                hold.ready_hint = "Member has five active loans. The next member can be served."
             elif not first or (first.requested_at, first.pk) > (hold.requested_at, hold.pk):
                 hold.ready_hint = "Pickup is currently ineligible."
             elif first.pk != hold.pk:
